@@ -1,12 +1,11 @@
-# Version must match the version in the package.json
-FROM mcr.microsoft.com/playwright:v1.57.0
+ARG PLAYWRIGHT_VERSION
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
 
 WORKDIR /playwright-test-runner
 
-COPY package*.json /
+COPY package.json package-lock.json ./
 
-RUN npm ci
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
-COPY . .
-
-CMD ["npx", "playwright", "test"]
+ENV IS_DOCKER=1 CI=1
+ENTRYPOINT ["npm", "run", "playwright", "--"]

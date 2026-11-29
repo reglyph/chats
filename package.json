@@ -34,11 +34,10 @@
     "lint:security": "npm audit",
     "lint": "run-p lint:*",
     "typecheck": "tsc --noEmit",
-    "playwright": "npx playwright test --config=playwright/playwright.config.ts",
-    "playwright:install": "npx playwright install chromium webkit --with-deps",
-    "playwright:update": "npm run playwright -- -u",
-    "playwright:docker": "./playwright/test-runner/run-playwright.sh",
-    "playwright:docker:update": "./playwright/test-runner/run-playwright.sh update"
+    "playwright": "playwright test --config=playwright/playwright.config.ts",
+    "playwright:install": "playwright install --with-deps chromium firefox webkit",
+    "playwright:docker": "node playwright/test-runner/run.mjs",
+    "playwright:docker:update": "node playwright/test-runner/run.mjs update"
   },
   "dependencies": {
     "@bem-react/classname": "^1.7.0",

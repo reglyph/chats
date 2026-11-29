@@ -1,68 +1,33 @@
-## Playwright Workflow
+# Visual component tests
 
-### Writing tests:
+The reference images are Linux screenshots for Chromium, Firefox and WebKit.
+Run from the repository root with Node and a running Linux Docker engine.
 
-1. Inside the component folder, create a `__tests__` folder and add a file named `[Component].visual.test.tsx`.
-2. Write your test inside the file. Example:
+```sh
+npm run playwright:docker
+npm run playwright:docker -- --project=chromium --grep Image
+```
 
-   ```jsx
-   import { expect, test } from '@playwright/experimental-ct-react';
-   import { Component } from '../Component';
+The runner reads the Playwright version from the root lock and builds a matching
+image. Docker reuses the install layer until the manifests change. Source,
+styles and tsconfig are mounted read-only during checks. The container uses
+its own dependencies. There is no shared node_modules volume or shell dependency.
 
-   test.describe('Component', () => {
-     test('description', async ({ mount }) => {
-       const component = await mount(<Component {...props} />);
+Inspect `playwright/report-docker/index.html` and `playwright/test-results/`
+after a failure. A missing image fails the check. To accept an intentional
+change, update the affected tests, review the PNG diff and run the checks again.
 
-       await expect(component).toHaveScreenshot();
-     });
+```sh
+npm run playwright:docker:update -- --grep Image
+npm run playwright:docker
+```
 
-     // ...more tests
-   });
-   ```
+Place tests next to their component in `__tests__/*.visual.test.tsx`. Use a
+local fixture, a stable size and a descriptive test name. Playwright writes
+references to the component's `__snapshots__` only in update mode. See
+[Image](../src/components/Image/__tests__/Image.visual.test.tsx).
 
-3. After that you need to generate snapshots for tests.
-
-   Run tests inside Docker to generate snapshots from an isolated, neutral environment.
-
-   ```shell
-   npm run playwright:docker:update
-   ```
-
-   You can also run tests and update snapshots locally, but before commiting **you must run tests inside Docker**.
-
-   ```shell
-   npm run playwright:update
-   ```
-
-   **Run it only when adding new tests or updating expected screenshots.**
-
-4. Run tests
-
-   Run tests in Docker
-
-   ```shell
-   npm run playwright:docker
-   ```
-
-   Or in your local environment (after installing browsers)
-
-   ```shell
-   npm run playwright:install
-   npm run playwright
-   ```
-
-   After the tests finish, you can find HTML report at `/playwright/report` or `/playwright/report-docker`. Use the report to investigate problems.
-
-5. After updating, snapshots will be located in each component folder -> `__snapshots__`
-
-## Important
-
-### Do not submit snapshots created outside the Docker environment.
-
-## NPM Scripts
-
-- `npm run playwright:install` - install Playwright browsers
-- `npm run playwright` - run tests locally
-- `npm run playwright:update` - run tests locally and update snapshots
-- `npm run playwright:docker` - run tests in the Docker environment
-- `npm run playwright:docker:update` - run tests in the Docker environment and update snapshots
+For debugging outside Docker use `npm run playwright:install` followed by
+`npm run playwright -- --project=chromium`. Local reports go to
+`playwright/report/`. Other operating systems require their own platform
+images and will fail on missing references. Commit only the Linux references.

@@ -12,7 +12,7 @@ reporter.push(
   [
     'html',
     {
-      open: process.env.CI ? 'never' : 'on-failure',
+      open: 'never',
       outputFolder: resolve(
         './playwright',
         process.env.IS_DOCKER ? 'report-docker' : 'report',
@@ -29,7 +29,8 @@ export default defineConfig({
   testDir: resolve('.', 'src'),
   testMatch: '**/__tests__/*.visual.test.tsx',
 
-  updateSnapshots: process.env.UPDATE_REQUEST ? 'all' : 'missing',
+  updateSnapshots: 'none',
+  expect: { toHaveScreenshot: { animations: 'disabled' } },
   snapshotPathTemplate:
     '{testDir}/{testFileDir}/../__snapshots__/{arg}{-projectName}{-platform}{ext}',
   timeout: 10 * 1000,
@@ -45,13 +46,13 @@ export default defineConfig({
   reporter,
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    testIdAttribute: 'data-qa',
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    testIdAttribute: 'data-testid',
+    trace: 'retain-on-failure',
     headless: true,
     ctCacheDir: process.env.IS_DOCKER ? '.cache-docker' : '.cache',
     screenshot: 'only-on-failure',
     timezoneId: 'UTC',
+    locale: 'en-US',
   },
 
   /* Configure projects for major browsers */
