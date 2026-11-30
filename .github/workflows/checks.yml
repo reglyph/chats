@@ -53,6 +53,26 @@ jobs:
           cache: npm
       - run: npm run lint:security
 
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        react: ['18.3.1', '19.1.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm exec --no -- playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:package -- ${{ matrix.react }}
+      - if: matrix.react == '19.1.0'
+        run: npm run test:package -- --legacy
+
   stories:
     runs-on: ubuntu-latest
     timeout-minutes: 20

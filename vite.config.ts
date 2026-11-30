@@ -10,17 +10,11 @@ export default defineConfig({
   build: {
     lib: {
       entry: 'src/index.ts',
-      name: '@reglyph/chats',
+      formats: ['es'],
       fileName: 'chats',
     },
     rollupOptions: {
-      external: ['react', 'react-dom'],
-      output: {
-        globals: {
-          'react': 'React',
-          'react-dom': 'ReactDOM',
-        },
-      },
+      external: [/^react(?:-dom)?(?:\/|$)/, '@bem-react/classname'],
     },
   },
   test: {
