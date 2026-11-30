@@ -1,1 +1,1 @@
-npx commitlint -e
+commitlint --edit "$1"
