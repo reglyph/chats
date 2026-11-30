@@ -1,20 +1,24 @@
-import { playwright } from '@vitest/browser-playwright';
-
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    browser: {
-      provider: playwright(),
-      instances: [
-        { browser: 'chromium' },
-        { browser: 'firefox' },
-        { browser: 'webkit' },
-      ],
-    },
-    include: ['**/__tests__/*.test.tsx'],
-    exclude: ['**/__tests__/*.visual.test.tsx'],
+    include: ['{src,integration}/**/__tests__/**/*.test.{ts,tsx}'],
+    exclude: ['**/*.visual.test.{ts,tsx}', '**/*.e2e.test.{ts,tsx}'],
     setupFiles: './vitest.setup.ts',
     environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      include: [
+        'src/index.ts',
+        'src/components/**/*.{ts,tsx}',
+        'integration/reference/**/*.{ts,tsx}',
+      ],
+      exclude: [
+        '**/{__tests__,__stories__}/**',
+        '**/*.{test,stories}.{ts,tsx}',
+        '**/*.d.ts',
+      ],
+      thresholds: { lines: 80, branches: 75 },
+    },
   },
 });

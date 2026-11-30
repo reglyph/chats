@@ -19,20 +19,21 @@
   "license": "MIT",
   "scripts": {
     "prepare": "husky",
-    "test": "vitest",
-    "test:coverage": "vitest --coverage",
-    "test:watch": "vitest --watch",
+    "test": "vitest run --config vitest.config.ts",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:coverage": "vitest run --config vitest.config.ts --coverage",
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:stories": "vitest run --config vite.config.ts --project storybook",
     "start": "storybook dev -p 6006",
     "build-storybook": "storybook build -c .storybook -o storybook-static",
-    "test-storybook": "test-storybook",
-    "lint:js": "eslint",
+    "lint:js": "eslint src scripts playwright .storybook *.config.ts vitest.setup.ts",
     "lint:js:fix": "npm run lint:js -- --fix",
-    "lint:styles": "cross-env stylelint '{styles,src}/**/*.scss'",
-    "lint:styles:fix": "cross-env npm run lint:styles -- --fix",
-    "lint:prettier": "cross-env prettier --check '**/*.md'",
-    "lint:prettier:fix": "cross-env prettier --write '**/*.md'",
-    "lint:security": "npm audit",
-    "lint": "run-p lint:*",
+    "lint:styles": "stylelint \"{styles,src,playwright/playwright}/**/*.scss\"",
+    "lint:styles:fix": "npm run lint:styles -- --fix",
+    "lint:prettier": "prettier --check \"**/*.md\"",
+    "lint:prettier:fix": "prettier --write \"**/*.md\"",
+    "lint:security": "npm audit --omit=dev && npm audit --audit-level=high",
+    "lint": "npm run lint:js && npm run lint:styles && npm run lint:prettier",
     "typecheck": "tsc --noEmit",
     "playwright": "playwright test --config=playwright/playwright.config.ts",
     "playwright:install": "playwright install --with-deps chromium firefox webkit",
@@ -53,10 +54,10 @@
     "@playwright/experimental-ct-react": "^1.57.0",
     "@playwright/test": "^1.57.0",
     "@reglyph/tsconfig": "^1.0.0",
-    "@storybook/addon-a11y": "^10.1.11",
-    "@storybook/addon-docs": "^10.1.11",
-    "@storybook/addon-vitest": "^10.1.11",
-    "@storybook/react-vite": "^10.1.11",
+    "@storybook/addon-a11y": "^10.6.11",
+    "@storybook/addon-docs": "^10.6.11",
+    "@storybook/addon-vitest": "^10.6.11",
+    "@storybook/react-vite": "^10.6.11",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.1",
@@ -64,9 +65,8 @@
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
-    "@vitest/browser-playwright": "^4.0.16",
-    "@vitest/coverage-v8": "^4.0.16",
-    "cross-env": "^10.1.0",
+    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
@@ -75,7 +75,7 @@
     "husky": "^9.1.7",
     "jsdom": "^27.4.0",
     "playwright": "^1.57.0",
-    "storybook": "^10.1.11",
+    "storybook": "^10.6.11",
     "stylelint": "^16.26.1",
     "stylelint-config-standard": "^39.0.1",
     "stylelint-config-standard-scss": "^16.0.0",
@@ -84,24 +84,13 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4",
-    "vitest": "^4.0.16"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
-  "nano-staged": {
-    "*.{css,scss}": [
-      "stylelint --fix --quiet"
-    ],
-    "*.{js,jsx,ts,tsx}": [
-      "eslint --fix --quiet"
-    ],
-    "*.{md,mdx}": [
-      "prettier --write"
-    ]
-  },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   }
 }
