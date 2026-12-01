@@ -58,7 +58,7 @@ function pack(directory) {
     ),
   );
   const paths = archive.files.map((file) => file.path);
-  for (const name of ['chats.js', 'index.d.ts', 'styles.css']) {
+  for (const name of ['chats.js', 'index.d.ts', 'styles.css', 'widget.js']) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
   for (const file of paths) {
@@ -99,6 +99,13 @@ function install(dir, version, library) {
   );
 
   const host = createRequire(manifest);
+  if (!legacy) {
+    assert.deepEqual(
+      readFileSync(host.resolve('@reglyph/chats/widget.js')),
+      readFileSync(join(root, 'dist/widget.js')),
+      'The script installed from the archive must match the browser-tested build',
+    );
+  }
   const ui = createRequire(
     join(dir, 'node_modules/@reglyph/chats/package.json'),
   );

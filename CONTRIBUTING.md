@@ -32,6 +32,22 @@ Unit tests run in jsdom. Storybook uses Chromium and checks accessibility.
 [Visual tests](playwright/README.md) run in Linux Docker. Review snapshot
 changes separately and attach the comparison to your PR.
 
+## Checking the distribution
+
+```sh
+npm run build
+npm run test:package
+npm run test:package -- --legacy
+npm run playwright:install
+npm run test:widget
+```
+
+The package check installs the actual tarball in temporary Vite projects
+outside the repository. Pass `-- 18.3.1` or `-- 19.1.0` to test one pair.
+The legacy command installs the published 0.2.0 separately. These checks
+require registry access and Chromium. The widget suite uses all three browser
+engines and writes its own report to `playwright/report-widget/`.
+
 ## Before opening a PR
 
 Run `npm run typecheck`, `npm run lint`, `npm run test:coverage` and

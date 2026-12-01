@@ -1,0 +1,42 @@
+.rg-widget-probe {
+  all: initial;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  color: var(--rg-text, #191d28);
+  font: 500 14px/1.5 system-ui, sans-serif;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  button {
+    min-block-size: 44px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 22px;
+    color: var(--rg-on-accent, #fff);
+    background: var(--rg-accent, #3755cf);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--rg-accent, #3755cf);
+    outline-offset: 2px;
+  }
+
+  [part='panel']:not([hidden]) {
+    display: flex;
+    order: -1;
+    align-items: center;
+    gap: 12px;
+    max-inline-size: calc(100vw - 24px);
+    padding: 12px;
+    border: 1px solid var(--rg-border, #d6d9df);
+    border-radius: 16px;
+    background: var(--rg-surface, #fff);
+  }
+}
