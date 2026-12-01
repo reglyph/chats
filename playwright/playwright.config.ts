@@ -49,7 +49,9 @@ export default defineConfig({
     testIdAttribute: 'data-testid',
     trace: 'retain-on-failure',
     headless: true,
-    ctCacheDir: process.env.IS_DOCKER ? '.cache-docker' : '.cache',
+    // Playwright clears outputDir before building. Nested Sass imports can
+    // otherwise change without invalidating the CT bundle between runs.
+    ctCacheDir: 'test-results/.ct-build',
     screenshot: 'only-on-failure',
     timezoneId: 'UTC',
     locale: 'en-US',
