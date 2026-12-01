@@ -20,6 +20,7 @@
     "src",
     ".storybook",
     "playwright/*.ts",
+    "playwright/widget/*.ts",
     "playwright/playwright/*.tsx",
     "*.config.ts",
     "vitest.setup.ts",

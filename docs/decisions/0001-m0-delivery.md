@@ -18,6 +18,21 @@ duplicate React and tie the library to the wrong JSX runtime. Keep React and
 all React subpaths external for ESM. Develop on 18.3.1 and exercise the packed
 result with the matching React and DOM pairs 18.3.1 and 19.1.0.
 
+## Prototype limits
+
+The M0 production build with Node 22.17.0, Vite 7.3.8 and React 18.3.1
+measured 694 bytes gzip for the ESM entry, 104 bytes for the CSS and 47,907
+bytes for the script. The ESM figure excludes external dependencies. Measure
+again after replacing the preview with the full widget.
+
+The page provides a unique `data-widget-id`. A duplicate tag reuses the
+instance. `window.ReglyphChats.get(id)` exposes `open()`, `close()` and
+`destroy()`. A removed instance can be mounted again by a new tag.
+On a page with a nonce policy, the host supplies a per-response nonce
+permitted for both scripts and styles. The preview icon uses a data URL.
+Shadow DOM keeps ordinary CSS selectors local. It provides no isolation
+from scripts on the embedding page.
+
 ## Compatibility and release gates
 
 - [The legacy fixture](../../scripts/package/legacy.tsx) covers named and

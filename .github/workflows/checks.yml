@@ -93,6 +93,28 @@ jobs:
           path: storybook-static/
           retention-days: 7
 
+  widget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm run playwright:install
+      - run: npm run build
+      - run: npm run test:widget
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: widget-tests
+          path: |
+            playwright/report-widget/
+            playwright/test-results-widget/
+          retention-days: 7
+
   visual:
     runs-on: ubuntu-latest
     timeout-minutes: 25
