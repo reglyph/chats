@@ -60,5 +60,6 @@ checks and validate the message with the project's commitlint configuration.
 Describe the user-visible change, public types and styling impact. Include
 the commands you ran, evidence for visual changes and the steps to reproduce
 any bug. Use synthetic fixtures. For dependency updates, run
-`npm run lint:security` and review the full report. CI rejects all runtime
-findings and high or critical development findings.
+`npm run lint:security` and review the full npm audit report.
+The glob override is scoped to the current Storybook docgen plugin.
+Remove it when the plugin accepts the patched glob version directly.

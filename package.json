@@ -50,7 +50,7 @@
     "lint:styles:fix": "npm run lint:styles -- --fix",
     "lint:prettier": "prettier --check \"**/*.md\"",
     "lint:prettier:fix": "prettier --write \"**/*.md\"",
-    "lint:security": "npm audit --omit=dev && npm audit --audit-level=high",
+    "lint:security": "npm audit",
     "lint": "npm run lint:js && npm run lint:styles && npm run lint:prettier",
     "typecheck": "tsc --noEmit",
     "playwright": "playwright test --config=playwright/playwright.config.ts",
@@ -107,6 +107,11 @@
   "peerDependencies": {
     "react": "^18.3.1 || ^19.1.0",
     "react-dom": "^18.3.1 || ^19.1.0"
+  },
+  "overrides": {
+    "@joshwooding/vite-plugin-react-docgen-typescript@0.7.0": {
+      "glob": "^14.0.6"
+    }
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
