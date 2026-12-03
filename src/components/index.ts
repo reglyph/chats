@@ -1,3 +1,3 @@
-export * from './utils';
+export * from './utils/index.js';
 
-export * from './Image';
+export * from './Image/index.js';

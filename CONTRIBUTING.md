@@ -21,6 +21,8 @@ Start with [Image](src/components/Image). Keep rendering, public types,
 the BEM helper and Sass together. Add the public exports through
 `src/components/index.ts`, styles through `src/components/_index.scss`,
 a README, stories and tests next to the implementation.
+Use explicit `.js` paths for relative imports and re-exports in the library.
+The emitted declarations must work with both bundler and NodeNext resolution.
 
 ```sh
 npm run test:unit -- src/components/Image

@@ -140,6 +140,15 @@ function build(dir) {
   const run = (...args) =>
     execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' });
   run('node_modules/typescript/bin/tsc');
+  if (!legacy) {
+    run(
+      'node_modules/typescript/bin/tsc',
+      '--module',
+      'NodeNext',
+      '--moduleResolution',
+      'NodeNext',
+    );
+  }
   run('node_modules/vite/bin/vite.js', 'build');
   if (!legacy) {
     copyFileSync(join(import.meta.dirname, 'ssr.mjs'), join(dir, 'ssr.mjs'));
@@ -160,12 +169,15 @@ async function checkBrowser(dir) {
     });
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
-    await page.route('**/*', (route) =>
-      new URL(route.request().url()).hostname === '127.0.0.1'
-        ? route.continue()
-        : route.abort(),
-    );
     const errors = [];
+    const origin = new URL(server.resolvedUrls.local[0]).origin;
+    await page.route('**/*', (route) => {
+      const request = new URL(route.request().url());
+      if (request.origin === origin) return route.continue();
+      // The published 0.2.0 stylesheet still imports a remote font.
+      if (!legacy) errors.push('Unexpected request to ' + request.origin);
+      return route.abort();
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(server.resolvedUrls.local[0]);
     assert.deepEqual(errors, []);
