@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { ImageProps, ImageRef } from './types/common';
-import { image } from './image/image';
+import type { ImageProps, ImageRef } from './types/common.js';
+import { image } from './image/image.js';
 import { useCallback } from 'react';
 
 export const Image = React.forwardRef<HTMLImageElement, ImageProps>(

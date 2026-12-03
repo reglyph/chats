@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ImageVariants } from '../image/image';
+import type { ImageVariants } from '../image/image.js';
 
 export interface ImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   height?: string | number;

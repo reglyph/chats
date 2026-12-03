@@ -1,3 +1,3 @@
-export * from './Image';
-export type { ImageProps, ImageRef } from './types/common';
-export type { ImageVariants } from './image/image';
+export * from './Image.js';
+export type { ImageProps, ImageRef } from './types/common.js';
+export type { ImageVariants } from './image/image.js';
