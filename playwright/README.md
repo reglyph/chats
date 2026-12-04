@@ -1,0 +1,33 @@
+# Visual component tests
+
+The reference images are Linux screenshots for Chromium, Firefox and WebKit.
+Run from the repository root with Node and a running Linux Docker engine.
+
+```sh
+npm run playwright:docker
+npm run playwright:docker -- --project=chromium --grep Image
+```
+
+The runner reads the Playwright version from the root lock and builds a matching
+image. Docker reuses the install layer until the manifests change. Source,
+styles and tsconfig are mounted read-only during checks. The container uses
+its own dependencies. There is no shared node_modules volume or shell dependency.
+
+Inspect `playwright/report-docker/index.html` and `playwright/test-results/`
+after a failure. A missing image fails the check. To accept an intentional
+change, update the affected tests, review the PNG diff and run the checks again.
+
+```sh
+npm run playwright:docker:update -- --grep Image
+npm run playwright:docker
+```
+
+Place tests next to their component in `__tests__/*.visual.test.tsx`. Use a
+local fixture, a stable size and a descriptive test name. Playwright writes
+references to the component's `__snapshots__` only in update mode. See
+[Image](../src/components/Image/__tests__/Image.visual.test.tsx).
+
+For debugging outside Docker use `npm run playwright:install` followed by
+`npm run playwright -- --project=chromium`. Local reports go to
+`playwright/report/`. Other operating systems require their own platform
+images and will fail on missing references. Commit only the Linux references.

@@ -1,65 +1,43 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Image } from '../Image';
-
-import { Meta, StoryObj } from '@storybook/react-vite';
 import '../image/image.scss';
 
-const meta: Meta<typeof Image> = {
+const meta = {
   title: 'Components/Image',
   component: Image,
-  parameters: {
-    a11y: {
-      context: '#storybook-root',
-      config: {
-        rules: [
-          {
-            id: 'color-contrast',
-            enabled: false,
-          },
-        ],
-      },
-    },
+  args: {
+    src: new URL('./landscape.svg', import.meta.url).href,
+    alt: 'Sun over mountain peaks',
   },
-};
+} satisfies Meta<typeof Image>;
 
 export default meta;
 
-type Story = StoryObj<typeof Image>;
+type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  args: {
-    src: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Cat_November_2010-1a.jpg',
-  },
-};
+export const Default: Story = {};
+
+const variants = ['rounded', 'circle', 'square', 'inherit'] as const;
 
 export const AllVariants: Story = {
-  render: () => {
-    const url =
-      'https://upload.wikimedia.org/wikipedia/commons/4/4d/Cat_November_2010-1a.jpg';
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Image alt={'image-rounded'} variant={'rounded'} src={url} />
-          <span>Rounded</span>
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {variants.map((variant) => (
+        <div
+          key={variant}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            borderRadius: 16,
+          }}
+        >
+          <Image {...args} variant={variant} />
+          <span>{variant}</span>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Image alt={'image-circle'} variant={'circle'} src={url} />
-          <span>Circle</span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Image alt={'image-square'} variant={'square'} src={url} />
-          <span>Square</span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Image alt={'image-inherit'} variant={'inherit'} src={url} />
-          <span className={'text-red'}>Inherit</span>
-        </div>
-      </div>
-    );
-  },
+      ))}
+    </div>
+  ),
   parameters: {
     controls: {
       disable: true,
