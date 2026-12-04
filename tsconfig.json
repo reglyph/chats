@@ -9,11 +9,21 @@
     "outDir": "dist",
     "strict": true,
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "types": ["vitest/globals", "@testing-library/jest-dom", "node"],
     "noImplicitAny": true,
     "strictNullChecks": true,
     "noImplicitReturns": true
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    ".storybook",
+    "playwright/*.ts",
+    "playwright/widget/*.ts",
+    "playwright/playwright/*.tsx",
+    "*.config.ts",
+    "vitest.setup.ts",
+    "vitest.shims.d.ts"
+  ]
 }
