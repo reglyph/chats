@@ -119,7 +119,9 @@ describe('ChatInput', () => {
     const field = screen.getByRole('textbox', { name: 'Message' });
     const button = screen.getByRole('button', { name: 'Send' });
     button.focus();
+    expect(fireEvent.pointerDown(button)).toBe(true);
     fireEvent.click(button, { detail: 1 });
+    expect(fireEvent.pointerDown(button)).toBe(false);
     fireEvent.click(button, { detail: 2 });
     expect(onSend).toHaveBeenCalledExactlyOnceWith({ text: 'Hello' });
     expect(field).toHaveFocus();

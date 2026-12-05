@@ -64,6 +64,12 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       'className': chatInput('send'),
       'aria-label': sendLabel,
       'disabled': !canSend,
+      // A second pointer press can blur the field after the button is disabled.
+      'onPointerDown': (event) => {
+        if (event.currentTarget.ownerDocument.activeElement === field.current) {
+          event.preventDefault();
+        }
+      },
       'onClick': (event) => {
         if (!event.defaultPrevented && event.detail <= 1) send();
       },
