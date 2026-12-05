@@ -1,0 +1,33 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}chat-header';
+
+#{$block} {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--rg-spacing-4, 8px);
+  min-inline-size: 0;
+  padding: var(--rg-spacing-6, 12px) var(--rg-spacing-8, 16px);
+  color: var(--rg-text, #191d28);
+  font-family: var(--rg-text-header-font-family, system-ui, sans-serif);
+
+  &__identity {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__heading {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  &__subtitle {
+    margin-block-start: var(--rg-spacing-1, 2px);
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+    color: var(--rg-text-muted, #596170);
+  }
+}
