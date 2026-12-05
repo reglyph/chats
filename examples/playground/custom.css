@@ -1,0 +1,49 @@
+.custom {
+  max-inline-size: 32rem;
+  margin: 5vh auto;
+  padding: 1rem;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color: #233531;
+}
+
+.custom .history {
+  min-block-size: 10rem;
+  max-block-size: 40dvh;
+  overflow-y: auto;
+  background: #edf5f1;
+  padding: 0 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.custom a {
+  color: #12634c;
+}
+.custom textarea,
+.custom button {
+  display: block;
+  box-sizing: border-box;
+  font: inherit;
+  margin-block-start: 1rem;
+  padding: 0.5rem;
+}
+
+.custom textarea {
+  inline-size: 100%;
+  min-block-size: 4rem;
+}
+.custom button {
+  background: #12634c;
+  color: white;
+  border: 0;
+  padding-inline: 1rem;
+}
+.custom button:disabled {
+  background: #586b65;
+}
+.custom :focus-visible {
+  outline: 3px solid #8e3f19;
+  outline-offset: 3px;
+}
