@@ -7,17 +7,27 @@
     "declaration": true,
     "declarationMap": true,
     "outDir": "dist",
+    "rootDir": ".",
     "strict": true,
     "moduleResolution": "Bundler",
+    "paths": {
+      "@reglyph/chats": ["./src/index.ts"]
+    },
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom", "node"],
+    "types": [
+      "vitest/globals",
+      "@testing-library/jest-dom",
+      "node",
+      "vite/client"
+    ],
     "noImplicitAny": true,
     "strictNullChecks": true,
     "noImplicitReturns": true
   },
   "include": [
     "src",
+    "examples/playground",
     ".storybook",
     "playwright/*.ts",
     "playwright/widget/*.ts",

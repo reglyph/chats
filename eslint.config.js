@@ -9,6 +9,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 export default defineConfig([
   globalIgnores([
     'dist/**',
+    'examples/playground/dist/**',
     'playwright/.cache*/**',
     'playwright/report*/**',
     'playwright/test-results*/**',

@@ -32,6 +32,9 @@
   "license": "MIT",
   "scripts": {
     "prepare": "husky",
+    "dev": "vite --config vite.playground.config.ts",
+    "preview:playground": "vite preview --config vite.playground.config.ts",
+    "build:playground": "vite build --config vite.playground.config.ts",
     "build": "npm run build:ui && npm run build:widget",
     "build:ui": "vite build && tsc -p tsconfig.build.json && sass styles/styles.scss dist/styles.css --no-source-map --style=compressed",
     "build:widget": "vite build --config vite.widget.config.ts",
@@ -44,7 +47,7 @@
     "test:stories": "vitest run --config vite.config.ts --project storybook",
     "start": "storybook dev -p 6006",
     "build-storybook": "storybook build -c .storybook -o storybook-static",
-    "lint:js": "eslint src scripts playwright .storybook *.config.ts vitest.setup.ts",
+    "lint:js": "eslint src scripts examples/playground playwright .storybook *.config.ts vitest.setup.ts",
     "lint:js:fix": "npm run lint:js -- --fix",
     "lint:styles": "stylelint \"{styles,src,playwright/playwright}/**/*.scss\"",
     "lint:styles:fix": "npm run lint:styles -- --fix",
