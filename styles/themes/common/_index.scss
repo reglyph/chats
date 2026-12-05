@@ -4,4 +4,30 @@
 @mixin r-theme-common {
   @include typography.variables;
   @include spacing.variables;
+
+  --rg-surface: #fff;
+  --rg-surface-muted: #f3f4f6;
+  --rg-text: #191d28;
+  --rg-text-muted: #596170;
+  --rg-accent: #3755cf;
+  --rg-on-accent: #fff;
+  --rg-danger: #b42338;
+  --rg-border: #d7dbe3;
+  --rg-focus-ring: var(--rg-accent);
+  --rg-radius-message: 8px;
+  --rg-message-max-width: 80%;
+  --rg-message-gap: var(--rg-spacing-4);
+  --rg-group-gap: var(--rg-spacing-8);
+  --rg-icon-size: 20px;
+}
+
+@mixin r-theme-dark {
+  --rg-surface: #15171d;
+  --rg-surface-muted: #242833;
+  --rg-text: #f3f4f8;
+  --rg-text-muted: #b6bfce;
+  --rg-accent: #a9bbff;
+  --rg-on-accent: #101831;
+  --rg-danger: #ff98a7;
+  --rg-border: #424856;
 }
