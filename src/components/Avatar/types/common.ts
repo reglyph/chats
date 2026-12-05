@@ -2,7 +2,7 @@ import type * as React from 'react';
 
 export interface AvatarProps extends Omit<
   React.HTMLAttributes<HTMLSpanElement>,
-  'children' | 'onError'
+  'children' | 'onError' | 'dangerouslySetInnerHTML'
 > {
   /** Accessible name and source of fallback initials. */
   name: string;

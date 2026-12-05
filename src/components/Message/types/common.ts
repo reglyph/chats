@@ -8,7 +8,7 @@ export interface MessageProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export interface MessageSenderProps extends Omit<
   React.HTMLAttributes<HTMLSpanElement>,
-  'children'
+  'children' | 'dangerouslySetInnerHTML'
 > {
   name: string;
 }
@@ -16,7 +16,10 @@ export interface MessageSenderProps extends Omit<
 export type MessageBodyProps = React.HTMLAttributes<HTMLDivElement>;
 export type MessageMetaProps = React.HTMLAttributes<HTMLDivElement>;
 
-export interface MessageTimeProps extends React.TimeHTMLAttributes<HTMLTimeElement> {
+export interface MessageTimeProps extends Omit<
+  React.TimeHTMLAttributes<HTMLTimeElement>,
+  'dangerouslySetInnerHTML'
+> {
   /** ISO 8601 timestamp. The host supplies the formatted text in children. */
   dateTime: string;
   children: React.ReactNode;
