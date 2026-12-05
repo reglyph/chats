@@ -7,8 +7,9 @@ import '@reglyph/chats/styles.css';
 
 ## Description
 
-`Image` is a reusable React component, similar to default `<img>` tag, but with styling and more convenient height/width
-attributes.
+Numeric dimensions use pixels. String dimensions accept CSS values.
+An explicit `style.width` or `style.height` overrides just that dimension.
+Pass `onError` to handle load failures. Image URLs and alternative text stay out of the component's logs.
 
 ## Properties
 
