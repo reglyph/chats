@@ -1,0 +1,103 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { expect, it, vi } from 'vitest';
+import { MessageList, type ChatMessage } from '../index.js';
+
+const entry: ChatMessage = {
+  id: '1',
+  type: 'incoming',
+  text: 'Order placed',
+  createdAt: '2026-01-03T19:24:00+05:00',
+  author: { id: 'support', name: 'Taylor' },
+};
+
+it('preserves the author, accessible status and timestamp around a custom body', () => {
+  const ref = createRef<HTMLDivElement>();
+  render(
+    <MessageList
+      ref={ref}
+      messages={[entry]}
+      aria-label="Support"
+      className="shop"
+      renderBody={({ message }) => <strong>Order #{message.id}</strong>}
+      renderMeta={({ defaultNode }) => (
+        <>
+          {defaultNode} <span>Delivered</span>
+        </>
+      )}
+      formatTime={(timestamp) =>
+        timestamp === entry.createdAt ? '7:24 PM' : null
+      }
+    />,
+  );
+  expect(screen.getByRole('log', { name: 'Support' })).toBe(ref.current);
+  expect(ref.current).toHaveClass('rg-message-list', 'shop');
+  expect(screen.queryByText(entry.text)).toBeNull();
+  expect(screen.getByText('Order #1')).toBeInTheDocument();
+  expect(screen.getByText('Taylor')).toBeInTheDocument();
+  expect(screen.getByText('7:24 PM')).toHaveAttribute(
+    'datetime',
+    entry.createdAt,
+  );
+  expect(screen.getByText('Delivered')).toBeInTheDocument();
+});
+
+it('keeps stable rows on prepend and can wrap or replace the entire message', () => {
+  const { rerender } = render(
+    <MessageList
+      messages={[entry]}
+      renderMessage={({ defaultNode }) => <article>{defaultNode}</article>}
+    />,
+  );
+  const row = screen.getByRole('article').parentElement;
+  expect(screen.getByText('19:24')).toBeInTheDocument();
+  rerender(
+    <MessageList
+      messages={[
+        {
+          id: '0',
+          type: 'system',
+          text: 'Yesterday',
+          createdAt: entry.createdAt,
+        },
+        entry,
+      ]}
+      renderMessage={({ message, defaultNode }) =>
+        message.id === '1' ? <div>New body</div> : defaultNode
+      }
+    />,
+  );
+  expect(screen.getByText('New body').parentElement).toBe(row);
+  expect(screen.getByText('Yesterday')).toBeInTheDocument();
+  expect(screen.queryByText('19:24')).toBeNull();
+});
+
+it('follows incoming rows within 48px of the end and always shows a new outgoing row', () => {
+  const onScroll = vi.fn();
+  const { rerender } = render(
+    <MessageList messages={[]} onScroll={onScroll} />,
+  );
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 500 },
+    clientHeight: { value: 200 },
+  });
+  log.scrollTop = 251;
+  fireEvent.scroll(log);
+  expect(onScroll).toHaveBeenCalledOnce();
+  const messages = [entry];
+  rerender(<MessageList messages={messages} />);
+  expect(log.scrollTop).toBe(251);
+
+  log.scrollTop = 252;
+  fireEvent.scroll(log);
+  rerender(<MessageList messages={[entry, { ...entry, id: '2' }]} />);
+  expect(log.scrollTop).toBe(500);
+
+  log.scrollTop = 50;
+  fireEvent.scroll(log);
+  rerender(
+    <MessageList messages={[entry, { ...entry, id: '3', type: 'outgoing' }]} />,
+  );
+  expect(log.scrollTop).toBe(500);
+});

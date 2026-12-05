@@ -1,0 +1,27 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}message-list';
+
+#{$block} {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-inline: var(--rg-spacing-8, 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rg-accent, #3755cf) transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--rg-focus-ring, #3755cf);
+    outline-offset: -2px;
+  }
+
+  &__row + &__row {
+    margin-block-start: var(--rg-message-gap, 8px);
+  }
+
+  &__row + &__row_separated {
+    margin-block-start: var(--rg-group-gap, 16px);
+  }
+}

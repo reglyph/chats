@@ -1,3 +1,7 @@
-@forward './Image';
-@forward './Avatar';
-@forward './Message';
+@use './Image';
+@use './Avatar';
+@use './Message';
+@use './ChatContainer';
+@use './ChatHeader';
+@use './ChatInput';
+@use './MessageList';
