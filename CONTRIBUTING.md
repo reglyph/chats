@@ -12,8 +12,15 @@ npm exec -- playwright install chromium
 npm start
 ```
 
-Open **Components → Image** in Storybook. On Linux, add `--with-deps` to
-the browser installation if system libraries are missing.
+Open **Components → ChatContainer → Themes** in Storybook to compare
+four independent conversations. On Linux, add `--with-deps` to the browser
+installation if system libraries are missing.
+
+Run `npm run dev` for the [interactive playground](examples/playground).
+Keep its React and CSS imports public. The [Vite config](vite.playground.config.ts)
+maps the package name and stylesheet to their source entry points during
+development. `npm run build:playground` builds both HTML pages into
+`examples/playground/dist` separately from the distributable package.
 
 ## Working on one component
 
@@ -42,13 +49,16 @@ npm run test:package
 npm run test:package -- --legacy
 npm run playwright:install
 npm run test:widget
+npm run test:e2e
 ```
 
 The package check installs the actual tarball in temporary Vite projects
 outside the repository. Pass `-- 18.3.1` or `-- 19.1.0` to test one pair.
-The legacy command installs the published 0.2.0 separately. These checks
-require registry access and Chromium. The widget suite uses all three browser
-engines and writes its own report to `playwright/report-widget/`.
+The same JSX fixture runs against the local archive and, via `--legacy`,
+the published 0.2.0 package. These checks require registry access and
+Chromium. The widget and playground suites run in all three browser
+engines. Their reports are in `playwright/report-widget/` and
+`playwright/report-e2e/` respectively.
 
 ## Before opening a PR
 
