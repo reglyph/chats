@@ -1,0 +1,43 @@
+const paths = {
+  code: 'm7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+  external: 'M6 18 18 6M6 6h12v12',
+  chat: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z',
+  headset:
+    'M3 13v-2a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-3v-8h3a2 2 0 0 1 2 2m-2 6q0 4-6 4h-1M3 13q0-3 2-3h3v8H5q-2 0-2-2Z',
+  split:
+    'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM12 4v16',
+  reset: 'M3 10a9 9 0 1 1 2.4 8M3 4v6h6',
+  copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
+  close: 'M6 6l12 12M6 18 18 6',
+  check: 'm5 12 4.5 4.5L19 7',
+  moon: 'M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z',
+  sun: 'M16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  sliders:
+    'M3 7h3m4 0h11m-18 10h10m4 0h4M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm7 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z',
+  github:
+    'M9 22v-3c-4 1-4-2-6-3m12 6v-3.5a3 3 0 0 0-.9-2.3c3.1-.4 6.4-1.5 6.4-7a5.4 5.4 0 0 0-1.4-3.7 5 5 0 0 0-.2-3.5S17.8 1.6 15 3.3a13 13 0 0 0-6 0C6.2 1.6 5.1 2 5.1 2a5 5 0 0 0-.2 3.5 5.4 5.4 0 0 0-1.4 3.7c0 5.5 3.3 6.6 6.4 7A3 3 0 0 0 9 18.5V22',
+};
+
+export function Icon({
+  name,
+  size = 16,
+}: {
+  name: keyof typeof paths;
+  size?: number;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}

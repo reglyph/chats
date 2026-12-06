@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
+import { Icon } from './Icon';
 import conversation from './Conversation.tsx?raw';
 import demo from './Demo.tsx?raw';
 import order from './OrderCard.tsx?raw';
 import unstyled from './unstyled.tsx?raw';
-
 import toolbar from './Toolbar.tsx?raw';
 import options from './Options.tsx?raw';
+import icon from './Icon.tsx?raw';
 import data from './data.ts?raw';
 import customCss from './custom.css?raw';
+import playgroundCss from './playground.css?raw';
 
 const files = {
   'Conversation.tsx': conversation,
@@ -15,7 +17,9 @@ const files = {
   'OrderCard.tsx': order,
   'Options.tsx': options,
   'Toolbar.tsx': toolbar,
+  'Icon.tsx': icon,
   'data.ts': data,
+  'playground.css': playgroundCss,
   'unstyled.tsx': unstyled,
   'custom.css': customCss,
 };
@@ -28,9 +32,9 @@ export function Source() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(files[file]);
-      setFeedback('Скопировано');
+      setFeedback('Copied');
     } catch {
-      setFeedback('Выделите код и нажмите Ctrl+C');
+      setFeedback('Select the code and copy it manually.');
     }
   }
 
@@ -46,25 +50,12 @@ export function Source() {
           dialog.current?.showModal();
         }}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m7 6-5 6 5 6m10-12 5 6-5 6m-4-15-2 18" />
-        </svg>
-        Код
+        <Icon name="code" size={18} /> View code
       </button>
-      <dialog className="source" ref={dialog} aria-label="Исходный код">
+      <dialog className="source" ref={dialog} aria-label="Source code">
         <div className="source-bar">
           <select
-            aria-label="Файл"
+            aria-label="File"
             value={file}
             onChange={(event) => {
               setFile(event.target.value as keyof typeof files);
@@ -78,9 +69,9 @@ export function Source() {
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            aria-label="Закрыть"
+            aria-label="Close"
           >
-            ×
+            <Icon name="close" size={20} />
           </button>
         </div>
         <pre key={file} tabIndex={0}>
@@ -89,7 +80,7 @@ export function Source() {
         <div className="source-bar">
           <span role="status">{feedback}</span>
           <button type="button" onClick={copy}>
-            Копировать
+            <Icon name="copy" /> Copy code
           </button>
         </div>
       </dialog>

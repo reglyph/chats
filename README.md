@@ -11,11 +11,15 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Try different colors and themes in the two
-conversations, press Enter to send or Shift+Enter for a line break.
-The **…** button can disable the editor or reject one send. A rejected
-message stays in the editor for retry. The examples store messages in
-memory until the page reloads. **Код** opens the TypeScript source.
+Open the URL printed by Vite and choose **Support**, **Direct chat** or
+**Compare**. Customize the theme, accent, bubble radius, timestamps and
+read receipts independently for each chat. **Reset** restores the selected
+chat’s appearance. Switching modes preserves both drafts and messages.
+
+Press Enter to send or Shift+Enter for a line break. Use the **…** button
+to disable input or reject one send. A rejected message stays in the editor
+for retry. The examples store messages in memory until the page reloads.
+**View code** opens the source files with a copy button.
 
 - [Conversation](examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
 - [Demo](examples/playground/Demo.tsx) replaces message content with an [order card](examples/playground/OrderCard.tsx) while keeping time and status.

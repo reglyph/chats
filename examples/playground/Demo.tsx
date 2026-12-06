@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Avatar, type ChatTheme, type SendPayload } from '@reglyph/chats';
+import { Avatar, type SendPayload } from '@reglyph/chats';
 import { Conversation } from './Conversation';
 import { OrderCard } from './OrderCard';
-import { Toolbar } from './Toolbar';
-import { accents, personal, shop } from './data';
+import { Toolbar, type Appearance } from './Toolbar';
+import { personal, shop } from './data';
 import { Options } from './Options';
 
-const clock = new Intl.DateTimeFormat('ru-RU', {
+const clock = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
 });
@@ -15,7 +15,7 @@ function Receipt({ local }: { local: boolean }) {
   return (
     <svg
       role="img"
-      aria-label={local ? 'Сохранено локально' : 'Прочитано'}
+      aria-label={local ? 'Saved locally' : 'Read'}
       width="16"
       height="14"
       viewBox="0 0 18 14"
@@ -31,14 +31,27 @@ function Receipt({ local }: { local: boolean }) {
   );
 }
 
-export function Demo({ support = false }: { support?: boolean }) {
-  const { heading, subtitle, avatar, history } = support ? shop : personal;
-  const [theme, setTheme] = useState<ChatTheme>(support ? 'dark' : 'light');
-  const [accent, setAccent] = useState(support ? 1 : 0);
+export function Demo({
+  support = false,
+  hidden,
+}: {
+  support?: boolean;
+  hidden: boolean;
+}) {
+  const { heading, avatar, history } = support ? shop : personal;
+  const defaults: Appearance = {
+    theme: support ? 'dark' : 'light',
+    accent: support ? 'Red' : 'Blue',
+    radius: 8,
+    timestamps: true,
+    receipts: true,
+  };
+  const [appearance, setAppearance] = useState(defaults);
+  const { theme, accent, radius, timestamps, receipts } = appearance;
   const [messages, setMessages] = useState(history);
   const [disabled, setDisabled] = useState(false);
   const [rejectNext, setRejectNext] = useState(false);
-  const title = support ? 'Поддержка' : 'Личный чат';
+  const title = support ? 'Support' : 'Direct chat';
 
   function commit({ text }: SendPayload) {
     if (rejectNext) {
@@ -54,70 +67,76 @@ export function Demo({ support = false }: { support?: boolean }) {
   }
 
   return (
-    <section className="demo" aria-label={title}>
-      <Toolbar
-        title={title}
-        theme={theme}
-        onThemeChange={setTheme}
-        accent={accent}
-        onAccentChange={setAccent}
-      />
-      <Conversation
-        aria-label={heading}
-        theme={theme}
-        className="panel"
-        style={{ '--rg-accent': accents[accent][theme] }}
-        header={{
-          heading,
-          subtitle: <span className="online">{subtitle}</span>,
-          avatar: <Avatar decorative src={avatar} name={heading} />,
-          actions: (
-            <Options
-              disabled={disabled}
-              onDisabledChange={setDisabled}
-              rejectNext={rejectNext}
-              onRejectChange={setRejectNext}
-            />
-          ),
-        }}
-        feed={{
-          messages,
-          formatTime: (iso) => clock.format(new Date(iso)),
-          renderBody: ({ message, defaultNode }) =>
-            message.id === 'order' ? <OrderCard /> : defaultNode,
-          renderMeta: ({ message, defaultNode }) =>
-            message.type === 'outgoing' ? (
-              <>
-                {defaultNode}
-                <Receipt local={message.id.startsWith('local-')} />
-              </>
-            ) : (
-              defaultNode
+    <section className="demo" aria-label={title} hidden={hidden}>
+      <div className="canvas">
+        <Conversation
+          aria-label={heading}
+          theme={theme}
+          className="panel"
+          data-accent={accent}
+          style={{ '--rg-radius-message': `${radius}px` }}
+          header={{
+            heading,
+            subtitle: (
+              <span className="online">
+                {support ? 'Support agent' : 'Online'}
+              </span>
             ),
-        }}
-        renderSendButton={
-          support
-            ? ({ buttonProps }) => (
-                <button {...buttonProps}>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    fill="none"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 20V4m-7 7 7-7 7 7" />
-                  </svg>
-                </button>
-              )
-            : undefined
-        }
-        disabled={disabled}
-        commit={commit}
+            avatar: <Avatar decorative src={avatar} name={heading} />,
+            actions: (
+              <Options
+                disabled={disabled}
+                onDisabledChange={setDisabled}
+                rejectNext={rejectNext}
+                onRejectChange={setRejectNext}
+              />
+            ),
+          }}
+          feed={{
+            messages,
+            formatTime: (iso) => clock.format(new Date(iso)),
+            renderBody: ({ message, defaultNode }) =>
+              message.id === 'order' ? <OrderCard /> : defaultNode,
+            renderMeta: ({ message, defaultNode }) => {
+              const showReceipt = receipts && message.type === 'outgoing';
+              if (!showReceipt) return timestamps ? defaultNode : null;
+              return (
+                <>
+                  {timestamps && defaultNode}
+                  <Receipt local={message.id.startsWith('local-')} />
+                </>
+              );
+            },
+          }}
+          renderSendButton={
+            support
+              ? ({ buttonProps }) => (
+                  <button {...buttonProps}>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20V4m-7 7 7-7 7 7" />
+                    </svg>
+                  </button>
+                )
+              : undefined
+          }
+          disabled={disabled}
+          commit={commit}
+        />
+      </div>
+      <Toolbar
+        appearance={appearance}
+        onChange={setAppearance}
+        onReset={() => setAppearance(defaults)}
       />
     </section>
   );

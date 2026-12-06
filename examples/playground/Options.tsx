@@ -19,7 +19,7 @@ export function Options({
       <button
         type="button"
         className="options"
-        aria-label="Настройки отправки"
+        aria-label="Send settings"
         aria-haspopup="dialog"
         onClick={(event) => {
           event.currentTarget.focus();
@@ -38,16 +38,16 @@ export function Options({
           <circle cx="15" cy="9" r="1.5" />
         </svg>
       </button>
-      <dialog className="settings" ref={dialog} aria-label="Настройки отправки">
+      <dialog className="settings" ref={dialog} aria-label="Send settings">
         <form method="dialog">
-          <h2>Настройки отправки</h2>
+          <h2>Send settings</h2>
           <label>
             <input
               type="checkbox"
               checked={disabled}
               onChange={(event) => onDisabledChange(event.target.checked)}
             />
-            Заблокировать ввод
+            Disable input
           </label>
           <label>
             <input
@@ -55,9 +55,9 @@ export function Options({
               checked={rejectNext}
               onChange={(event) => onRejectChange(event.target.checked)}
             />
-            Отклонить следующую отправку
+            Reject next message
           </label>
-          <button>Готово</button>
+          <button>Done</button>
         </form>
       </dialog>
     </>

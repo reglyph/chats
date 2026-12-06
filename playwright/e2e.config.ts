@@ -19,7 +19,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
-    locale: 'ru-RU',
+    locale: 'en-US',
     timezoneId: 'UTC',
   },
   projects: [
