@@ -76,6 +76,14 @@ $block: '.#{variables.$ns}message';
     line-height: var(--rg-line-height-caption, 1.33);
   }
 
+  &_type_incoming > &__meta,
+  &_type_outgoing > &__meta {
+    // Move time and status into the padding without changing line breaks.
+    position: relative;
+    inset-block-start: var(--rg-spacing-2, 4px);
+    inset-inline-start: var(--rg-spacing-2, 4px);
+  }
+
   &_type_incoming &__meta {
     color: var(--rg-text-muted, #596170);
   }
