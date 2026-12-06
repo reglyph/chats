@@ -1,19 +1,99 @@
 # @reglyph/chats
 
-Composable React chat components. The development branch currently includes
-[Image](src/components/Image/README.md). The published 0.2.0 API is covered by
-the [migration fixture](scripts/package/legacy.tsx).
+Composable React components for a chat UI. Your application supplies the
+messages, owns drafts and decides when to accept a send. The components
+work with a local array or your own API.
 
-## Local preview
+## Try it locally
 
 ```sh
 npm ci
-npm run build
+npm run dev
 ```
 
-Open [examples/plain-html/index.html](examples/plain-html/index.html) and
-select **Support**. The preview tests loading and closing a panel. It has no
-message history, chat service or authentication.
+Open the URL printed by Vite. Try different colors and themes in the two
+conversations, press Enter to send or Shift+Enter for a line break.
+The **…** button can disable the editor or reject one send. A rejected
+message stays in the editor for retry. The examples store messages in
+memory until the page reloads. **Код** opens the TypeScript source.
+
+- [Conversation](examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
+- [Demo](examples/playground/Demo.tsx) replaces message content with an [order card](examples/playground/OrderCard.tsx) while keeping time and status.
+- [Custom CSS](examples/playground/unstyled.tsx) uses only [host styles](examples/playground/custom.css) and keeps keyboard focus visible.
+
+## React usage
+
+The development package is private. Run `npm run build` and `npm pack`,
+then install the resulting archive in your React app. The tested React and
+React DOM pairs are 18.3.1 and 19.1.0.
+
+```tsx
+import { useState } from 'react';
+import {
+  ChatContainer,
+  ChatHeader,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
+import '@reglyph/chats/styles.css';
+
+export function Chat() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+
+  return (
+    <ChatContainer aria-label="Support" style={{ height: 480 }}>
+      <ChatHeader heading="Support" />
+      <MessageList messages={messages} />
+      <ChatInput
+        value={draft}
+        onValueChange={setDraft}
+        onSend={({ text }) => {
+          const createdAt = new Date().toISOString();
+          setMessages((rows) => [
+            ...rows,
+            { id: String(rows.length), type: 'outgoing', createdAt, text },
+          ]);
+          setDraft('');
+        }}
+      />
+    </ChatContainer>
+  );
+}
+```
+
+This append-only example uses the array length as a local ID. For server
+history, supply stable unique IDs and ISO timestamps in chronological order.
+Clear the draft when the host accepts the send into its queue.
+
+## Components and styling
+
+| Component                                               | Purpose                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| [ChatContainer](src/components/ChatContainer/README.md) | Set a height, a light or dark theme and per-instance CSS variables. |
+| [ChatHeader](src/components/ChatHeader/README.md)       | Supply a heading, avatar, subtitle and actions.                     |
+| [MessageList](src/components/MessageList/README.md)     | Render a named log with custom content, metadata or entire rows.    |
+| [Message](src/components/Message/README.md)             | Compose sender, body, time and other metadata.                      |
+| [ChatInput](src/components/ChatInput/README.md)         | Control a multiline editor, errors and send button.                 |
+| [Avatar](src/components/Avatar/README.md)               | Show an image, initials or a fallback.                              |
+| [Image](src/components/Image/README.md)                 | Control dimensions, loading priority and corner shape.              |
+
+Use `theme="dark"` on a container or customize `--rg-accent`,
+`--rg-on-accent`, `--rg-radius-message` and `--rg-spacing-base` on a single
+instance. See the [theme defaults](styles/themes/common/_index.scss).
+The package loads no remote fonts.
+
+When migrating from 0.2.0, import `@reglyph/chats/styles.css` explicitly
+for the built-in theme. Both `Message.Sender` and `MessageSender` work,
+as do `Message.Body` and `MessageBody`. The [migration fixture](scripts/package/legacy.tsx)
+runs against the published version and the local archive.
+
+## Standalone script preview
+
+After `npm run build`, open [examples/plain-html/index.html](examples/plain-html/index.html)
+and select **Support**. This standalone prototype only tests loading and
+closing a panel. It has no chat service, history or authentication.
 
 To try it on another page, serve `dist/widget.js` from that site and add
 one classic script.
@@ -22,21 +102,5 @@ one classic script.
 <script defer src="/widget.js" data-widget-id="store"></script>
 ```
 
-For React applications, run `npm pack` after building, then install the
-resulting archive in a Vite project with React and React DOM. Use the same
-version of both packages. The tested pairs are 18.3.1 and 19.1.0.
-
-```tsx
-import { Image } from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
-
-export function Avatar() {
-  return <Image alt="Support" src="/support.png" variant="circle" />;
-}
-```
-
-The development package is private while the public API is being restored.
-The [delivery decision](docs/decisions/0001-m0-delivery.md) describes the
-two builds and compatibility requirements.
-
-See [Contributing](CONTRIBUTING.md) to run Storybook and the checks.
+See the [delivery decision](docs/decisions/0001-m0-delivery.md) for the
+two builds and [Contributing](CONTRIBUTING.md) for checks and Storybook.
