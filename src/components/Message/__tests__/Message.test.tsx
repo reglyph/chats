@@ -75,7 +75,7 @@ describe('Message', () => {
       <Message type="incoming">
         <Message.Sender name="Noor" className="author" ref={sender} />
         <Message.Body ref={body} className="product" dir="rtl">
-          <strong>طلب ١٢٣</strong>
+          <strong>Order #123</strong>
         </Message.Body>
         <Message.Meta ref={meta} className="footer">
           <Message.Time
@@ -93,7 +93,7 @@ describe('Message', () => {
     expect(sender.current).toHaveClass('rg-message__sender', 'author');
     expect(body.current).toHaveClass('rg-message__body', 'product');
     expect(body.current).toHaveAttribute('dir', 'rtl');
-    expect(body.current).toContainElement(screen.getByText('طلب ١٢٣'));
+    expect(body.current).toContainElement(screen.getByText('Order #123'));
     expect(meta.current).toHaveClass('rg-message__meta', 'footer');
     expect(meta.current).toHaveTextContent('Seen');
     expect(time.current).toHaveClass('rg-message__time', 'local');

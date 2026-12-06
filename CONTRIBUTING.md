@@ -22,6 +22,20 @@ maps the package name and stylesheet to their source entry points during
 development. `npm run build:playground` builds both HTML pages into
 `examples/playground/dist` separately from the distributable package.
 
+## Language and visual identity
+
+Write all project text in English. This includes documentation, comments,
+public API descriptions, examples, Storybook stories, playgrounds, test
+fixtures, commit messages, error messages and accessible labels.
+Use English for document language tags and demo formatting. Keep the
+library ready for localization. Applications supply their own copy,
+formatters and text direction, and user messages can be in any language.
+
+Use the [Reglyph website](https://reglyph.tech/) and the
+[organization profile](https://github.com/reglyph) as references for
+playground visuals. Keep branding, demo fonts and page-level styles in
+the example. The library ships its own minimal, customizable themes.
+
 ## Working on one component
 
 Start with [Image](src/components/Image). Keep rendering, public types,

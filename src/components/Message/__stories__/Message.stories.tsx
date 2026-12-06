@@ -58,7 +58,7 @@ export const LongText: Story = {
   render: () => (
     <div style={{ maxWidth: 280 }}>
       <Message type="incoming">
-        <Message.Sender name="سارة" />
+        <Message.Sender name="Sarah" />
         <Message.Body>{`Order reference:\n${'ABC123'.repeat(12)}`}</Message.Body>
         <Message.Meta>
           <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>

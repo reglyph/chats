@@ -48,10 +48,10 @@ export const Rejected: Story = {
 
 export const CustomButton: Story = {
   args: {
-    'value': 'Спасибо!',
-    'aria-label': 'Сообщение',
-    'placeholder': 'Введите сообщение…',
-    'sendLabel': 'Отправить',
+    'value': 'Thank you!',
+    'aria-label': 'Your message',
+    'placeholder': 'Write a reply…',
+    'sendLabel': 'Send reply',
     'renderSendButton': ({ buttonProps }) => (
       <button {...buttonProps}>{buttonProps['aria-label']}</button>
     ),
