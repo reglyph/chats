@@ -93,7 +93,7 @@ jobs:
           path: storybook-static/
           retention-days: 7
 
-  widget:
+  browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -106,11 +106,14 @@ jobs:
       - run: npm run playwright:install
       - run: npm run build
       - run: npm run test:widget
+      - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: widget-tests
+          name: browser-tests
           path: |
+            playwright/report-e2e/
+            playwright/test-results-e2e/
             playwright/report-widget/
             playwright/test-results-widget/
           retention-days: 7

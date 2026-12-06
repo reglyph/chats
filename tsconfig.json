@@ -31,6 +31,7 @@
     ".storybook",
     "playwright/*.ts",
     "playwright/widget/*.ts",
+    "playwright/e2e/*.ts",
     "playwright/playwright/*.tsx",
     "*.config.ts",
     "vitest.setup.ts",
