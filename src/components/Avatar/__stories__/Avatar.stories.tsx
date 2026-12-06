@@ -29,7 +29,7 @@ export const Fallbacks: Story = {
   render: () => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <Avatar name="Ari Kim" />
-      <Avatar name="Лиза" variant="rounded" />
+      <Avatar name="Liz" variant="rounded" />
       <Avatar
         name="Customer support"
         variant="square"

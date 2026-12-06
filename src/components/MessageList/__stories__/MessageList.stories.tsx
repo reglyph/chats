@@ -52,19 +52,19 @@ export const CustomBody: Story = {
 export const RightToLeft: Story = {
   args: {
     'dir': 'rtl',
-    'aria-label': 'المحادثة',
+    'aria-label': 'Conversation',
     'messages': [
       {
         id: '4',
         type: 'incoming',
         createdAt: '2026-01-03T08:25:00Z',
-        text: 'أين طلبي؟ ABC-42',
+        text: 'Where is order ABC-42?',
       },
       {
         id: '5',
         type: 'outgoing',
         createdAt: '2026-01-03T08:26:00Z',
-        text: '🚚 في الطريق إليك',
+        text: '🚚 On its way',
       },
     ],
   },

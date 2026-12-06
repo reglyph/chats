@@ -48,9 +48,9 @@ Use `aria-label`, `placeholder` and `sendLabel` to localize the default labels �
   value={text}
   onValueChange={setText}
   onSend={handleSend}
-  aria-label="Сообщение"
-  placeholder="Введите сообщение…"
-  sendLabel="Отправить"
+  aria-label="Your message"
+  placeholder="Write a reply…"
+  sendLabel="Send reply"
   renderSendButton={({ buttonProps }) => (
     <button {...buttonProps}>{buttonProps['aria-label']}</button>
   )}

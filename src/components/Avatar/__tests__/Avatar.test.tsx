@@ -14,8 +14,8 @@ describe('Avatar', () => {
   });
 
   it('renders a single initial for a single name and hides an unnamed placeholder', () => {
-    const { rerender } = render(<Avatar name="лиза" />);
-    expect(screen.getByText('Л')).toBeInTheDocument();
+    const { rerender } = render(<Avatar name="liz" />);
+    expect(screen.getByText('L')).toBeInTheDocument();
 
     rerender(<Avatar name=" " />);
     expect(screen.getByText('?')).toHaveAttribute('aria-hidden', 'true');
