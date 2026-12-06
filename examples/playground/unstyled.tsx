@@ -12,31 +12,32 @@ export function CustomChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   return (
-    <ChatContainer aria-label="Пример со своими стилями" className="custom">
+    <ChatContainer aria-label="Custom CSS example" className="custom">
       <a href="./">← Playground</a>
-      <h1>Свои стили</h1>
+      <h1>Custom CSS</h1>
       <p>
-        Здесь подключён только custom.css. Введите сообщение и нажмите Enter.
+        This page uses only custom.css. Type a message and press Enter to try
+        it.
       </p>
       <MessageList
-        aria-label="Переписка"
+        aria-label="Messages"
         className="history"
         messages={messages}
         renderMessage={({ message }) => (
           <p>
-            <b>Вы</b> {message.text}
+            <b>You</b> {message.text}
           </p>
         )}
       />
-      <form aria-label="Форма сайта">
+      <form aria-label="Host form">
         <ChatInput
-          aria-label="Сообщение"
-          placeholder="Напишите сообщение…"
-          sendLabel="Отправить"
+          aria-label="Message"
+          placeholder="Type a message…"
+          sendLabel="Send"
           value={text}
           onValueChange={setText}
           renderSendButton={({ buttonProps }) => (
-            <button {...buttonProps}>Отправить</button>
+            <button {...buttonProps}>Send</button>
           )}
           onSend={({ text }) => {
             const createdAt = new Date().toISOString();

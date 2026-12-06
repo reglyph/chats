@@ -1,66 +1,121 @@
 import type { ChatTheme } from '@reglyph/chats';
-import { accents } from './data';
+import { Icon } from './Icon';
 
-interface ToolbarProps {
-  title: string;
+const accents = [
+  'Red',
+  'Orange',
+  'Lime',
+  'Mint',
+  'Blue',
+  'Violet',
+  'Pink',
+] as const;
+
+export interface Appearance {
   theme: ChatTheme;
-  onThemeChange: (theme: ChatTheme) => void;
-  accent: number;
-  onAccentChange: (index: number) => void;
+  accent: (typeof accents)[number];
+  radius: number;
+  timestamps: boolean;
+  receipts: boolean;
 }
 
-export function Toolbar({
-  title,
-  theme,
-  onThemeChange,
-  accent,
-  onAccentChange,
-}: ToolbarProps) {
+interface ToolbarProps {
+  appearance: Appearance;
+  onChange: (next: Appearance) => void;
+  onReset: () => void;
+}
+
+export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
+  const { theme, accent, radius, timestamps, receipts } = appearance;
   return (
-    <div className="toolbar">
-      <h2>{title}</h2>
-      <div className="palette" role="group" aria-label="Акцент">
-        {accents.map((color, index) => (
-          <button
-            type="button"
-            key={color.name}
-            style={{ color: color.light }}
-            aria-label={color.name}
-            title={color.name}
-            aria-pressed={accent === index}
-            onClick={() => onAccentChange(index)}
-          />
-        ))}
+    <div className="inspector">
+      <div className="inspector-head">
+        <h2>
+          <Icon name="sliders" size={19} />
+          Customize
+        </h2>
+        <button type="button" className="reset" onClick={onReset}>
+          <Icon name="reset" size={14} /> Reset
+        </button>
       </div>
-      <button
-        type="button"
-        className="theme"
-        title="Переключить тему"
-        aria-label="Тёмная тема"
-        aria-pressed={theme === 'dark'}
-        onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-      >
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          {theme === 'dark' ? (
-            <path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z" />
-          ) : (
-            <>
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-            </>
-          )}
-        </svg>
-      </button>
+      <div className="controls">
+        <div role="group" aria-label="Theme">
+          <span className="caption">Theme</span>
+          <div className="themes">
+            {(['light', 'dark'] as const).map((mode) => (
+              <button
+                type="button"
+                key={mode}
+                aria-pressed={mode === theme}
+                onClick={() => onChange({ ...appearance, theme: mode })}
+              >
+                <Icon name={mode === 'light' ? 'sun' : 'moon'} />
+                {mode === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="group" aria-label="Accent color">
+          <span className="caption">Accent color</span>
+          <div className="palette">
+            {accents.map((color) => (
+              <button
+                type="button"
+                data-accent={color}
+                key={color}
+                aria-label={color}
+                title={color}
+                aria-pressed={accent === color}
+                onClick={() => onChange({ ...appearance, accent: color })}
+              >
+                {accent === color && <Icon name="check" />}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="radius">
+          <span className="caption">
+            Bubble radius <span aria-hidden="true">{radius}px</span>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="24"
+            value={radius}
+            aria-valuetext={`${radius} pixels`}
+            style={{ backgroundSize: `${(radius / 24) * 100}% 100%` }}
+            onChange={(event) =>
+              onChange({ ...appearance, radius: event.target.valueAsNumber })
+            }
+          />
+        </label>
+        <div className="switches">
+          <label>
+            Timestamps
+            <input
+              type="checkbox"
+              role="switch"
+              checked={timestamps}
+              onChange={() =>
+                onChange({ ...appearance, timestamps: !timestamps })
+              }
+            />
+          </label>
+          <label>
+            Read receipts
+            <input
+              type="checkbox"
+              role="switch"
+              checked={receipts}
+              onChange={() => onChange({ ...appearance, receipts: !receipts })}
+            />
+          </label>
+        </div>
+      </div>
+      <a className="custom-link" href="./unstyled.html">
+        Custom CSS example
+        <Icon name="external" />
+      </a>
     </div>
   );
 }

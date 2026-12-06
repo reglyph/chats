@@ -34,11 +34,11 @@ export function Conversation({
   return (
     <ChatContainer {...container}>
       <ChatHeader {...header} />
-      <MessageList aria-label="Переписка" {...feed} />
+      <MessageList aria-label="Messages" {...feed} />
       <ChatInput
-        aria-label="Сообщение"
-        placeholder="Напишите сообщение…"
-        sendLabel="Отправить"
+        aria-label="Message"
+        placeholder="Type a message…"
+        sendLabel="Send"
         disabled={disabled}
         error={error}
         value={text}
@@ -49,7 +49,7 @@ export function Conversation({
         }}
         onSend={(payload) => {
           if (!commit(payload)) {
-            setError('Не удалось отправить. Попробуйте ещё раз.');
+            setError('Could not send. Try again.');
             return;
           }
           setText('');
