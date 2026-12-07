@@ -1,0 +1,98 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}message';
+
+#{$block} {
+  display: flow-root;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: min(var(--rg-message-max-width, 80%), 100%);
+  padding: var(--rg-spacing-6, 12px);
+  border-radius: var(--rg-radius-message, 8px);
+  font-family: var(--rg-font-family-sans, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+  overflow-wrap: anywhere;
+
+  &_type_incoming {
+    margin-inline-end: auto;
+    border-end-start-radius: 0;
+    background-color: var(--rg-surface-muted, #f3f4f6);
+    color: var(--rg-text, #191d28);
+  }
+
+  &_type_outgoing {
+    margin-inline-start: auto;
+    border-end-end-radius: 0;
+    background-color: var(--rg-accent, #3755cf);
+    color: var(--rg-on-accent, #fff);
+  }
+
+  &_type_system {
+    display: flex;
+    align-items: center;
+    gap: var(--rg-spacing-6, 12px);
+    inline-size: 100%;
+    max-inline-size: none;
+    padding-inline: 0;
+    color: var(--rg-text-muted, #596170);
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+    text-align: center;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1 0 var(--rg-spacing-4, 8px);
+      border-block-start: 1px solid var(--rg-border, #d7dbe3);
+    }
+  }
+
+  &__sender {
+    display: block;
+    margin-block-end: var(--rg-spacing-2, 4px);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__body {
+    display: inline;
+    min-inline-size: 0;
+    white-space: pre-wrap;
+  }
+
+  &__meta {
+    // Let the timestamp share the last text line when it fits.
+    float: inline-end;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--rg-spacing-2, 4px);
+    margin-inline-start: var(--rg-spacing-4, 8px);
+    max-inline-size: calc(100% - var(--rg-spacing-4, 8px));
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+  }
+
+  &_type_incoming > &__meta,
+  &_type_outgoing > &__meta {
+    // Move time and status into the padding without changing line breaks.
+    position: relative;
+    inset-block-start: var(--rg-spacing-2, 4px);
+    inset-inline-start: var(--rg-spacing-2, 4px);
+  }
+
+  &_type_incoming &__meta {
+    color: var(--rg-text-muted, #596170);
+  }
+
+  &_type_system &__meta {
+    justify-content: center;
+  }
+
+  &__time {
+    font-variant-numeric: tabular-nums;
+  }
+}

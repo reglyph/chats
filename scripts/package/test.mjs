@@ -11,6 +11,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
@@ -115,12 +116,27 @@ function install(dir, version, library) {
 }
 
 function build(dir) {
-  const entry = legacy ? 'legacy.tsx' : 'consumer.tsx';
-  copyFileSync(join(import.meta.dirname, entry), join(dir, 'main.tsx'));
-  writeFileSync(
-    join(dir, 'index.html'),
-    '<!doctype html><div id="root"></div><script type="module" src="/main.tsx"></script>',
+  const page = (entry) =>
+    `<!doctype html><div id="root"></div><script type="module" src="/${entry}.tsx"></script>`;
+  // Both versions run identical JSX. Only the local build needs explicit CSS.
+  const original = readFileSync(
+    join(import.meta.dirname, 'legacy.tsx'),
+    'utf8',
   );
+  const styles = legacy ? '' : "import '@reglyph/chats/styles.css';\n";
+  writeFileSync(join(dir, 'legacy.tsx'), styles + original);
+  writeFileSync(join(dir, 'index.html'), page('legacy'));
+  if (!legacy) {
+    copyFileSync(
+      join(import.meta.dirname, 'consumer.tsx'),
+      join(dir, 'consumer.tsx'),
+    );
+    writeFileSync(join(dir, 'consumer.html'), page('consumer'));
+    writeFileSync(
+      join(dir, 'vite.config.mjs'),
+      "export default { build: { rollupOptions: { input: ['index.html', 'consumer.html'] } } };",
+    );
+  }
   const compilerOptions = {
     module: 'ESNext',
     moduleResolution: 'bundler',
@@ -156,6 +172,39 @@ function build(dir) {
   }
 }
 
+async function checkChats(page) {
+  const orders = page.getByRole('region', { name: 'Orders' });
+  const billing = page.getByRole('region', { name: 'Billing' });
+  await expect(orders.getByText('Orders')).toBeVisible();
+  await expect(billing.getByText('Billing')).toBeVisible();
+  await expect(orders).toHaveCSS('color-scheme', 'light');
+  await expect(billing).toHaveCSS('color-scheme', 'dark');
+  await expect(orders).toHaveCSS('--rg-accent', '#6748b8');
+  await expect(billing).not.toHaveCSS('--rg-accent', '#6748b8');
+
+  await expect(orders.getByText('Order #42')).toBeVisible();
+  await expect(orders.getByText('Order confirmed')).toHaveCount(0);
+  await expect(billing.getByText('Order confirmed')).toBeVisible();
+  const time = orders.locator('time[datetime="2026-01-02T03:04:00.000Z"]');
+  await expect(time).toBeVisible();
+  await expect(time).toHaveText(/\S/);
+  await expect(orders.getByText('Delivered')).toBeVisible();
+
+  const first = orders.getByRole('textbox', { name: 'Draft' });
+  const second = billing.getByRole('textbox', { name: 'Draft' });
+  await second.fill('Check my invoice');
+  await first.fill('Track my order');
+  await first.press('Enter');
+  await expect(orders.getByText('Track my order')).toBeVisible();
+  await expect(first).toHaveValue('');
+  await expect(second).toHaveValue('Check my invoice');
+  await expect(billing.getByText('Track my order')).toHaveCount(0);
+  await billing.getByRole('button', { name: 'Submit' }).click();
+  await expect(billing.getByText('Check my invoice')).toBeVisible();
+  await expect(second).toHaveValue('');
+  await expect(orders.getByText('Check my invoice')).toHaveCount(0);
+}
+
 async function checkBrowser(dir) {
   const server = await preview({
     root: dir,
@@ -181,16 +230,20 @@ async function checkBrowser(dir) {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(server.resolvedUrls.local[0]);
     assert.deepEqual(errors, []);
-    if (legacy) {
-      for (const text of [
-        'Alex',
-        'Order ready?',
-        'Support',
-        'Yes, ready for pickup.',
-      ]) {
-        await page.getByText(text, { exact: true }).waitFor();
-      }
-    } else {
+    for (const text of [
+      'Alex',
+      'Order ready?',
+      'Support',
+      'Yes, ready for pickup.',
+    ]) {
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+    }
+    if (!legacy) {
+      await expect(page.locator('.order-message.rg-message')).toHaveCSS(
+        'background-color',
+        'rgb(243, 244, 246)',
+      );
+      await page.goto(origin + '/consumer.html');
       const image = page.getByRole('img', { name: 'Support' });
       const button = page.getByRole('button', { name: 'Toggle image' });
       await image.waitFor();
@@ -209,6 +262,7 @@ async function checkBrowser(dir) {
         await page.evaluate(() => 'ReglyphChats' in globalThis),
         false,
       );
+      await checkChats(page);
     }
     assert.deepEqual(errors, []);
   } finally {

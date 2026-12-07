@@ -1,3 +1,15 @@
 @use './themes';
 @use './mixins';
 @use '../src/components';
+
+:where([data-rg-theme]) {
+  @include themes.r-theme-common;
+
+  color-scheme: light;
+}
+
+:where([data-rg-theme='dark']) {
+  @include themes.r-theme-dark;
+
+  color-scheme: dark;
+}

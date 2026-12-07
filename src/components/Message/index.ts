@@ -1,0 +1,15 @@
+export { Message } from './Message.js';
+export {
+  MessageBody,
+  MessageMeta,
+  MessageSender,
+  MessageTime,
+} from './MessageParts.js';
+export type {
+  MessageBodyProps,
+  MessageMetaProps,
+  MessageProps,
+  MessageSenderProps,
+  MessageTimeProps,
+  MessageType,
+} from './types/common.js';
