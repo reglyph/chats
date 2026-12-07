@@ -1,61 +1,54 @@
-import { useState } from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
-  ChatInput,
-  MessageList,
-  type ChatContainerProps,
-  type ChatHeaderProps,
-  type ChatInputProps,
-  type MessageListProps,
-  type SendPayload,
+import { useState, type ReactElement, type ReactNode } from 'react';
+import type {
+  ChatTheme,
+  ChatInputProps,
+  MessageListProps,
+  SendPayload,
 } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-interface ConversationProps extends ChatContainerProps {
-  header: ChatHeaderProps;
-  feed: MessageListProps;
-  commit: (draft: SendPayload) => boolean;
-  disabled?: boolean;
+interface PreviewProps extends Pick<
+  MessageListProps,
+  'messages' | 'formatTime' | 'renderBody' | 'renderMeta'
+> {
+  theme: ChatTheme;
+  accent: string;
+  radius: string;
+  avatar: string;
+  settings: ReactNode;
+  disabled: boolean;
   renderSendButton?: ChatInputProps['renderSendButton'];
 }
 
+export interface ChatBindings extends PreviewProps {
+  draft: string;
+  error: string;
+  setDraft: ChatInputProps['onValueChange'];
+  send: ChatInputProps['onSend'];
+}
+
+interface ConversationProps extends PreviewProps {
+  commit: (draft: SendPayload) => boolean;
+  renderChat: (bindings: ChatBindings) => ReactElement;
+}
+
 export function Conversation({
-  header,
-  feed,
+  renderChat,
   commit,
-  disabled,
-  renderSendButton,
-  ...container
+  ...bindings
 }: ConversationProps) {
-  const [text, setText] = useState('');
+  const [draft, setText] = useState('');
   const [error, setError] = useState('');
 
-  return (
-    <ChatContainer {...container}>
-      <ChatHeader {...header} />
-      <MessageList aria-label="Messages" {...feed} />
-      <ChatInput
-        aria-label="Message"
-        placeholder="Type a message…"
-        sendLabel="Send"
-        disabled={disabled}
-        error={error}
-        value={text}
-        renderSendButton={renderSendButton}
-        onValueChange={(value) => {
-          setText(value);
-          setError('');
-        }}
-        onSend={(payload) => {
-          if (!commit(payload)) {
-            setError('Could not send. Try again.');
-            return;
-          }
-          setText('');
-          setError('');
-        }}
-      />
-    </ChatContainer>
-  );
+  function setDraft(value: string) {
+    setText(value);
+    setError('');
+  }
+
+  function send(payload: SendPayload) {
+    if (commit(payload)) setDraft('');
+    else setError('Could not send. Try again.');
+  }
+
+  return renderChat({ ...bindings, draft, setDraft, send, error });
 }

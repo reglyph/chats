@@ -19,7 +19,27 @@ chat’s appearance. Switching modes preserves both drafts and messages.
 Press Enter to send or Shift+Enter for a line break. Use the **…** button
 to disable input or reject one send. A rejected message stays in the editor
 for retry. The examples store messages in memory until the page reloads.
-**View code** opens the source files with a copy button.
+**View code** opens the playground source files with syntax highlighting.
+
+### Live editor
+
+Edit **Chat.jsx** below either chat to see changes immediately. Try changing
+`heading="Mia Chen"` to `heading="Order support"`, or replace `accent` with
+`'#7baaff'` in the style object. The names `theme`, `accent` and `radius`
+follow the Customize controls. Literal values override those controls.
+On wide screens, **Side by side** puts the code next to a single chat.
+Tab indents code. Press Escape followed by Tab to leave the editor.
+
+Use **messages.json** to edit the sample history. Each message needs a
+unique string `id`, a `type` (`incoming`, `outgoing` or `system`), `text`
+and an ISO `createdAt` timestamp with a time zone. The `local-` prefix
+is reserved for messages sent in the preview.
+
+The editor accepts [supported JSX elements and props](examples/playground/editor/parseChat.ts),
+literal values and the bindings shown in the example. It does not execute
+JavaScript expressions or imports. Each file keeps its last valid preview
+while you fix errors. **Restore example** restores both files for that chat
+and keeps your draft and sent messages. Reloading clears all changes.
 
 - [Conversation](examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
 - [Demo](examples/playground/Demo.tsx) replaces message content with an [order card](examples/playground/OrderCard.tsx) while keeping time and status.

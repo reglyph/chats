@@ -245,6 +245,11 @@ test('the source panel shows the actual component and restores focus', async ({
     .getByRole('combobox', { name: 'File' })
     .selectOption({ label: 'Demo.tsx' });
   await expect(dialog.locator('code')).toContainText('renderBody');
+  await expect(dialog.locator('code .token-keyword').first()).toBeVisible();
+  await dialog
+    .getByRole('combobox', { name: 'File' })
+    .selectOption({ label: 'playground.css' });
+  await expect(dialog.locator('code .token-property').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();

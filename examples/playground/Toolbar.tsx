@@ -1,19 +1,12 @@
 import type { ChatTheme } from '@reglyph/chats';
 import { Icon } from './Icon';
+import { colors } from './data';
 
-const accents = [
-  'Red',
-  'Orange',
-  'Lime',
-  'Mint',
-  'Blue',
-  'Violet',
-  'Pink',
-] as const;
+const accents = Object.keys(colors) as (keyof typeof colors)[];
 
 export interface Appearance {
   theme: ChatTheme;
-  accent: (typeof accents)[number];
+  accent: keyof typeof colors;
   radius: number;
   timestamps: boolean;
   receipts: boolean;
@@ -61,7 +54,7 @@ export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
             {accents.map((color) => (
               <button
                 type="button"
-                data-accent={color}
+                style={{ backgroundColor: colors[color] }}
                 key={color}
                 aria-label={color}
                 title={color}
