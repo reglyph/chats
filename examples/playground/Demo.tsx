@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { Avatar, type SendPayload } from '@reglyph/chats';
+import { lazy, Suspense, useState } from 'react';
+import type { ChatMessage, SendPayload } from '@reglyph/chats';
 import { Conversation } from './Conversation';
 import { OrderCard } from './OrderCard';
 import { Toolbar, type Appearance } from './Toolbar';
-import { personal, shop } from './data';
+import { colors, personal, shop } from './data';
 import { Options } from './Options';
+import { useExample } from './editor/example';
+
+const LiveEditor = lazy(() => import('./editor/LiveEditor'));
 
 const clock = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
@@ -48,7 +51,12 @@ export function Demo({
   };
   const [appearance, setAppearance] = useState(defaults);
   const { theme, accent, radius, timestamps, receipts } = appearance;
-  const [messages, setMessages] = useState(history);
+  const { renderChat, messages, files, apply } = useExample(
+    heading,
+    support,
+    history,
+  );
+  const [sent, setSent] = useState<ChatMessage[]>([]);
   const [disabled, setDisabled] = useState(false);
   const [rejectNext, setRejectNext] = useState(false);
   const title = support ? 'Support' : 'Direct chat';
@@ -59,7 +67,7 @@ export function Demo({
       return false;
     }
     const createdAt = new Date().toISOString();
-    setMessages((rows) => [
+    setSent((rows) => [
       ...rows,
       { id: `local-${rows.length}`, type: 'outgoing', createdAt, text },
     ]);
@@ -70,43 +78,37 @@ export function Demo({
     <section className="demo" aria-label={title} hidden={hidden}>
       <div className="canvas">
         <Conversation
-          aria-label={heading}
+          renderChat={renderChat}
           theme={theme}
-          className="panel"
-          data-accent={accent}
-          style={{ '--rg-radius-message': `${radius}px` }}
-          header={{
-            heading,
-            subtitle: (
-              <span className="online">
-                {support ? 'Support agent' : 'Online'}
-              </span>
-            ),
-            avatar: <Avatar decorative src={avatar} name={heading} />,
-            actions: (
-              <Options
-                disabled={disabled}
-                onDisabledChange={setDisabled}
-                rejectNext={rejectNext}
-                onRejectChange={setRejectNext}
-              />
-            ),
-          }}
-          feed={{
-            messages,
-            formatTime: (iso) => clock.format(new Date(iso)),
-            renderBody: ({ message, defaultNode }) =>
-              message.id === 'order' ? <OrderCard /> : defaultNode,
-            renderMeta: ({ message, defaultNode }) => {
-              const showReceipt = receipts && message.type === 'outgoing';
-              if (!showReceipt) return timestamps ? defaultNode : null;
-              return (
-                <>
-                  {timestamps && defaultNode}
-                  <Receipt local={message.id.startsWith('local-')} />
-                </>
-              );
-            },
+          accent={colors[accent]}
+          radius={`${radius}px`}
+          avatar={avatar}
+          settings={
+            <Options
+              disabled={disabled}
+              onDisabledChange={setDisabled}
+              rejectNext={rejectNext}
+              onRejectChange={setRejectNext}
+            />
+          }
+          messages={[...messages, ...sent]}
+          formatTime={(iso) => clock.format(new Date(iso))}
+          renderBody={({ message, defaultNode }) =>
+            support && message.id === 'order' ? (
+              <OrderCard label={message.text} />
+            ) : (
+              defaultNode
+            )
+          }
+          renderMeta={({ message, defaultNode }) => {
+            const showReceipt = receipts && message.type === 'outgoing';
+            if (!showReceipt) return timestamps ? defaultNode : null;
+            return (
+              <>
+                {timestamps && defaultNode}
+                <Receipt local={message.id.startsWith('local-')} />
+              </>
+            );
           }}
           renderSendButton={
             support
@@ -133,6 +135,9 @@ export function Demo({
           commit={commit}
         />
       </div>
+      <Suspense fallback={<div className="live-editor">Loading editor…</div>}>
+        <LiveEditor files={files} apply={apply} />
+      </Suspense>
       <Toolbar
         appearance={appearance}
         onChange={setAppearance}

@@ -207,28 +207,11 @@ body::before {
     linear-gradient(white, white) right / 8px 8px no-repeat;
 }
 
-[data-accent='Red'] {
-  --rg-accent: #ff3f42;
+.canvas > [data-rg-theme] {
+  width: min(100%, 520px);
+  min-height: 0;
+  overflow: hidden;
 }
-[data-accent='Orange'] {
-  --rg-accent: #ffa65e;
-}
-[data-accent='Lime'] {
-  --rg-accent: #d1ed6e;
-}
-[data-accent='Mint'] {
-  --rg-accent: #5cdbad;
-}
-[data-accent='Blue'] {
-  --rg-accent: #7baaff;
-}
-[data-accent='Violet'] {
-  --rg-accent: #b59aff;
-}
-[data-accent='Pink'] {
-  --rg-accent: #ff90cb;
-}
-
 .canvas .panel {
   --rg-on-accent: #090909;
   --rg-focus-ring: var(--rg-text);
@@ -236,9 +219,6 @@ body::before {
   --rg-line-height-body: 1.35;
   --rg-group-gap: 14px;
   --rg-radius-input: 6px;
-  width: min(100%, 520px);
-  min-height: 0;
-  overflow: hidden;
   border: 1px solid var(--rg-border);
   border-radius: 12px;
   box-shadow: 0 12px 40px #0005;
@@ -395,7 +375,6 @@ body::before {
 .palette button {
   height: 28px;
   width: 28px;
-  background: var(--rg-accent);
   color: #090909;
   border-radius: 3px;
 }

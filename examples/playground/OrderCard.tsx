@@ -1,4 +1,4 @@
-export function OrderCard() {
+export function OrderCard({ label }: { label: string }) {
   return (
     <div className="order">
       <svg viewBox="0 0 64 64" aria-hidden="true" width="56" height="56">
@@ -29,7 +29,7 @@ export function OrderCard() {
         </g>
       </svg>
       <div>
-        <small>Order #2481</small>
+        <small>{label}</small>
         <strong>Wave headphones</strong>
         <span>Graphite · Qty 1</span>
       </div>

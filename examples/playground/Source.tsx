@@ -1,32 +1,24 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Icon } from './Icon';
-import conversation from './Conversation.tsx?raw';
-import demo from './Demo.tsx?raw';
-import order from './OrderCard.tsx?raw';
-import unstyled from './unstyled.tsx?raw';
-import toolbar from './Toolbar.tsx?raw';
-import options from './Options.tsx?raw';
-import icon from './Icon.tsx?raw';
-import data from './data.ts?raw';
-import customCss from './custom.css?raw';
-import playgroundCss from './playground.css?raw';
 
-const files = {
-  'Conversation.tsx': conversation,
-  'Demo.tsx': demo,
-  'OrderCard.tsx': order,
-  'Options.tsx': options,
-  'Toolbar.tsx': toolbar,
-  'Icon.tsx': icon,
-  'data.ts': data,
-  'playground.css': playgroundCss,
-  'unstyled.tsx': unstyled,
-  'custom.css': customCss,
-};
+const Highlighted = lazy(() => import('./editor/Highlighted'));
+
+const sources = import.meta.glob<string>(
+  ['./*.{ts,tsx,css}', './editor/*.{ts,tsx,css}'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+);
+const files = Object.fromEntries(
+  Object.entries(sources).map(([name, text]) => [name.slice(2), text]),
+);
 
 export function Source() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState<keyof typeof files>('Conversation.tsx');
+  const [file, setFile] = useState('Conversation.tsx');
+  const [opened, setOpened] = useState(false);
   const [feedback, setFeedback] = useState('');
 
   async function copy() {
@@ -46,6 +38,7 @@ export function Source() {
         aria-haspopup="dialog"
         onClick={(event) => {
           event.currentTarget.focus();
+          setOpened(true);
           setFeedback('');
           dialog.current?.showModal();
         }}
@@ -58,7 +51,7 @@ export function Source() {
             aria-label="File"
             value={file}
             onChange={(event) => {
-              setFile(event.target.value as keyof typeof files);
+              setFile(event.target.value);
               setFeedback('');
             }}
           >
@@ -75,7 +68,11 @@ export function Source() {
           </button>
         </div>
         <pre key={file} tabIndex={0}>
-          <code>{files[file]}</code>
+          {opened && (
+            <Suspense fallback={<code>{files[file]}</code>}>
+              <Highlighted file={file} text={files[file]} />
+            </Suspense>
+          )}
         </pre>
         <div className="source-bar">
           <span role="status">{feedback}</span>
