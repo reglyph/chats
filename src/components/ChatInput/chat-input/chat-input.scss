@@ -1,0 +1,88 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}chat-input';
+
+#{$block} {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--rg-spacing-2, 4px) var(--rg-spacing-4, 8px);
+  min-inline-size: 0;
+  padding: var(--rg-spacing-6, 12px) var(--rg-spacing-8, 16px);
+  background: var(--rg-surface, #fff);
+  color: var(--rg-text, #191d28);
+  font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+
+  &__field,
+  &__send {
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--rg-radius-input, 8px);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--rg-focus-ring, var(--rg-accent, #3755cf));
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &__field {
+    min-inline-size: 0;
+    inline-size: 100%;
+    min-block-size: 44px;
+    max-block-size: 124px;
+    field-sizing: content;
+    padding: var(--rg-spacing-6, 12px) var(--rg-spacing-8, 16px);
+    resize: none;
+    background: var(--rg-surface-muted, #f3f4f6);
+    color: inherit;
+
+    &::placeholder,
+    &:disabled {
+      color: var(--rg-text-muted, #596170);
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--rg-danger, #b42338);
+    }
+  }
+
+  &__send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 48px;
+    min-block-size: 44px;
+    padding: var(--rg-spacing-4, 8px);
+    background: var(--rg-accent, #3755cf);
+    color: var(--rg-on-accent, #fff);
+    cursor: pointer;
+
+    &:disabled {
+      background: var(--rg-surface-muted, #f3f4f6);
+      color: var(--rg-text-muted, #596170);
+    }
+  }
+
+  &__icon {
+    inline-size: var(--rg-icon-size, 20px);
+    block-size: var(--rg-icon-size, 20px);
+  }
+
+  &__error {
+    grid-column: 1 / -1;
+    color: var(--rg-danger, #b42338);
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+    overflow-wrap: anywhere;
+  }
+}

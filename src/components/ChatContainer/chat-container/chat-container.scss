@@ -1,0 +1,17 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}chat-container';
+
+#{$block} {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  background: var(--rg-surface, #fff);
+  color: var(--rg-text, #191d28);
+  font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+}

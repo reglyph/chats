@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Image } from '../Image';
-import '../image/image.scss';
 
 const meta = {
   title: 'Components/Image',

@@ -1,6 +1,10 @@
 @mixin variables {
-  --rg-font-family-sans: 'Manrope', sans-serif;
-  --rg-font-family-monospace: 'Manrope', monospace;
+  --rg-font-family-sans: 'Manrope', system-ui, sans-serif;
+  --rg-font-family-monospace: ui-monospace, monospace;
+  --rg-font-size-body: 14px;
+  --rg-line-height-body: 1.25;
+  --rg-font-size-caption: 12px;
+  --rg-line-height-caption: 1.33;
   --rg-text-body-font-family: var(--rg-font-family-sans);
   --rg-text-caption-font-family: var(--rg-font-family-sans);
   --rg-text-header-font-family: var(--rg-font-family-sans);

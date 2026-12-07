@@ -1,0 +1,81 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2');
+}
+body {
+  margin: 0;
+  background: #0a0a0a;
+  color: #fff;
+}
+.custom {
+  max-inline-size: 34rem;
+  margin: 6vh auto;
+  padding: clamp(16px, 5vw, 40px);
+  font:
+    14px/1.6 'JetBrains Mono',
+    monospace;
+}
+.custom h1 {
+  font:
+    600 2.25rem/1.15 system-ui,
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin-block: 36px 0;
+}
+.custom > p {
+  color: #b4b4b4;
+}
+.custom .history {
+  min-block-size: 12rem;
+  max-block-size: 42dvh;
+  overflow-y: auto;
+  background: #161616;
+  padding: 0 1rem;
+  border: 1px solid #444;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.custom b {
+  color: #ff696b;
+}
+.custom a {
+  color: white;
+}
+.custom textarea,
+.custom button {
+  display: block;
+  box-sizing: border-box;
+  font: inherit;
+  margin-block-start: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #444;
+}
+.custom textarea {
+  inline-size: 100%;
+  min-block-size: 5rem;
+  resize: vertical;
+  color: white;
+  background: #101010;
+}
+.custom textarea::placeholder {
+  color: #aaa;
+}
+.custom button {
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  border: 0;
+  padding-inline: 1.75rem;
+}
+.custom button:disabled {
+  background: #303030;
+  color: #b8b8b8;
+  cursor: not-allowed;
+}
+.custom :focus-visible {
+  outline: 2px solid #ff3f42;
+  outline-offset: 3px;
+}

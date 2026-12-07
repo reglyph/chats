@@ -70,7 +70,25 @@ describe('Image', () => {
     expect(ref.current?.tagName).toBe('IMG');
   });
 
-  it('should call onError and log an error', () => {
+  it('loads lazily by default and gives priority precedence', () => {
+    const { rerender } = render(<Image alt="preview" />);
+    const img = screen.getByRole('img');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    rerender(<Image alt="preview" loading="lazy" priority />);
+    expect(img).toHaveAttribute('loading', 'eager');
+  });
+
+  it('overrides only the dimension supplied in style', () => {
+    const { rerender } = render(
+      <Image alt="preview" width={80} height={40} style={{ width: '50%' }} />,
+    );
+    const img = screen.getByRole('img');
+    expect(img).toHaveStyle({ width: '50%', height: '40px' });
+    rerender(<Image alt="preview" style={{ height: 'auto' }} />);
+    expect(img).toHaveStyle({ width: '100px', height: 'auto' });
+  });
+
+  it('forwards errors without logging the URL or description', () => {
     const onError = vi.fn();
     const consoleErrorSpy = vi
       .spyOn(console, 'error')
@@ -85,12 +103,11 @@ describe('Image', () => {
 
     fireEvent.error(img);
 
-    expect(onError).toHaveBeenCalled();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[Image] failed to load'),
-      expect.objectContaining({ src, alt }),
-    );
-
-    consoleErrorSpy.mockRestore();
+    try {
+      expect(onError).toHaveBeenCalledOnce();
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

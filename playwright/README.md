@@ -31,3 +31,21 @@ For debugging outside Docker use `npm run playwright:install` followed by
 `npm run playwright -- --project=chromium`. Local reports go to
 `playwright/report/`. Other operating systems require their own platform
 images and will fail on missing references. Commit only the Linux references.
+
+## Playground browser tests
+
+Run `npm run playwright:install` once. Then run `npm run test:e2e` to build
+both [playground pages](../examples/playground) and test them in Chromium,
+Firefox and WebKit. Playwright starts its own preview on 127.0.0.1 port 4189. No chat API or running development server is needed.
+
+```sh
+npm run test:e2e -- --project=chromium
+npm run test:e2e -- --grep 320px
+```
+
+The [E2E suite](e2e/playground.spec.ts) checks independent drafts,
+custom content, error recovery, keyboard interaction, layout and focus.
+IME handling is exercised with synthetic composition events. A physical
+keyboard and device check is still needed before release. See
+`playwright/report-e2e/index.html` for the report. Traces from failures
+go to `playwright/test-results-e2e/`.
