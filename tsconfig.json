@@ -25,8 +25,11 @@
     "strictNullChecks": true,
     "noImplicitReturns": true
   },
+  "exclude": ["examples/playground/dist"],
   "include": [
     "src",
+    "integration",
+    "examples/api",
     "examples/playground",
     ".storybook",
     "playwright/*.ts",

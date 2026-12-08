@@ -15,7 +15,11 @@ export default defineConfig([
     'playwright/test-results*/**',
   ]),
   {
-    files: ['scripts/**/*.mjs', 'playwright/test-runner/*.mjs'],
+    files: [
+      'scripts/**/*.mjs',
+      'playwright/test-runner/*.mjs',
+      'examples/api/**/*.mjs',
+    ],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
