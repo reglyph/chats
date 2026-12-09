@@ -1,0 +1,18 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}chat-scrollbar';
+
+#{$block} {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: var(--rg-scrollbar-width, thin);
+  scrollbar-color: var(--rg-scrollbar-thumb, var(--rg-accent, #3755cf))
+    var(--rg-scrollbar-track, transparent);
+
+  &:focus-visible {
+    outline: 2px solid var(--rg-focus-ring, #3755cf);
+    outline-offset: -2px;
+  }
+}
