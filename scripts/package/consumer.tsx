@@ -23,6 +23,7 @@ function Chat({ theme }: { theme: 'light' | 'dark' }) {
     {
       id: 'order',
       type: 'outgoing',
+      delivery: 'delivered',
       text: 'Order confirmed',
       createdAt: '2026-01-02T03:04:00.000Z',
     },
@@ -47,12 +48,6 @@ function Chat({ theme }: { theme: 'light' | 'dark' }) {
             defaultNode
           )
         }
-        renderMeta={({ message, defaultNode }) => (
-          <>
-            {defaultNode}
-            {message.id === 'order' && <span>Delivered</span>}
-          </>
-        )}
       />
       <ChatInput
         aria-label="Draft"
