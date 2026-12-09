@@ -4,24 +4,79 @@ $block: '.#{variables.$ns}message-list';
 
 #{$block} {
   flex: 1;
-  min-block-size: 0;
-  min-inline-size: 0;
   padding-inline: var(--rg-spacing-8, 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rg-accent, #3755cf) transparent;
+  overflow-anchor: none;
 
-  &:focus-visible {
-    outline: 2px solid var(--rg-focus-ring, #3755cf);
-    outline-offset: -2px;
-  }
-
-  &__row + &__row {
-    margin-block-start: var(--rg-message-gap, 8px);
-  }
-
-  &__row + &__row_separated {
+  &__group + &__group {
     margin-block-start: var(--rg-group-gap, 16px);
+  }
+
+  &__group > :not(:last-child) {
+    margin-block-end: var(--rg-message-gap, 8px);
+  }
+
+  &__row {
+    min-inline-size: 0;
+  }
+
+  &__row :where(img, video) {
+    max-inline-size: 100%;
+    object-fit: contain;
+  }
+
+  &__row :where(img, video):not([width], [height], [style]) {
+    display: block;
+    inline-size: min(100%, var(--rg-media-width, 240px));
+    aspect-ratio: var(--rg-media-ratio, 4 / 3);
+  }
+
+  &__state {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    padding-block: var(--rg-spacing-6, 12px);
+    gap: var(--rg-spacing-4, 8px);
+    color: var(--rg-text-muted, #596170);
+    text-align: center;
+  }
+
+  &__state button,
+  &__action,
+  &__shortcut button {
+    border: 0;
+    padding: var(--rg-spacing-2, 4px);
+    font: inherit;
+    min-block-size: 28px;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: underline;
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+    }
+  }
+
+  &__action {
+    display: block;
+    clear: both;
+    margin-inline-start: auto;
+  }
+
+  &__shortcut {
+    position: relative;
+    block-size: 0;
+    text-align: center;
+    z-index: 1;
+
+    button {
+      transform: translateY(calc(-100% - 8px));
+      padding: var(--rg-spacing-4, 8px) var(--rg-spacing-6, 12px);
+      border-radius: var(--rg-radius-message, 8px);
+      background: var(--rg-accent, #3755cf);
+      color: var(--rg-on-accent, #fff);
+      text-decoration: none;
+    }
   }
 }

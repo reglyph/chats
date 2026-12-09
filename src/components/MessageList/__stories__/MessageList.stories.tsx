@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { ChatContainer } from '../../ChatContainer/index.js';
+import { TypingIndicator } from '../../TypingIndicator/index.js';
 import { MessageList } from '../index.js';
 
 const meta = {
@@ -33,6 +36,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const Loading: Story = { args: { messages: [], loading: true } };
+export const Empty: Story = {
+  args: { messages: [], labels: { empty: 'Start a conversation' } },
+};
+
+function HistoryExample() {
+  const [failed, setFailed] = useState(true);
+  const [older, setOlder] = useState(false);
+  return (
+    <ChatContainer
+      theme="dark"
+      aria-label="Orders"
+      style={{ maxWidth: 380, height: 420 }}
+    >
+      <MessageList
+        formatDay={(iso) => iso.slice(0, 10)}
+        messages={[
+          ...(older ? [meta.args.messages[1]] : []),
+          {
+            id: '3',
+            type: 'outgoing',
+            text: 'Order 42',
+            createdAt: '2026-01-03T08:26:00Z',
+            delivery: failed ? 'failed' : 'sent',
+          },
+        ]}
+        hasOlder={!older}
+        olderError="History unavailable."
+        onLoadOlder={() => setOlder(true)}
+        onRetry={() => setFailed(false)}
+      />
+      <TypingIndicator>{!failed && 'Alex is typing…'}</TypingIndicator>
+    </ChatContainer>
+  );
+}
+
+export const Recovery: Story = { render: () => <HistoryExample /> };
 export const CustomBody: Story = {
   args: {
     renderBody: ({ message, defaultNode }) =>
