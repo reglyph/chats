@@ -1,0 +1,14 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}typing-indicator';
+
+#{$block} {
+  flex: none;
+  min-inline-size: 0;
+  min-block-size: 1lh;
+  color: var(--rg-text-muted, #596170);
+  font-family: var(--rg-text-caption-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-caption, 12px);
+  line-height: var(--rg-line-height-caption, 1.33);
+  overflow-wrap: anywhere;
+}

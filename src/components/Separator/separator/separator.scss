@@ -1,0 +1,22 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}separator';
+
+#{$block} {
+  display: flex;
+  align-items: center;
+  gap: var(--rg-spacing-6, 12px);
+  color: var(--rg-text-muted, #596170);
+  font-family: var(--rg-text-caption-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-caption, 12px);
+  line-height: var(--rg-line-height-caption, 1.33);
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 0 var(--rg-spacing-4, 8px);
+    border-block-start: 1px solid var(--rg-border, #d7dbe3);
+  }
+}
