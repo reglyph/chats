@@ -770,6 +770,10 @@ body::before {
   }
 }
 @media (max-width: 405px) {
+  .views {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
   .views button svg {
     display: none;
   }
