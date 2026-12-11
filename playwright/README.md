@@ -36,7 +36,12 @@ images and will fail on missing references. Commit only the Linux references.
 
 Run `npm run playwright:install` once. Then run `npm run test:e2e` to build
 both [playground pages](../examples/playground) and test them in Chromium,
-Firefox and WebKit. Playwright starts its own preview on 127.0.0.1 port 4189. No chat API or running development server is needed.
+Firefox and WebKit. Playwright starts its own preview at `http://localhost:4189`
+and the local API at `http://127.0.0.1:4192`. Leave both ports available.
+The [exchange tests](e2e/exchange.spec.ts) use separate browser contexts,
+both wire formats and a synthetic room per test and engine. The
+[history tests](e2e/history.spec.ts) cover page joins, delayed media,
+scroll anchoring and read receipts.
 
 ```sh
 npm run test:e2e -- --project=chromium
