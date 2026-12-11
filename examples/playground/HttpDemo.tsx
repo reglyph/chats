@@ -196,7 +196,27 @@ function ConnectedChat({
   const { rows, dialogId, error, loading, readError, updateError, olderError } =
     state;
   const [atEnd, setAtEnd] = useState(false);
-  const messages = useMemo(() => rows.map((row) => row.message), [rows]);
+  const agent = identity === 'agent';
+  const { avatar, heading } = agent ? personal : shop;
+  const guest = agent && dialogId === 'b';
+  const contact = guest ? 'Guest' : heading;
+  const picture = guest ? undefined : avatar;
+  const messages = useMemo(
+    () =>
+      rows.map(({ message }) =>
+        message.author
+          ? {
+              ...message,
+              author: {
+                id: message.author.id,
+                name: contact,
+                avatarUrl: picture,
+              },
+            }
+          : message,
+      ),
+    [rows, contact, picture],
+  );
   const [visible, setVisible] = useState(!document.hidden);
   const connected = !hidden && visible && !loading && !error;
 
@@ -222,8 +242,6 @@ function ConnectedChat({
     if (connected && atEnd && !readError) void client.markRead();
   }, [client, rows, atEnd, connected, readError]);
 
-  const agent = identity === 'agent';
-  const { avatar, heading } = agent ? personal : shop;
   const expired = error?.scope === 'session';
   const denied = error?.scope === 'dialog';
   const latestError = updateError || readError;
@@ -235,8 +253,8 @@ function ConnectedChat({
       style={{ '--rg-accent': agent ? colors.Blue : colors.Red }}
     >
       <ChatHeader
-        heading={agent && dialogId === 'b' ? 'Guest' : heading}
-        avatar={<Avatar decorative name={heading} src={avatar} />}
+        heading={contact}
+        avatar={<Avatar decorative name={contact} src={picture} />}
         subtitle={
           error ? (
             'Disconnected'
