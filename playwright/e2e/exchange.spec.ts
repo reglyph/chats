@@ -115,6 +115,10 @@ for (const format of ['standard', 'alternate']) {
       await visitor.send(question);
       await expect(visitor.retry).toBeVisible();
       await visitor.field.fill('Keep this draft');
+      await expect(visitor.retry).toHaveCSS('display', 'block');
+      await expect(
+        page.getByRole('button', { name: 'Send', exact: true }),
+      ).toHaveCSS('background-color', 'rgb(255, 63, 66)');
       const retry = page.waitForResponse(
         (response) =>
           write.test(response.url()) && response.request().method() === 'POST',
