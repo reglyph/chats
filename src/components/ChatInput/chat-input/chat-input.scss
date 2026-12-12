@@ -16,7 +16,14 @@ $block: '.#{variables.$ns}chat-input';
   font-size: var(--rg-font-size-body, 14px);
   line-height: var(--rg-line-height-body, 1.25);
 
+  &_files {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   &__field,
+  &__attach,
+  &__remove,
+  &__retry,
   &__send {
     box-sizing: border-box;
     margin: 0;
@@ -56,16 +63,22 @@ $block: '.#{variables.$ns}chat-input';
     }
   }
 
+  &__attach,
+  &__remove,
+  &__retry,
   &__send {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    padding: var(--rg-spacing-4, 8px);
+    cursor: pointer;
+  }
+
+  &__send {
     min-inline-size: 48px;
     min-block-size: 44px;
-    padding: var(--rg-spacing-4, 8px);
     background: var(--rg-accent, #3755cf);
     color: var(--rg-on-accent, #fff);
-    cursor: pointer;
 
     &:disabled {
       background: var(--rg-surface-muted, #f3f4f6);
@@ -73,16 +86,88 @@ $block: '.#{variables.$ns}chat-input';
     }
   }
 
+  &__attach,
+  &__remove,
+  &__retry {
+    flex: none;
+    background: transparent;
+    color: var(--rg-text-muted, #596170);
+
+    &:enabled:hover {
+      background: var(--rg-surface-muted, #f3f4f6);
+      color: var(--rg-text, #191d28);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  &__attach {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  &__retry {
+    max-inline-size: 35%;
+    font-weight: 600;
+    color: var(--rg-text, #191d28);
+  }
+
   &__icon {
     inline-size: var(--rg-icon-size, 20px);
     block-size: var(--rg-icon-size, 20px);
   }
 
+  &__preview,
+  &__limits,
   &__error {
     grid-column: 1 / -1;
-    color: var(--rg-danger, #b42338);
     font-size: var(--rg-font-size-caption, 12px);
     line-height: var(--rg-line-height-caption, 1.33);
+    color: var(--rg-text-muted, #596170);
     overflow-wrap: anywhere;
+  }
+
+  &__limits {
+    order: 1;
+  }
+
+  &__preview,
+  &__attachment {
+    display: flex;
+    align-items: center;
+    gap: var(--rg-spacing-4, 8px);
+    min-inline-size: 0;
+  }
+
+  &__quote,
+  &__attachment,
+  &__details {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  &__quote {
+    padding-inline-start: var(--rg-spacing-4, 8px);
+    border-inline-start: 2px solid var(--rg-accent, #3755cf);
+  }
+
+  &__summary {
+    display: block;
+    overflow: hidden;
+    color: var(--rg-text, #191d28);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__thumbnail {
+    flex: none;
+    object-fit: cover;
+    border-radius: var(--rg-radius-input, 8px);
+  }
+
+  &__error {
+    color: var(--rg-danger, #b42338);
   }
 }

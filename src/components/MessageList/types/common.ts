@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { Attachment, Quote } from '../../Message/index.js';
 
 export type Delivery =
   | 'sending'
@@ -15,6 +16,10 @@ export type ChatMessage = {
   /** ISO 8601 timestamp, including the time zone. */
   createdAt: string;
   author?: { id: string; name: string; avatarUrl?: string };
+  attachment?: Attachment;
+  replyTo?: Quote;
+  /** Replace the original content with a neutral placeholder. */
+  unavailable?: boolean;
   /** Render a separator and start a fresh author group at this row. */
   separatorBefore?: React.ReactNode;
 } & (
@@ -37,7 +42,15 @@ export type MessageListLabels = Record<
   | 'check'
   | 'jump',
   string
->;
+> & {
+  reply?: string;
+  openQuote?: string;
+  quoteUnavailable?: string;
+  messageUnavailable?: string;
+  openFile?: string;
+  fileUnavailable?: string;
+  previewUnavailable?: string;
+};
 
 export interface MessageListProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -56,6 +69,14 @@ export interface MessageListProps extends Omit<
   onRetry?: (id: string) => void;
   /** Resolve an uncertain send without posting it again. */
   onCheckHistory?: (id: string) => void;
+  /** Receives the stable row key. The host resolves the original server ID. */
+  onReply?: (id: string) => void;
+  /** Further restrict which confirmed rows can receive replies. */
+  canReply?: (message: ChatMessage) => boolean;
+  /** Receives the original server ID, even when the row is outside the current page. */
+  onOpenQuote?: (id: string) => void;
+  /** Additional trusted HTTPS origins for file links and image previews. */
+  trustedAttachmentOrigins?: readonly string[];
   /** Reports whether the latest row is in view. The host checks tab and panel visibility. */
   onAtEndChange?: (atEnd: boolean) => void;
   /** Use the host's calendar day for grouping. Defaults to the date in the supplied offset. */
@@ -68,6 +89,18 @@ export interface MessageListProps extends Omit<
     defaultNode: React.ReactNode;
   }) => React.ReactNode;
   formatTime?: (createdAt: string) => React.ReactNode;
+  formatFileSize?: (bytes: number) => string;
+  renderReplyButton?: (
+    props: MessageRenderProps & {
+      buttonProps: React.ButtonHTMLAttributes<HTMLButtonElement>;
+    },
+  ) => React.ReactNode;
+  renderQuote?: (
+    props: MessageRenderProps & { quote: Quote },
+  ) => React.ReactNode;
+  renderAttachment?: (
+    props: MessageRenderProps & { attachment: Attachment },
+  ) => React.ReactNode;
   renderBody?: (props: MessageRenderProps) => React.ReactNode;
   renderMeta?: (props: MessageRenderProps) => React.ReactNode;
   renderMessage?: (props: MessageRenderProps) => React.ReactNode;
