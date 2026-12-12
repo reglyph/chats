@@ -1,0 +1,33 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}loader';
+
+#{$block} {
+  display: grid;
+  gap: var(--rg-spacing-4, 8px);
+  padding-block: var(--rg-spacing-8, 16px);
+  color: var(--rg-text-muted, #596170);
+  font-family: var(--rg-text-caption-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-caption, 12px);
+  line-height: var(--rg-line-height-caption, 1.33);
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  &_compact {
+    padding-block: var(--rg-spacing-2, 4px);
+  }
+
+  &_skeleton::before,
+  &_skeleton::after {
+    content: '';
+    inline-size: min(60%, 14rem);
+    block-size: 2rem;
+    background: var(--rg-surface-muted, #f3f4f6);
+    border-radius: var(--rg-radius-message, 8px);
+  }
+
+  &_skeleton::after {
+    justify-self: end;
+    inline-size: min(45%, 10rem);
+  }
+}

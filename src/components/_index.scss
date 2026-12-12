@@ -4,4 +4,9 @@
 @use './ChatContainer';
 @use './ChatHeader';
 @use './ChatInput';
+@use './Loader';
+@use './ChatScrollbar';
+@use './Separator';
+@use './TypingIndicator';
+@use './MessageGroup';
 @use './MessageList';

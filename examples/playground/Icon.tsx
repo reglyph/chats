@@ -1,4 +1,5 @@
 const paths = {
+  network: 'M8 3H3v5h5ZM21 16h-5v5h5ZM8 5.5h8a2.5 2.5 0 0 1 0 5H8a4 4 0 0 0 0 8h8',
   code: 'm7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
   external: 'M6 18 18 6M6 6h12v12',
   chat: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z',
