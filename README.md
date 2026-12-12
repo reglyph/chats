@@ -21,6 +21,33 @@ to disable input or reject one send. A rejected message stays in the editor
 for retry. The examples store messages in memory until the page reloads.
 **View code** opens the playground source files with syntax highlighting.
 
+### Exchange messages over HTTP
+
+Run `npm run demo` to start the playground and an in-memory API on
+different loopback origins. Open the [visitor](http://127.0.0.1:5189/?view=http&identity=visitor)
+and choose **Open as agent**. Place the windows side by side. The two
+clients start with different API formats and use the same React components.
+
+1. Send a question from the visitor and reply from the agent. Scroll up
+   for two older pages. Stay there while the other client sends a message,
+   then select **New messages** to jump back and mark it read.
+2. Select **Pause polling** and set **Next send** to **Drop after saving**.
+   Send a message, type a new draft and select **Retry**. Resume polling.
+   Both clients show a single copy and your new draft stays in the editor.
+3. Turn off **Idempotent sends** and repeat with polling paused. The client
+   shows **Confirmation pending** and offers **Check history**. Sending
+   again could create a duplicate.
+4. As the agent, change **Conversation** to **Guest** and start another
+   draft. Switch back to **Visitor**, then return to **Guest**. Each
+   conversation keeps its own draft. Changing identity, API format or
+   idempotency starts a fresh session and clears drafts.
+
+Use synthetic data only. Restarting the service clears its history.
+See the [example](examples/playground/HttpDemo.tsx) and [API guide](examples/api/README.md).
+The reference client lives in the repository
+and stays outside the React bundle. `npm run dev` still runs the local
+editor on its own.
+
 ### Live editor
 
 Edit **Chat.jsx** below either chat to see changes immediately. Try changing
@@ -93,15 +120,20 @@ Clear the draft when the host accepts the send into its queue.
 
 ## Components and styling
 
-| Component                                               | Purpose                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------- |
-| [ChatContainer](src/components/ChatContainer/README.md) | Set a height, a light or dark theme and per-instance CSS variables. |
-| [ChatHeader](src/components/ChatHeader/README.md)       | Supply a heading, avatar, subtitle and actions.                     |
-| [MessageList](src/components/MessageList/README.md)     | Render a named log with custom content, metadata or entire rows.    |
-| [Message](src/components/Message/README.md)             | Compose sender, body, time and other metadata.                      |
-| [ChatInput](src/components/ChatInput/README.md)         | Control a multiline editor, errors and send button.                 |
-| [Avatar](src/components/Avatar/README.md)               | Show an image, initials or a fallback.                              |
-| [Image](src/components/Image/README.md)                 | Control dimensions, loading priority and corner shape.              |
+| Component                                                   | Purpose                                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| [ChatContainer](src/components/ChatContainer/README.md)     | Set a height, a light or dark theme and per-instance CSS variables. |
+| [ChatHeader](src/components/ChatHeader/README.md)           | Supply a heading, avatar, subtitle and actions.                     |
+| [MessageList](src/components/MessageList/README.md)         | Render a named log with custom content, metadata or entire rows.    |
+| [MessageGroup](src/components/MessageGroup/README.md)       | Share one avatar across adjacent messages.                          |
+| [Separator](src/components/Separator/README.md)             | Label a day boundary or unread marker.                              |
+| [ChatScrollbar](src/components/ChatScrollbar/README.md)     | Style a native keyboard-scrollable viewport.                        |
+| [Loader](src/components/Loader/README.md)                   | Provide a loading label, skeleton or custom placeholder.            |
+| [TypingIndicator](src/components/TypingIndicator/README.md) | Announce host-supplied typing text in a reserved line.              |
+| [Message](src/components/Message/README.md)                 | Compose sender, body, time and other metadata.                      |
+| [ChatInput](src/components/ChatInput/README.md)             | Control a multiline editor, errors and send button.                 |
+| [Avatar](src/components/Avatar/README.md)                   | Show an image, initials or a fallback.                              |
+| [Image](src/components/Image/README.md)                     | Control dimensions, loading priority and corner shape.              |
 
 Use `theme="dark"` on a container or customize `--rg-accent`,
 `--rg-on-accent`, `--rg-radius-message` and `--rg-spacing-base` on a single
@@ -112,6 +144,11 @@ When migrating from 0.2.0, import `@reglyph/chats/styles.css` explicitly
 for the built-in theme. Both `Message.Sender` and `MessageSender` work,
 as do `Message.Body` and `MessageBody`. The [migration fixture](scripts/package/legacy.tsx)
 runs against the published version and the local archive.
+
+`ChatMessage` is now a discriminated union. Use an
+intersection such as `ChatMessage & { orderId?: string }` to add fields.
+Only outgoing messages accept `delivery` and `retryable`. The built-in
+metadata includes delivery when supplied. See the [changelog](CHANGELOG.md).
 
 ## Standalone script preview
 
