@@ -1,13 +1,31 @@
-import type { ChatMessage, SendPayload } from '@reglyph/chats';
+import type { ChatMessage, Quote, SendPayload } from '@reglyph/chats';
 import type { RemoteMessage } from './types.js';
 
 export interface Row {
   message: ChatMessage;
   remote?: RemoteMessage;
   request?: SendPayload & { clientId: string };
+  rejectedPart?: 'attachment' | 'replyTo';
+  download?: 'loading' | 'retry';
 }
 
-export function outgoing(payload: SendPayload): Row {
+export function quoteOf(record: RemoteMessage): Quote {
+  const { id, senderId, body, attachment } = record;
+  if (record.unavailable || !senderId) return { id, state: 'unavailable' };
+  return {
+    id,
+    state: 'available',
+    author: senderId,
+    excerpt: Array.from(body.trim() || attachment?.name || '')
+      .slice(0, 140)
+      .join(''),
+  };
+}
+
+export function outgoing(
+  payload: SendPayload,
+  content: Pick<ChatMessage, 'attachment' | 'replyTo'> = {},
+): Row {
   const clientId = crypto.randomUUID();
   return {
     message: {
@@ -16,6 +34,7 @@ export function outgoing(payload: SendPayload): Row {
       text: payload.text,
       createdAt: new Date().toISOString(),
       delivery: 'sending',
+      ...content,
     },
     request: { ...payload, clientId },
   };
@@ -24,18 +43,23 @@ export function outgoing(payload: SendPayload): Row {
 const rank = { sent: 1, delivered: 2, seen: 3 };
 
 function confirmed(record: RemoteMessage, viewer: string, previous?: Row): Row {
+  if (record.unavailable)
+    record = { ...record, body: '', attachment: undefined, replyTo: undefined };
   const id = previous?.message.id ?? 'remote-' + record.id;
   const { body: text, createdAt } = record;
   const fields = { id, createdAt, text };
   if (record.kind === 'system') {
     return { remote: record, message: { ...fields, type: 'system' } };
   }
-  const { senderId } = record;
+  const { senderId, replyTo, attachment, unavailable } = record;
+  const content = unavailable
+    ? { ...fields, text: '', unavailable }
+    : { ...fields, replyTo, attachment };
   if (senderId !== viewer) {
     return {
       remote: record,
       message: {
-        ...fields,
+        ...content,
         type: 'incoming',
         author: { id: senderId, name: senderId },
       },
@@ -46,7 +70,7 @@ function confirmed(record: RemoteMessage, viewer: string, previous?: Row): Row {
   const delivery = rank[next] > rank[last] ? next : last;
   return {
     remote: { ...record, delivery },
-    message: { ...fields, type: 'outgoing', delivery },
+    message: { ...content, type: 'outgoing', delivery },
   };
 }
 
