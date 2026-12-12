@@ -5,11 +5,13 @@ port 5189 and its API on 4191.
 For the API alone, use `node examples/api/server.mjs` and check
 [its health endpoint](http://127.0.0.1:4192/health).
 
-Use synthetic messages only. This loopback fixture lets anyone choose a demo
+Use synthetic messages and files only. This loopback fixture lets anyone choose a demo
 identity. Restarting it clears all data. Each room holds two conversations,
 with a limit of 512 messages per conversation, 64 rooms and 256 active
 sessions. Opening another session at capacity expires the oldest token.
 Requests accept up to 32 KiB of JSON and 4,096 UTF-16 code units per message.
+The service holds at most 512 uploads and 32 MiB of file data across all rooms.
+Unsent uploads count toward both limits until the service restarts.
 
 ## Try both formats
 
@@ -50,13 +52,16 @@ Prefix the same routes with `/alt` for the alternative format. Both formats
 share the [store](store.mjs). The [decoder](../../integration/reference/http/decode.ts)
 validates records before returning the same chronological history to React.
 
-| Route                                | Standard                                                     | Alternate                                              |
-| ------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------ |
-| `POST /session`                      | Send `{ widgetId }`, receive `{ viewerId, dialogId, token }` | Send `{ widgetId }`, receive `{ user, thread, token }` |
-| `GET /dialogs/:id/messages?limit=30` | `{ items, before, after }`                                   | `{ rows, previous, watermark }` with newest first      |
-| `GET /dialogs/:id/events?after=…`    | `{ items, after }`                                           | `{ updates, next }`                                    |
-| `POST /dialogs/:id/messages`         | Send `{ clientId, text }`, receive the saved record          | Send `{ request_id, content }`, receive `{ record }`   |
-| `POST /dialogs/:id/read`             | Send `{ messageId }`                                         | Send `{ message_id }`                                  |
+| Route                                     | Standard                                                                       | Alternate                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `POST /session`                           | Send `{ widgetId }`, receive `{ viewerId, dialogId, token, filePolicy }`       | Send `{ widgetId }`, receive `{ user, thread, token, limits }`                         |
+| `GET /dialogs/:id/messages?limit=30`      | `{ items, before, after }`                                                     | `{ rows, previous, watermark }` with newest first                                      |
+| `GET /dialogs/:id/events?after=…`         | `{ items, after }`                                                             | `{ updates, next }`                                                                    |
+| `POST /dialogs/:id/messages`              | Send `{ clientId, text, replyToId?, attachmentId? }`, receive the saved record | Send `{ request_id, content, reference_key?, asset_key? }`, receive `{ record }`       |
+| `POST /dialogs/:id/read`                  | Send `{ messageId }`                                                           | Send `{ message_id }`                                                                  |
+| `POST /dialogs/:id/attachments`           | Send one multipart `file`, receive `{ id, kind, name, size }`                  | Send one multipart `asset`, receive `{ asset: { key, category, label, bytes, href } }` |
+| `GET /dialogs/:id/attachments/:fileId`    | Receive file bytes with the validated MIME type                                | Same                                                                                   |
+| `DELETE /dialogs/:id/messages/:messageId` | Sender only, receive `{ ok: true }`                                            | Same                                                                                   |
 
 Standard records contain `id`, optional `clientId`, `seq`, `version`,
 `senderId`, `body`, ISO `createdAt` and `delivery`. The alternative keys are
@@ -72,7 +77,55 @@ Standard records contain `id`, optional `clientId`, `seq`, `version`,
   increments the version. Replaying a read cannot move a receipt backward.
 - Keep the same request key and payload across retries. The service returns
   the current record for an existing key from that sender in that
-  conversation. A changed payload returns HTTP 409.
+  conversation. Changing the text, original ID or attachment ID returns HTTP 409.
+
+## Send an attachment and quote a message
+
+Continue the TypeScript example above to send a text file in reply to the
+last message on the page. A caption is optional. Reuse the same payload and
+uploaded ID if the response gets lost.
+
+```ts
+const context = { dialogId, signal };
+const note = new File(['Order #42'], 'order.txt', { type: 'text/plain' });
+if (adapter.upload && adapter.download) {
+  const file = await adapter.upload(note, context);
+  const payload = {
+    ...context,
+    clientId: crypto.randomUUID(),
+    text: '',
+    attachmentId: file.id,
+    replyToId: first.items.at(-1)?.id,
+  };
+  const saved = await adapter.send(payload);
+  const bytes = await adapter.download({ ...context, attachmentId: file.id });
+}
+```
+
+The session returns `filePolicy: { accept, maxBytes }` or `limits: { types, bytes }`.
+The [upload handler](upload.mjs) accepts PNG, JPEG and plain UTF-8 text up to
+2 MiB per file, with 8 KiB for multipart overhead. It checks the byte count,
+filename, MIME type and format markers. Image decoding and malware scanning
+are outside this local fixture.
+
+Only the uploading identity can read a pending file or attach it to a message.
+The first successful send makes it available to participants in that conversation.
+The adapter ignores wire links and fetches each file with the session token.
+It returns a `Blob`. The host owns any object URL it creates for a preview.
+
+The server resolves the original ID within the conversation. Replies include
+`replyTo: { id, state: 'available', author, excerpt }` or
+`reference: { key, hidden: false, label, snippet }`. The excerpt contains up to
+140 characters from the text or filename. Attachments use `attachment` or
+`asset` and the same descriptor as the upload response.
+
+Use `adapter.deleteMessage?.({ ...context, messageId })` as the original sender
+to test revocation. Deletion frees the file, hides the original with
+`unavailable: true` or `deleted: true` and increments each affected revision.
+Replies retain only `{ id, state: 'unavailable' }` or `{ key, hidden: true }`.
+Replaying the event log from an earlier cursor also hides the removed content.
+An inaccessible file or quote returns HTTP 403 with scope `resource` and code
+`ATTACHMENT_UNAVAILABLE` or `QUOTE_UNAVAILABLE`.
 
 ## Fault injection
 
@@ -82,6 +135,10 @@ writing or `drop` to close the connection after writing. The adapter's
 to send `X-Demo-Idempotent: false` and simulate a backend that accepts
 duplicate keys. If confirmation is lost in that mode, check history or
 wait for events. Reposting could duplicate the message.
+
+Use `upload` to fail a multipart request before storage. The adapter sends
+this header when `nextUploadFailure()` returns true. Set `resource` on a file
+download to simulate a separate HTTP 403 while the conversation stays accessible.
 
 Use `offline` for a temporary operation failure, `session` on a dialog
 request to revoke its token or `dialog` to deny that request. Standard

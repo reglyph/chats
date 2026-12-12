@@ -1,3 +1,4 @@
+import type { Attachment, FilePolicy, Quote } from '@reglyph/chats';
 import type { AdapterError, RemoteMessage } from '../types.js';
 
 function invalid(): never {
@@ -24,6 +25,48 @@ function positiveInt(value: unknown): number {
   return value;
 }
 
+export function filePolicy(
+  data: unknown,
+  alternate: boolean,
+): FilePolicy | undefined {
+  if (data === undefined) return;
+  const policy = object(data);
+  const types = alternate ? policy.types : policy.accept;
+  if (!Array.isArray(types) || !types.length) invalid();
+  return {
+    accept: types.map(field),
+    maxBytes: positiveInt(alternate ? policy.bytes : policy.maxBytes),
+  };
+}
+
+export function attachment(data: unknown, alternate: boolean): Attachment {
+  const item = object(data);
+  const kind = alternate ? item.category : item.kind;
+  if (kind !== 'image' && kind !== 'file') invalid();
+  // Never follow a server-supplied link. Downloads use the authenticated route.
+  return {
+    id: field(alternate ? item.key : item.id),
+    kind,
+    name: field(alternate ? item.label : item.name),
+    size: positiveInt(alternate ? item.bytes : item.size),
+  };
+}
+
+function quote(data: unknown, alternate: boolean): Quote {
+  const item = object(data);
+  const id = field(alternate ? item.key : item.id);
+  if (alternate ? item.hidden === true : item.state === 'unavailable') {
+    return { id, state: 'unavailable' };
+  }
+  if (alternate ? item.hidden !== false : item.state !== 'available') invalid();
+  return {
+    id,
+    state: 'available',
+    author: field(alternate ? item.label : item.author),
+    excerpt: field(alternate ? item.snippet : item.excerpt),
+  };
+}
+
 export function message(data: unknown, alternate: boolean): RemoteMessage {
   const row = object(data);
   const clientId = alternate ? row.request_id : row.clientId;
@@ -36,13 +79,25 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
     : row.delivery;
   if (delivery !== 'sent' && delivery !== 'delivered' && delivery !== 'seen')
     invalid();
+  const unavailable = alternate ? row.deleted : row.unavailable;
+  if (unavailable !== undefined && typeof unavailable !== 'boolean') invalid();
+  const file = alternate ? row.asset : row.attachment;
+  const reference = alternate ? row.reference : row.replyTo;
+  const body = unavailable ? '' : alternate ? row.content : row.body;
+  if (typeof body !== 'string' || (!body.trim() && !unavailable && !file))
+    invalid();
   return {
     id: field(alternate ? row.message_id : row.id),
     clientId: clientId === undefined ? undefined : field(clientId),
     seq: positiveInt(alternate ? row.position : row.seq),
     version: positiveInt(alternate ? row.revision : row.version),
     senderId: field(alternate ? row.author : row.senderId),
-    body: field(alternate ? row.content : row.body),
+    body,
+    ...(unavailable && { unavailable }),
+    ...(!unavailable &&
+      file !== undefined && { attachment: attachment(file, alternate) }),
+    ...(!unavailable &&
+      reference !== undefined && { replyTo: quote(reference, alternate) }),
     createdAt: time.toISOString(),
     delivery,
   };
