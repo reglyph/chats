@@ -45,16 +45,16 @@ body::before {
   text-decoration: none;
   color: inherit;
 }
-.wrap :where(button, select, input) {
+:where(.wrap) :where(button, select, input) {
   font: inherit;
 }
-.wrap :where(a, button) {
+:where(.wrap) :where(a, button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-.wrap :where(button) {
+:where(.wrap) :where(button) {
   padding: 0;
   border: 0;
   background: transparent;
@@ -770,6 +770,10 @@ body::before {
   }
 }
 @media (max-width: 405px) {
+  .views {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
   .views button svg {
     display: none;
   }

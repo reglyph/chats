@@ -22,6 +22,14 @@ maps the package name and stylesheet to their source entry points during
 development. `npm run build:playground` builds both HTML pages into
 `examples/playground/dist` separately from the distributable package.
 
+For two independent HTTP clients, run `npm run demo` and follow the
+[exchange walkthrough](README.md#exchange-messages-over-http). Keep transport
+and state in [integration/reference](integration/reference), synthetic
+fixtures in [examples/api](examples/api) and browser behavior in components.
+Verify both formats with `npm run test:unit -- integration` and
+`npm run test:e2e -- exchange.spec history.spec`. These tests use separate
+ports from the development demo. No production service or credentials are required.
+
 ## Language and visual identity
 
 Write all project text in English. This includes documentation, comments,

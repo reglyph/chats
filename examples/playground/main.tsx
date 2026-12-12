@@ -1,6 +1,7 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Demo } from './Demo';
+import { HttpDemo } from './HttpDemo';
 import { Source } from './Source';
 import { Icon } from './Icon';
 import logo from './reglyph.svg';
@@ -10,12 +11,18 @@ const views = [
   { id: 'support', label: 'Support', icon: 'headset' },
   { id: 'direct', label: 'Direct chat', icon: 'chat' },
   { id: 'compare', label: 'Compare', icon: 'split' },
+  { id: 'http', label: 'HTTP', icon: 'network' },
 ] as const;
 
 type View = (typeof views)[number]['id'];
 
 export function Playground() {
-  const [view, setView] = useState<View>('support');
+  const [view, setView] = useState<View>(
+    new URLSearchParams(location.search).get('view') === 'http'
+      ? 'http'
+      : 'support',
+  );
+  const [started, setStarted] = useState(view === 'http');
 
   return (
     <>
@@ -53,7 +60,10 @@ export function Playground() {
                 type="button"
                 key={id}
                 aria-pressed={view === id}
-                onClick={() => setView(id)}
+                onClick={() => {
+                  if (id === 'http') setStarted(true);
+                  setView(id);
+                }}
               >
                 <Icon name={icon} />
                 {label}
@@ -62,8 +72,9 @@ export function Playground() {
           </div>
         </div>
         <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>
-          <Demo support hidden={view === 'direct'} />
-          <Demo hidden={view === 'support'} />
+          <Demo support hidden={view === 'direct' || view === 'http'} />
+          <Demo hidden={view === 'support' || view === 'http'} />
+          {started && <HttpDemo hidden={view !== 'http'} />}
         </div>
       </main>
       <footer className="wrap shortcuts">
@@ -73,7 +84,11 @@ export function Playground() {
         <span>
           <kbd>Shift</kbd> + <kbd>Enter</kbd> New line
         </span>
-        <span>Messages reset on reload</span>
+        <span>
+          {view === 'http'
+            ? 'History resets on server restart'
+            : 'Messages reset on reload'}
+        </span>
       </footer>
     </>
   );

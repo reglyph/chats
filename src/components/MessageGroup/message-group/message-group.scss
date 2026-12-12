@@ -1,0 +1,27 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}message-group';
+
+#{$block} {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--rg-spacing-4, 8px);
+  min-inline-size: 0;
+
+  &_type_outgoing {
+    flex-direction: row-reverse;
+  }
+
+  &__avatar {
+    flex: none;
+    display: flex;
+  }
+
+  &__messages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rg-message-gap, 8px);
+    min-inline-size: 0;
+  }
+}

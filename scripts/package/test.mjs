@@ -59,6 +59,12 @@ function pack(directory) {
     ),
   );
   const paths = archive.files.map((file) => file.path);
+  const ui = readFileSync(join(root, 'dist/chats.js'), 'utf8');
+  assert.doesNotMatch(
+    ui,
+    /\b(fetch|ChatClient|createHttpAdapter)\b/,
+    'Keep the transport out of the UI bundle',
+  );
   for (const name of ['chats.js', 'index.d.ts', 'styles.css', 'widget.js']) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
@@ -69,7 +75,7 @@ function pack(directory) {
     );
     assert.doesNotMatch(
       file,
-      /__tests__|__stories__|__snapshots__|\.test\.|\.stories\./,
+      /__tests__|__stories__|__snapshots__|\.test\.|\.stories\.|\/integration\/|\/examples\//,
     );
   }
   return 'file:../' + archive.filename;
