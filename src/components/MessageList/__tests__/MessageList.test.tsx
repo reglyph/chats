@@ -42,6 +42,31 @@ it('preserves the author, accessible status and timestamp around a custom body',
   expect(screen.getByText('Delivered')).toBeInTheDocument();
 });
 
+it('only passes current rows to a replacement renderer after a deletion', () => {
+  const second = { ...entry, id: '2', text: 'Order shipped' };
+  const { rerender } = render(<MessageList messages={[entry, second]} />);
+  const log = screen.getByRole('log');
+  const rendered = new Set<string>();
+
+  rerender(
+    <MessageList
+      messages={[second]}
+      renderBody={({ message }) => {
+        rendered.add(message.id);
+        return message.text;
+      }}
+    />,
+  );
+  expect(rendered).toEqual(new Set([second.id]));
+  expect(log).toHaveTextContent(second.text);
+
+  const renderBody = vi.fn(() => 'Unexpected row');
+  rerender(<MessageList messages={[]} renderBody={renderBody} />);
+  expect(renderBody).not.toHaveBeenCalled();
+  expect(screen.getByRole('log')).toBe(log);
+  expect(log).toHaveTextContent('No messages yet');
+});
+
 it('keeps stable rows on prepend and can wrap or replace the entire message', () => {
   const { rerender } = render(
     <MessageList
