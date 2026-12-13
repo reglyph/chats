@@ -88,13 +88,6 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
     } = props;
     const labels = { ...defaults, ...overrides };
     const [history, setHistory] = React.useState(() => timeline(props));
-    if (
-      history.messages !== messages ||
-      history.dayKey !== dayKey ||
-      history.loading !== loading
-    ) {
-      setHistory(timeline(props, history));
-    }
     const { viewport, content, handleScroll, jump, unread } = useViewport(
       {
         messages,
@@ -108,6 +101,16 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
       history,
     );
     React.useImperativeHandle(ref, () => viewport.current!, [viewport]);
+
+    // Let React retry with current groups before calling any host renderers.
+    if (
+      history.messages !== messages ||
+      history.dayKey !== dayKey ||
+      history.loading !== loading
+    ) {
+      setHistory(timeline(props, history));
+      return null;
+    }
 
     function row(message: ChatMessage, first: boolean) {
       const { id, type, author, text, createdAt, delivery } = message;
