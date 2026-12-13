@@ -139,6 +139,25 @@ it('redacts unavailable content before rendering, including live announcements',
   expect(screen.getByText(answer.text)).toBeVisible();
 });
 
+it('never passes previously visible content to renderers after revocation', () => {
+  const { rerender } = render(<MessageList messages={[answer]} />);
+  const renderBody = vi.fn(() => 'Unexpected body');
+  const renderAttachment = vi.fn(() => 'Unexpected attachment');
+  const renderQuote = vi.fn(() => 'Unexpected quote');
+  rerender(
+    <MessageList
+      messages={[{ ...answer, unavailable: true }]}
+      renderBody={renderBody}
+      renderAttachment={renderAttachment}
+      renderQuote={renderQuote}
+    />,
+  );
+  expect(renderBody).not.toHaveBeenCalled();
+  expect(renderAttachment).not.toHaveBeenCalled();
+  expect(renderQuote).not.toHaveBeenCalled();
+  expect(screen.getByRole('log')).toHaveTextContent('Message unavailable');
+});
+
 it('falls back to a safe file card on image failure and retries a changed URL', () => {
   const { rerender } = render(<MessageList messages={[answer]} />);
   const preview = screen.getByRole('img', { name: photo.alt });
@@ -211,7 +230,17 @@ it('honors origin changes, formats sizes and announces a file sent on its own', 
   expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
     'order.txt',
   );
-  rerender(<MessageList messages={messages} />);
+  const urls = new Set<string | undefined>();
+  rerender(
+    <MessageList
+      messages={messages}
+      renderAttachment={({ attachment, defaultNode }) => {
+        urls.add(attachment.url);
+        return defaultNode;
+      }}
+    />,
+  );
+  expect(urls).toEqual(new Set([undefined]));
   expect(screen.queryByRole('link')).toBeNull();
   expect(screen.getByText('File unavailable')).toBeVisible();
 });
