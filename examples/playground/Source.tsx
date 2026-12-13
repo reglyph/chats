@@ -4,7 +4,12 @@ import { Icon } from './Icon';
 const Highlighted = lazy(() => import('./editor/Highlighted'));
 
 const sources = import.meta.glob<string>(
-  ['./*.{ts,tsx,css}', './editor/*.{ts,tsx,css}'],
+  [
+    './*.{ts,tsx,css}',
+    './editor/*.{ts,tsx,css}',
+    '../../integration/reference/*.ts',
+    '../../integration/reference/http/*.ts',
+  ],
   {
     query: '?raw',
     import: 'default',
@@ -12,12 +17,15 @@ const sources = import.meta.glob<string>(
   },
 );
 const files = Object.fromEntries(
-  Object.entries(sources).map(([name, text]) => [name.slice(2), text]),
+  Object.entries(sources).map(([name, text]) => [
+    name.replace(/^\.\//, ''),
+    text,
+  ]),
 );
 
-export function Source() {
+export function Source({ http }: { http: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState('Conversation.tsx');
+  const [file, setFile] = useState(http ? 'HttpDemo.tsx' : 'Conversation.tsx');
   const [opened, setOpened] = useState(false);
   const [feedback, setFeedback] = useState('');
 

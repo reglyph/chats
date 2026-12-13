@@ -48,7 +48,10 @@ export function Playground() {
             <span>GitHub</span>
             <Icon name="external" size={14} />
           </a>
-          <Source />
+          <Source
+            key={view === 'http' ? 'http' : 'local'}
+            http={view === 'http'}
+          />
         </div>
       </header>
       <main className="wrap">
