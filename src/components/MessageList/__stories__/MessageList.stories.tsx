@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChatContainer } from '../../ChatContainer/index.js';
 import { TypingIndicator } from '../../TypingIndicator/index.js';
 import { MessageList } from '../index.js';
@@ -73,6 +73,111 @@ function HistoryExample() {
 }
 
 export const Recovery: Story = { render: () => <HistoryExample /> };
+
+const image = {
+  id: 'preview',
+  kind: 'image',
+  name: 'overlook.svg',
+  size: 298,
+  alt: 'Sun over two mountain peaks',
+  url: new URL(
+    '../../Image/__stories__/landscape.svg?no-inline',
+    import.meta.url,
+  ).pathname,
+} as const;
+const file = {
+  id: 'route',
+  kind: 'file',
+  name: 'south-entrance-to-the-first-mountain-overlook-trailhead-directions.txt',
+  size: 123,
+  url: new URL('./route.txt?no-inline', import.meta.url).pathname,
+} as const;
+
+export const Attachments: Story = {
+  args: {
+    'aria-label': 'Trail directions',
+    'style': { maxWidth: 320 },
+    'messages': [
+      {
+        ...meta.args.messages[1],
+        text: 'Meet at the overlook?',
+        attachment: image,
+      },
+      { ...meta.args.messages[2], text: '', attachment: file },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const preview = await canvas.findByRole('img', { name: image.alt });
+    await (preview as HTMLImageElement).decode();
+  },
+};
+
+export const UnavailableFiles: Story = {
+  args: {
+    'aria-label': 'File recovery',
+    'messages': [
+      {
+        ...meta.args.messages[1],
+        text: 'Here are the directions.',
+        attachment: { ...file, url: undefined },
+      },
+      {
+        ...meta.args.messages[2],
+        text: 'The preview is missing.',
+        attachment: { ...image, url: file.url },
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByText('Image preview unavailable');
+  },
+};
+
+function RepliesExample() {
+  const log = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState('');
+  const incoming = meta.args.messages[1];
+  return (
+    <div style={{ maxWidth: 360 }}>
+      <MessageList
+        ref={log}
+        aria-label="Orders"
+        messages={[
+          incoming,
+          {
+            ...meta.args.messages[2],
+            type: 'outgoing',
+            replyTo: {
+              state: 'available',
+              id: incoming.id,
+              author: 'Alex',
+              excerpt: incoming.text,
+            },
+            delivery: 'sent',
+          },
+          {
+            ...incoming,
+            id: '4',
+            text: 'Thanks for letting me know.',
+            replyTo: { state: 'unavailable', id: 'older' },
+          },
+        ]}
+        onOpenQuote={(id) => {
+          log.current
+            ?.querySelector<HTMLElement>(
+              `[data-message-id="${CSS.escape(id)}"]`,
+            )
+            ?.focus();
+        }}
+        onReply={setSelected}
+      />
+      <div role="status">{selected && `Replying to message #${selected}`}</div>
+    </div>
+  );
+}
+
+export const Replies: Story = { render: () => <RepliesExample /> };
+
 export const CustomBody: Story = {
   args: {
     renderBody: ({ message, defaultNode }) =>

@@ -209,6 +209,20 @@ async function checkChats(page) {
   await expect(billing.getByText('Check my invoice')).toBeVisible();
   await expect(second).toHaveValue('');
   await expect(orders.getByText('Check my invoice')).toHaveCount(0);
+  await orders.getByRole('button', { name: 'Reply' }).click();
+  await orders.locator('input[type=file]').setInputFiles({
+    name: 'receipt.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('42'),
+  });
+  await orders.getByRole('button', { name: 'Submit' }).click();
+  const sent = orders.getByRole('log');
+  await expect(sent.getByText('receipt.txt')).toBeVisible();
+  await expect(sent.getByText('Alex')).toBeVisible();
+  await expect(billing.locator('input[type=file]')).toHaveCount(0);
+  await orders.getByRole('button', { name: 'Clear history' }).click();
+  await expect(sent).toHaveText('No messages yet');
+  await expect(billing.getByText('Check my invoice')).toBeVisible();
 }
 
 async function checkBrowser(dir) {

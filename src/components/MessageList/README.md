@@ -24,7 +24,59 @@ import { MessageList } from '@reglyph/chats';
 />;
 ```
 
-`renderBody` replaces content inside the bubble. `renderMeta` receives the time and any delivery label. `renderMessage` replaces the complete message inside a stable keyed row. A custom row owns its semantics, actions and accessible status.
+`renderBody` replaces the text inside the bubble. `renderMeta` receives the time and any delivery label. `renderMessage` replaces the complete message inside a stable keyed row. A custom row owns its semantics, actions and accessible status.
+
+## Replies and attachments
+
+Pass `onReply` to show a Reply button on incoming and confirmed outgoing
+messages. Supply `canReply` for additional permission checks. Mark outgoing
+messages awaiting confirmation as `sending` or `unknown`. System, failed,
+unconfirmed and unavailable messages have no Reply button.
+Use `renderReplyButton` to wrap `defaultNode` or spread `buttonProps`
+onto your own button to keep the action and accessible label.
+
+```tsx
+<MessageList
+  aria-label="Order history"
+  messages={messages}
+  onReply={(rowKey) => selectOriginal(serverIdByKey.get(rowKey))}
+  onOpenQuote={(serverId) => revealOriginal(serverId)}
+  trustedAttachmentOrigins={['https://files.example.org']}
+  renderQuote={({ defaultNode }) => <aside>{defaultNode}</aside>}
+  renderAttachment={({ attachment, defaultNode }) =>
+    attachment.kind === 'image' && attachment.url ? (
+      <PhotoViewer file={attachment} />
+    ) : (
+      defaultNode
+    )
+  }
+/>
+```
+
+`onReply` receives the stable row key. Resolve it to a server ID before
+sending the reply. A `replyTo` preview contains the original server ID,
+`state: 'available'`, author and excerpt. Selecting it calls `onOpenQuote`
+with that server ID. The host can load older rows, look up the matching
+row key and focus its `[data-message-id]` element within the list ref.
+Omit `onOpenQuote` for a static quote.
+
+When access changes, remove stale content from the host state. Pass
+`replyTo: { id, state: 'unavailable' }` on affected replies and
+`unavailable: true` on the original. The list hides the original body,
+author, quote and attachment before invoking custom row renderers.
+
+Supply one `attachment` with its ID, kind (`image` or `file`), name,
+byte size and optional URL and image alt text. Use `text: ''` for a
+file without a caption. The host authorizes access, creates and revokes
+local blob URLs and clears denied URLs. Relative paths and blob URLs
+are accepted by default. Allow additional HTTPS origins with
+`trustedAttachmentOrigins`. Missing or blocked URLs leave a file card
+without a link. If the preview fails, users can still open a permitted
+file. Custom renderers receive the same filtered URLs as the default card.
+
+Use `formatFileSize` to replace the decimal size formatter and `labels`
+for action or fallback text. See the [interactive stories](./__stories__/MessageList.stories.tsx)
+for previews, long filenames and unavailable content.
 
 ## History and delivery
 

@@ -1,0 +1,263 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import type { Attachment, Quote } from '../../Message/index.js';
+import {
+  MessageList,
+  type ChatMessage,
+  type MessageRenderProps,
+} from '../index.js';
+
+const original: ChatMessage = {
+  id: 'local-1',
+  type: 'outgoing',
+  createdAt: '2026-03-04T20:30:00Z',
+  text: 'Ready to collect',
+  delivery: 'sent',
+};
+const quote: Quote = {
+  state: 'available',
+  id: 'server-1',
+  author: 'Alex',
+  excerpt: 'Ready to collect',
+};
+const photo: Attachment = {
+  id: 'image-1',
+  kind: 'image',
+  name: 'entrance.jpg',
+  alt: 'The south entrance',
+  size: 1250000,
+  url: '/images/entrance.jpg',
+};
+const answer: ChatMessage = {
+  id: 'server-2',
+  type: 'incoming',
+  createdAt: '2026-03-04T20:35:00Z',
+  text: 'Is this the right door?',
+  replyTo: quote,
+  attachment: photo,
+};
+
+it('distinguishes a reply by row key from opening a quote by server ID', () => {
+  const onReply = vi.fn();
+  const onOpenQuote = vi.fn();
+  const { rerender } = render(
+    <MessageList messages={[answer]} onOpenQuote={onOpenQuote} />,
+  );
+  const open = screen.getByRole('button', { name: 'Go to original message' });
+  expect(open).toHaveAccessibleDescription('Alex Ready to collect');
+  fireEvent.click(open);
+  expect(onOpenQuote).toHaveBeenCalledWith('server-1');
+  expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull();
+
+  rerender(
+    <MessageList
+      messages={[original, answer]}
+      onReply={onReply}
+      renderMeta={() => null}
+      renderReplyButton={({ buttonProps }) => (
+        <button {...buttonProps}>Respond here</button>
+      )}
+      canReply={(message) => message.type === 'outgoing'}
+      labels={{ reply: 'Respond' }}
+    />,
+  );
+  const respond = screen.getByRole('button', { name: 'Respond' });
+  expect(respond).toHaveTextContent('Respond here');
+  fireEvent.click(respond);
+  expect(onReply).toHaveBeenCalledWith('local-1');
+  expect(screen.getByText('Alex')).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: 'Go to original message' }),
+  ).toBeNull();
+});
+
+it('hides reply actions on system, uncertain and unavailable messages', () => {
+  const onReply = vi.fn();
+  render(
+    <MessageList
+      messages={[
+        { ...original, id: 'hidden', unavailable: true },
+        { ...original, id: 'sending', delivery: 'sending' },
+        { ...original, id: 'failed', delivery: 'failed' },
+        { ...original, id: 'unknown', delivery: 'unknown' },
+        {
+          id: 'note',
+          type: 'system',
+          text: 'Note',
+          createdAt: original.createdAt,
+        },
+        answer,
+      ]}
+      onReply={onReply}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+  expect(onReply).toHaveBeenCalledWith('server-2');
+});
+
+it('redacts unavailable content before rendering, including live announcements', () => {
+  const customRow = vi.fn(({ defaultNode }: MessageRenderProps) => defaultNode);
+  const renderBody = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  const { container, rerender } = render(<MessageList messages={[]} />);
+  rerender(
+    <MessageList
+      messages={[
+        { ...answer, unavailable: true, author: { id: 'a', name: 'Alex' } },
+      ]}
+      renderMessage={customRow}
+      renderBody={renderBody}
+    />,
+  );
+  expect(
+    within(screen.getByRole('log')).getByText('Message unavailable'),
+  ).toBeVisible();
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+    'Message unavailable',
+  );
+  expect(container).not.toHaveTextContent(/Alex|door|entrance|collect/);
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(renderBody).not.toHaveBeenCalled();
+  const { message } = customRow.mock.lastCall![0];
+  expect(message.text).toBe('');
+  expect(message.attachment).toBeUndefined();
+  expect(message.replyTo).toBeUndefined();
+
+  rerender(
+    <MessageList
+      messages={[
+        { ...answer, replyTo: { state: 'unavailable', id: quote.id } },
+      ]}
+      onOpenQuote={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Original message unavailable')).toBeVisible();
+  expect(container).not.toHaveTextContent(/Alex|collect/);
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByText(answer.text)).toBeVisible();
+});
+
+it('never passes previously visible content to renderers after revocation', () => {
+  const { rerender } = render(<MessageList messages={[answer]} />);
+  const renderBody = vi.fn(() => 'Unexpected body');
+  const renderAttachment = vi.fn(() => 'Unexpected attachment');
+  const renderQuote = vi.fn(() => 'Unexpected quote');
+  rerender(
+    <MessageList
+      messages={[{ ...answer, unavailable: true }]}
+      renderBody={renderBody}
+      renderAttachment={renderAttachment}
+      renderQuote={renderQuote}
+    />,
+  );
+  expect(renderBody).not.toHaveBeenCalled();
+  expect(renderAttachment).not.toHaveBeenCalled();
+  expect(renderQuote).not.toHaveBeenCalled();
+  expect(screen.getByRole('log')).toHaveTextContent('Message unavailable');
+});
+
+it('falls back to a safe file card on image failure and retries a changed URL', () => {
+  const { rerender } = render(<MessageList messages={[answer]} />);
+  const preview = screen.getByRole('img', { name: photo.alt });
+  expect(preview).toHaveAttribute('src', photo.url);
+  expect(screen.getByText('1.3 MB')).toBeVisible();
+  fireEvent.error(preview);
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.getByText('Image preview unavailable')).toBeVisible();
+  expect(screen.getByText(answer.text)).toBeVisible();
+  const open = screen.getByRole('link', { name: 'Open entrance.jpg' });
+  expect(open).toHaveAttribute('href', photo.url);
+  expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+  rerender(
+    <MessageList
+      messages={[
+        {
+          ...answer,
+          attachment: { ...photo, alt: '', url: 'blob:https://example.org/2' },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByRole('img', { name: photo.name })).toBeVisible();
+});
+
+it.each([
+  undefined,
+  'javascript:alert(1)',
+  '//files.example/42',
+  'https://files.example/42',
+])('keeps the filename and omits the preview and link for %s', (url) => {
+  render(
+    <MessageList
+      messages={[{ ...answer, attachment: { ...photo, url } }]}
+      labels={{ fileUnavailable: 'Access denied' }}
+      renderAttachment={({ attachment, defaultNode }) =>
+        attachment.url || defaultNode
+      }
+    />,
+  );
+  expect(screen.getByText(photo.name)).toBeVisible();
+  expect(screen.getByText('Access denied')).toBeVisible();
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.queryByRole('link')).toBeNull();
+});
+
+it('honors origin changes, formats sizes and announces a file sent on its own', () => {
+  const { container, rerender } = render(<MessageList messages={[]} />);
+  const attachment: Attachment = {
+    id: 'file-2',
+    kind: 'file',
+    name: 'order.txt',
+    size: 100,
+    url: 'https://files.example/42',
+  };
+  const messages = [{ ...answer, text: '', attachment }];
+  rerender(
+    <MessageList
+      messages={messages}
+      trustedAttachmentOrigins={['https://files.example']}
+      formatFileSize={(size) => `${size} bytes`}
+      labels={{ openFile: 'View' }}
+    />,
+  );
+  expect(screen.getByRole('link', { name: 'View order.txt' })).toHaveAttribute(
+    'href',
+    attachment.url,
+  );
+  expect(screen.getByText('100 bytes')).toBeVisible();
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+    'order.txt',
+  );
+  const urls = new Set<string | undefined>();
+  rerender(
+    <MessageList
+      messages={messages}
+      renderAttachment={({ attachment, defaultNode }) => {
+        urls.add(attachment.url);
+        return defaultNode;
+      }}
+    />,
+  );
+  expect(urls).toEqual(new Set([undefined]));
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.getByText('File unavailable')).toBeVisible();
+});
+
+it('allows independent wrappers and replacements for text, quotes and files', () => {
+  render(
+    <MessageList
+      messages={[answer]}
+      renderBody={({ defaultNode }) => <strong>{defaultNode}</strong>}
+      renderAttachment={({ attachment }) => <span>Photo {attachment.id}</span>}
+      renderQuote={({ defaultNode }) => <blockquote>{defaultNode}</blockquote>}
+    />,
+  );
+  expect(screen.getByText(answer.text).tagName).toBe('STRONG');
+  expect(screen.getByText('Alex').closest('blockquote')).toHaveTextContent(
+    original.text,
+  );
+  expect(screen.getByText('Photo image-1')).toBeVisible();
+  expect(screen.queryByRole('img')).toBeNull();
+});
