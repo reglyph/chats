@@ -42,11 +42,35 @@ clients start with different API formats and use the same React components.
    conversation keeps its own draft. Changing identity, API format or
    idempotency starts a fresh session and clears drafts.
 
-Use synthetic data only. Restarting the service clears its history.
+Use synthetic data only. Restarting the service clears its history and files.
 See the [example](examples/playground/HttpDemo.tsx) and [API guide](examples/api/README.md).
 The reference client lives in the repository
 and stays outside the React bundle. `npm run dev` still runs the local
 editor on its own.
+
+### Reply and send a file
+
+1. In the **HTTP** playground, select the reply arrow on a confirmed message.
+   Type a caption. Set **Upload handler** to **Custom · hide filenames** and
+   enable **Fail next upload**. Pick a synthetic PNG, JPEG or plain text file
+   up to 2 MiB. The failure keeps the caption and quote in place.
+2. Select **Retry upload**. The host gives the file a generic name such as
+   `image.png` before uploading. It leaves file contents and metadata intact.
+   Send with or without a caption. Open the file in the other window and
+   select the quote to jump to the original. To test deletion, reply to
+   your own message and select **Delete original** in the draft preview.
+3. Remove any draft file and choose **Disabled** to see a text-only editor.
+   This turns off new selections and retries. Existing uploads can finish
+   and ready files stay sendable. Changing the handler affects the next
+   selection or retry. Reselect a file to change its uploaded name.
+
+**View code** starts at `HttpDemo.tsx` in HTTP mode. Look for `privateNames`
+to replace the upload function. The [reference client](integration/reference/client.ts)
+and [upload callback type](integration/reference/files.ts) are examples in this
+repository. In your own app, wire [ChatInput](src/components/ChatInput/README.md#reply-with-a-file)
+to your state through `onFileSelect`, `attachment` and `filePolicy`. Customize
+[MessageList](src/components/MessageList/README.md#replies-and-attachments)
+with `renderAttachment`, `renderQuote` and `renderReplyButton`.
 
 ### Live editor
 

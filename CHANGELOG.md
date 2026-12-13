@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Replies and attachments
+
+- Added controlled replies and an optional single-file picker to `ChatInput`.
+  The host supplies limits, upload state and actions. Existing text-only
+  sends still pass `{ text }`.
+- Added replaceable quotes, reply buttons and image and file cards to
+  `MessageList`. A deleted original renders a neutral placeholder.
+  Supply `trustedAttachmentOrigins` to allow specific HTTPS file origins.
+- Added authenticated multipart transfers, an alternate upload protocol,
+  failure simulation and a custom uploader to the local
+  [HTTP demo](README.md#reply-and-send-a-file).
+
 ### Conversation history
 
 - Added `Loader`, `MessageGroup`, `Separator`, `TypingIndicator` and
