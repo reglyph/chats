@@ -236,7 +236,10 @@ function ConnectedChat({
 }: Connection) {
   const [{ client, customUpload }] = useState(() => {
     const adapter = createHttpAdapter({
-      baseUrl: import.meta.env.VITE_API_URL || 'http://127.0.0.1:4192',
+      baseUrl:
+        import.meta.env.MODE === 'landing'
+          ? 'http://127.0.0.1:4193'
+          : import.meta.env.VITE_API_URL || 'http://127.0.0.1:4192',
       identity,
       format,
       idempotentSend: safe,

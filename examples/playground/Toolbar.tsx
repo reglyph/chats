@@ -105,7 +105,10 @@ export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
           </label>
         </div>
       </div>
-      <a className="custom-link" href="./unstyled.html">
+      <a
+        className="custom-link"
+        href={import.meta.env.BASE_URL + 'unstyled.html'}
+      >
         Custom CSS example
         <Icon name="external" />
       </a>

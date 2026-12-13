@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ context }) => {
+  await context.route('https://www.googletagmanager.com/**', (route) =>
+    route.abort(),
+  );
+});
+
+test('the site and playground share navigation, including lazy chunks and custom CSS', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const link = page.getByRole('link', { name: /Open playground/ });
+  await expect(link).toHaveAttribute('href', '/playground');
+  await expect(
+    page.getByRole('link', { name: 'HELLO@REGLYPH.TECH' }),
+  ).toHaveAttribute('href', 'mailto:hello@reglyph.tech');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/playground$/);
+  await expect(page.getByRole('textbox', { name: 'JSX editor' })).toBeVisible();
+  await page.getByRole('button', { name: 'View code' }).click();
+  await expect(
+    page.getByRole('dialog').locator('.token-keyword').first(),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Custom CSS example' }).click();
+  await expect(page).toHaveURL(/\/playground\/unstyled\.html$/);
+  await page.getByRole('link', { name: /Playground/ }).click();
+  await expect(page.getByRole('heading', { name: 'Playground' })).toBeVisible();
+  await page.getByRole('link', { name: 'Reglyph', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(link).toBeVisible();
+});
+
+test('a deep link opens both HTTP clients under the same base path', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  const room = 'site-' + browserName + '-' + Date.now();
+  await page.goto('/playground?view=http&identity=visitor&room=' + room);
+  await page.reload();
+  const field = page.getByRole('textbox', { name: 'Message', exact: true });
+  await expect(field).toBeEnabled();
+  const [peer] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('link', { name: 'Open as agent' }).click(),
+  ]);
+  await expect(peer).toHaveURL(/\/playground\?view=http/);
+  await expect(peer.getByLabel('API format')).toHaveValue('alternate');
+  await field.fill('Test the connected playground');
+  await field.press('Enter');
+  const message = peer
+    .getByRole('log')
+    .locator('[data-message-id]')
+    .filter({ hasText: 'Test the connected playground' });
+  await message.getByRole('button', { name: 'Reply' }).click();
+  await peer.locator('input[type=file]').setInputFiles({
+    name: 'pickup.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Station'),
+  });
+  await peer.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.bringToFront();
+  await expect(
+    page.getByRole('link', { name: 'Open pickup.txt' }),
+  ).toHaveAttribute('href', /^blob:/);
+  await expect(
+    page.getByRole('button', { name: 'Go to original message' }),
+  ).toBeVisible();
+});
+
+test('a site outside the designated demo origin never probes the local API', async ({
+  page,
+}) => {
+  // A second hostname serves the same static build without demo permissions.
+  const calls: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).port === '4193') calls.push(request.url());
+  });
+  await page.goto('http://localhost:5188/playground?view=http');
+  await expect(
+    page.getByRole('region', { name: 'Support', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'HTTP', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'JSX editor' })).toBeVisible();
+  expect(calls).toEqual([]);
+});

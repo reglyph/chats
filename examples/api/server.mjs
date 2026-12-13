@@ -5,6 +5,7 @@ import { filePolicy, readUpload } from './upload.mjs';
 
 const origins = new Set([
   'http://127.0.0.1:5189',
+  'http://127.0.0.1:5188',
   'http://127.0.0.1:5173',
   'http://localhost:4189',
 ]);

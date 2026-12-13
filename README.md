@@ -21,6 +21,22 @@ to disable input or reject one send. A rejected message stays in the editor
 for retry. The examples store messages in memory until the page reloads.
 **View code** opens the playground source files with syntax highlighting.
 
+### Run the playground inside the Reglyph landing page
+
+Check out [reglyph/landing](https://github.com/reglyph/landing) alongside
+this repository as `reglyph-landing`. Use the branches with the landing
+integration. Run `npm ci` in both directories and `npm run demo` in
+`reglyph-landing`. The [home page](http://127.0.0.1:5188/) opens
+[the playground](http://127.0.0.1:5188/playground) on the same origin.
+The logo returns home. The integrated HTTP demo uses its own in-memory
+service on port 4193. Run `npm run test:landing` here while the site is up.
+
+The site consumes the output of `npm run build:landing` from
+`examples/playground/dist-landing/`. Rebuild it with `npm run playground`
+in the landing repository after changing the chat source. On other site
+origins the static build exposes Support, Direct chat and Compare only.
+The separate `npm run dev` and `npm run demo` commands here still work.
+
 ### Exchange messages over HTTP
 
 Run `npm run demo` to start the playground and an in-memory API on
