@@ -34,6 +34,7 @@ function Chat({ theme }: { theme: 'light' | 'dark' }) {
   ]);
   const custom = theme === 'light';
   const heading = custom ? 'Orders' : 'Billing';
+  const byId = new Map(messages.map((row) => [row.id, row]));
 
   return (
     <ChatContainer
@@ -41,7 +42,14 @@ function Chat({ theme }: { theme: 'light' | 'dark' }) {
       theme={theme}
       style={custom ? { '--rg-accent': '#6748b8' } : undefined}
     >
-      <ChatHeader heading={heading} />
+      <ChatHeader
+        heading={heading}
+        actions={
+          <button type="button" onClick={() => setMessages([])}>
+            Clear history
+          </button>
+        }
+      />
       <MessageList
         messages={messages}
         aria-label="Conversation"
@@ -62,13 +70,14 @@ function Chat({ theme }: { theme: 'light' | 'dark' }) {
         renderAttachment={({ attachment }) => (
           <strong>{attachment.name}</strong>
         )}
-        renderBody={({ message, defaultNode }) =>
-          custom && message.id === 'order' ? (
+        renderBody={({ message, defaultNode }) => {
+          if (!byId.has(message.id)) throw new Error('Rendered a deleted row');
+          return custom && message.id === 'order' ? (
             <strong>Order #42</strong>
           ) : (
             defaultNode
-          )
-        }
+          );
+        }}
       />
       <ChatInput
         aria-label="Draft"
