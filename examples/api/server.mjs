@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { ApiError, createStore } from './store.mjs';
+import { filePolicy, readUpload } from './upload.mjs';
 
 const origins = new Set([
   'http://127.0.0.1:5189',
@@ -8,7 +9,18 @@ const origins = new Set([
   'http://localhost:4189',
 ]);
 
+function alternateAsset(file) {
+  return {
+    key: file.id,
+    category: file.kind,
+    label: file.name,
+    bytes: file.size,
+    href: `attachments/${file.id}`,
+  };
+}
+
 function alternateRow(row) {
+  const { attachment, replyTo } = row;
   return {
     message_id: row.id,
     request_id: row.clientId,
@@ -18,19 +30,32 @@ function alternateRow(row) {
     content: row.body,
     timestamp: Date.parse(row.createdAt),
     receipt: { sent: 1, delivered: 2, seen: 3 }[row.delivery],
+    deleted: row.unavailable,
+    asset: attachment && alternateAsset(attachment),
+    reference: replyTo && {
+      key: replyTo.id,
+      label: replyTo.author,
+      snippet: replyTo.excerpt,
+      hidden: replyTo.state === 'unavailable',
+    },
   };
 }
 
-async function readJson(request) {
+async function readBody(request, limit) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size <= 32768) chunks.push(chunk);
+    if (size <= limit) chunks.push(chunk);
   }
-  if (size > 32768) throw new ApiError(413, 'REQUEST_TOO_LARGE');
+  if (size > limit) throw new ApiError(413, 'REQUEST_TOO_LARGE');
+  return Buffer.concat(chunks);
+}
+
+async function readJson(request) {
+  const data = await readBody(request, 32768);
   try {
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const body = JSON.parse(data.toString('utf8'));
     if (body && typeof body === 'object') return body;
   } catch {
     // Keep parser details and user data out of error responses.
@@ -56,7 +81,7 @@ async function handle(request, response, store) {
     return send({ code: 'ORIGIN_DENIED' }, 403);
   if (origin) response.setHeader('Access-Control-Allow-Origin', origin);
   if (method === 'OPTIONS') {
-    response.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE');
     response.setHeader(
       'Access-Control-Allow-Headers',
       'Authorization, Content-Type, X-Demo-Failure, X-Demo-Idempotent',
@@ -67,8 +92,8 @@ async function handle(request, response, store) {
   try {
     if (method === 'GET' && path === '/health') return send({ ok: true });
     if (failure === 'offline') throw new ApiError(503, 'OFFLINE');
-    const body = method === 'POST' ? await readJson(request) : {};
     if (method === 'POST' && path === '/session') {
+      const body = await readJson(request);
       const session = store.open(authorization, body.widgetId);
       return send(
         alternate
@@ -76,15 +101,58 @@ async function handle(request, response, store) {
               user: session.viewerId,
               thread: session.dialogId,
               token: session.token,
+              limits: { types: filePolicy.accept, bytes: filePolicy.maxBytes },
             }
-          : session,
+          : { ...session, filePolicy },
       );
     }
 
-    const match = /^\/dialogs\/([ab])\/(messages|events|read)$/.exec(path);
+    const match =
+      /^\/dialogs\/([ab])\/(messages|events|read|attachments)(?:\/([\w-]+))?$/.exec(
+        path,
+      );
     if (!match) throw new ApiError(404, 'UNKNOWN_ROUTE');
-    const [, id, action] = match;
+    const [, id, action, resourceId] = match;
+    const body =
+      method === 'POST' && action !== 'attachments'
+        ? await readJson(request)
+        : {};
     const { viewerId, dialog } = store.access(authorization, id, failure);
+    if (resourceId) {
+      if (method === 'DELETE' && action === 'messages') {
+        dialog.deleteMessage(viewerId, resourceId);
+        return send({ ok: true });
+      }
+      if (method === 'GET' && action === 'attachments') {
+        if (failure === 'resource')
+          throw new ApiError(403, 'ATTACHMENT_UNAVAILABLE', 'resource');
+        const { type, data } = dialog.download(viewerId, resourceId);
+        response.writeHead(200, {
+          'Content-Type': type,
+          'Content-Length': data.length,
+          'Content-Disposition': 'attachment',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        return response.end(data);
+      }
+      throw new ApiError(405, 'METHOD_NOT_ALLOWED');
+    }
+    if (method === 'POST' && action === 'attachments') {
+      // Allow 8 KiB for the multipart framing and headers.
+      const bytes = await readBody(request, filePolicy.maxBytes + 8192);
+      if (failure === 'upload') throw new ApiError(503, 'UPLOAD_REJECTED');
+      const file = await readUpload(
+        bytes,
+        headers['content-type'],
+        alternate ? 'asset' : 'file',
+      );
+      // The session could have expired while receiving the file.
+      store.access(authorization, id);
+      const attachment = dialog.upload(viewerId, file);
+      return send(
+        alternate ? { asset: alternateAsset(attachment) } : attachment,
+      );
+    }
     if (method === 'GET' && action === 'messages') {
       const page = dialog.history(viewerId, url.searchParams);
       return send(
@@ -109,8 +177,14 @@ async function handle(request, response, store) {
       if (failure === 'reject') throw new ApiError(503, 'SEND_REJECTED');
       const row = dialog.send(
         viewerId,
-        alternate ? body.request_id : body.clientId,
-        alternate ? body.content : body.text,
+        alternate
+          ? {
+              clientId: body.request_id,
+              text: body.content,
+              attachmentId: body.asset_key,
+              replyToId: body.reference_key,
+            }
+          : body,
         headers['x-demo-idempotent'] !== 'false',
       );
       if (failure === 'drop') {

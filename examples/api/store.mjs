@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 export class ApiError extends Error {
   constructor(status, code, scope = 'operation') {
@@ -64,9 +64,40 @@ function cursor(value, max) {
   return Number(value);
 }
 
-function conversation(rows = []) {
+function fingerprint(body, attachmentId, replyToId) {
+  return createHash('sha256')
+    .update(JSON.stringify([body, attachmentId, replyToId]))
+    .digest('hex');
+}
+
+function conversation(rows, quota) {
   // The change log indexes revisions, independent of pagination by sequence.
   const changes = [];
+  const deletedRequests = new Map();
+  const files = new Map();
+
+  function getFile(id, viewerId, publishing = false) {
+    const file = files.get(id);
+    const mayRead = file?.published || file?.owner === viewerId;
+    if (!mayRead || (publishing && file.published)) {
+      throw new ApiError(403, 'ATTACHMENT_UNAVAILABLE', 'resource');
+    }
+    return file;
+  }
+
+  function quote(id) {
+    const row = rows.find((item) => item.id === id);
+    if (!row || row.unavailable) {
+      throw new ApiError(403, 'QUOTE_UNAVAILABLE', 'resource');
+    }
+    const text = row.body.trim() || row.attachment.name;
+    return {
+      id,
+      state: 'available',
+      author: row.senderId,
+      excerpt: Array.from(text).slice(0, 140).join(''),
+    };
+  }
 
   function save(row) {
     rows[row.seq - 1] = row;
@@ -77,7 +108,11 @@ function conversation(rows = []) {
   function delivered(viewerId, page) {
     for (const item of page) {
       const row = rows[item.seq - 1];
-      if (row.senderId !== viewerId && row.delivery === 'sent') {
+      if (
+        !row.unavailable &&
+        row.senderId !== viewerId &&
+        row.delivery === 'sent'
+      ) {
         save({ ...row, delivery: 'delivered', version: row.version + 1 });
       }
     }
@@ -99,17 +134,53 @@ function conversation(rows = []) {
 
     events(viewerId, query) {
       const start = cursor(query.get('after'), changes.length);
-      delivered(viewerId, changes.slice(start));
-      return { items: changes.slice(start), after: String(changes.length) };
+      delivered(viewerId, changes.slice(start).filter(Boolean));
+      return {
+        items: changes.slice(start).filter(Boolean),
+        after: String(changes.length),
+      };
     },
 
-    send(senderId, clientId, body, idempotent) {
+    upload(viewerId, { name, type, data }) {
+      if (quota.count >= 512 || quota.bytes + data.length > 32 * 1024 * 1024) {
+        throw new ApiError(507, 'STORAGE_FULL');
+      }
+      const attachment = {
+        id: randomUUID(),
+        kind: type.startsWith('image/') ? 'image' : 'file',
+        name,
+        size: data.length,
+      };
+      files.set(attachment.id, {
+        attachment,
+        type,
+        data,
+        owner: viewerId,
+        published: false,
+      });
+      quota.bytes += data.length;
+      quota.count++;
+      return attachment;
+    },
+
+    download(viewerId, id) {
+      const { data, type } = getFile(id, viewerId);
+      return { data, type };
+    },
+
+    send(
+      senderId,
+      { clientId, text: body, attachmentId, replyToId },
+      idempotent,
+    ) {
       if (
         typeof clientId !== 'string' ||
         !clientId.trim() ||
         clientId.length > 128 ||
         typeof body !== 'string' ||
-        !body.trim() ||
+        (!body.trim() && !attachmentId) ||
+        (attachmentId !== undefined && typeof attachmentId !== 'string') ||
+        (replyToId !== undefined && typeof replyToId !== 'string') ||
         body.length > 4096
       ) {
         throw new ApiError(400, 'INVALID_MESSAGE');
@@ -119,29 +190,88 @@ function conversation(rows = []) {
           (row) => row.senderId === senderId && row.clientId === clientId,
         );
         if (existing) {
-          if (existing.body !== body) throw new ApiError(409, 'KEY_CONFLICT');
+          const previous =
+            deletedRequests.get(existing.id) ??
+            fingerprint(
+              existing.body,
+              existing.attachment?.id,
+              existing.replyTo?.id,
+            );
+          if (previous !== fingerprint(body, attachmentId, replyToId)) {
+            throw new ApiError(409, 'KEY_CONFLICT');
+          }
           return existing;
         }
       }
       if (rows.length >= 512) throw new ApiError(507, 'HISTORY_FULL');
+      const replyTo = replyToId === undefined ? undefined : quote(replyToId);
+      const file =
+        attachmentId === undefined
+          ? undefined
+          : getFile(attachmentId, senderId, true);
+      if (file) file.published = true;
       const seq = rows.length + 1;
       return save({
-        id: `m-${seq}`,
+        id: randomUUID(),
         seq,
         clientId,
         senderId,
         body,
+        attachment: file?.attachment,
+        replyTo,
         version: 1,
         createdAt: new Date().toISOString(),
         delivery: 'sent',
       });
     },
 
+    deleteMessage(viewerId, id) {
+      const row = rows.find((item) => item.id === id);
+      if (!row || row.senderId !== viewerId) {
+        throw new ApiError(403, 'MESSAGE_UNAVAILABLE', 'resource');
+      }
+      if (row.unavailable) return;
+      const { body, attachment, replyTo, ...metadata } = row;
+      if (row.clientId) {
+        deletedRequests.set(id, fingerprint(body, attachment?.id, replyTo?.id));
+      }
+      if (attachment) {
+        files.delete(attachment.id);
+        quota.count--;
+        quota.bytes -= attachment.size;
+      }
+      // Remove stale content even for callers replaying the initial cursor.
+      // Keep the slots so existing cursors remain valid.
+      for (let i = 0; i < changes.length; i++) {
+        if (changes[i]?.id === id || changes[i]?.replyTo?.id === id)
+          changes[i] = null;
+      }
+      save({
+        ...metadata,
+        body: '',
+        unavailable: true,
+        version: row.version + 1,
+      });
+      for (const reply of rows) {
+        if (reply.replyTo?.id === id) {
+          save({
+            ...reply,
+            replyTo: { id, state: 'unavailable' },
+            version: reply.version + 1,
+          });
+        }
+      }
+    },
+
     read(viewerId, messageId) {
       const end = rows.find((row) => row.id === messageId);
       if (!end) throw new ApiError(404, 'MESSAGE_NOT_FOUND');
       for (const row of rows.slice(0, end.seq)) {
-        if (row.senderId !== viewerId && row.delivery !== 'seen') {
+        if (
+          !row.unavailable &&
+          row.senderId !== viewerId &&
+          row.delivery !== 'seen'
+        ) {
           save({ ...row, delivery: 'seen', version: row.version + 1 });
         }
       }
@@ -152,6 +282,7 @@ function conversation(rows = []) {
 export function createStore() {
   const rooms = new Map();
   const sessions = new Map();
+  const quota = { count: 0, bytes: 0 };
 
   return {
     open(authorization, widgetId) {
@@ -168,8 +299,8 @@ export function createStore() {
       if (!rooms.has(widgetId)) {
         if (rooms.size >= 64) throw new ApiError(507, 'ROOM_LIMIT');
         rooms.set(widgetId, {
-          a: conversation(seedHistory()),
-          b: conversation(),
+          a: conversation(seedHistory(), quota),
+          b: conversation([], quota),
         });
       }
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
