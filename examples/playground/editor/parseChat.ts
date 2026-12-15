@@ -3,6 +3,7 @@ import type { JSXElement, Node } from '@babel/types';
 import * as React from 'react';
 import {
   Avatar,
+  chatAccents,
   ChatContainer,
   ChatHeader,
   ChatInput,
@@ -58,6 +59,7 @@ function group(...args: Parameters<typeof leaf>): Tag {
 const tags: Record<string, Tag> = {
   'ChatContainer': group(ChatContainer, {
     className: oneOf('panel'),
+    accent: { bind: 'accent', literal: oneOf(...chatAccents) },
     theme: { bind: 'theme', literal: oneOf('light', 'dark') },
   }),
   'ChatHeader': leaf(
@@ -170,7 +172,6 @@ const safeCSS: Check = (value) =>
     ? cssLiteral.test(value)
     : typeof value === 'number' && value <= 1000;
 const tokens = new Map<string, keyof Bindings>([
-  ['--rg-accent', 'accent'],
   ['--rg-radius-message', 'radius'],
 ]);
 

@@ -42,7 +42,7 @@ for (const format of ['standard', 'alternate']) {
       await expect(visitor.retry).toHaveCSS('display', 'block');
       await expect(
         page.getByRole('button', { name: 'Send', exact: true }),
-      ).toHaveCSS('background-color', 'rgb(255, 63, 66)');
+      ).toHaveCSS('background-color', 'rgb(206, 36, 53)');
       const retry = page.waitForResponse(
         (response) =>
           write.test(response.url()) && response.request().method() === 'POST',

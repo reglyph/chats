@@ -23,7 +23,7 @@ import {
   type SendFailure,
 } from '../../integration/reference/http';
 import { Icon } from './Icon';
-import { colors, personal, shop } from './data';
+import { personal, shop } from './data';
 import './http.css';
 
 const query = new URLSearchParams(location.search);
@@ -334,7 +334,7 @@ function ConnectedChat({
       className="panel"
       aria-label="Live conversation"
       theme={dark ? 'dark' : 'light'}
-      style={{ '--rg-accent': agent ? colors.Blue : colors.Red }}
+      accent={agent ? 'blue' : 'red'}
     >
       <ChatHeader
         heading={contact}

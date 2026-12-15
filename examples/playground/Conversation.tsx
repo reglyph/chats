@@ -1,5 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import type {
+  ChatAccent,
   ChatTheme,
   ChatInputProps,
   MessageListProps,
@@ -12,7 +13,7 @@ interface PreviewProps extends Pick<
   'messages' | 'formatTime' | 'renderBody' | 'renderMeta'
 > {
   theme: ChatTheme;
-  accent: string;
+  accent: ChatAccent;
   radius: string;
   avatar: string;
   settings: ReactNode;

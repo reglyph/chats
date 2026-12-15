@@ -213,8 +213,6 @@ body::before {
   overflow: hidden;
 }
 .canvas .panel {
-  --rg-on-accent: #090909;
-  --rg-focus-ring: var(--rg-text);
   --rg-font-family-sans: var(--sans);
   --rg-line-height-body: 1.35;
   --rg-group-gap: 14px;
@@ -247,7 +245,7 @@ body::before {
   opacity: 0.7;
 }
 .panel .rg-chat-input__send:not(:disabled):hover {
-  filter: brightness(1.13);
+  filter: brightness(0.94);
 }
 .online {
   display: inline-flex;
@@ -375,7 +373,8 @@ body::before {
 .palette button {
   height: 28px;
   width: 28px;
-  color: #090909;
+  background: var(--rg-accent);
+  color: var(--rg-on-accent);
   border-radius: 3px;
 }
 .palette button:hover {

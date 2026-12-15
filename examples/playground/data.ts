@@ -2,16 +2,6 @@ import type { ChatMessage } from '@reglyph/chats';
 import cat from './cat.svg';
 import support from './support.svg';
 
-export const colors = {
-  Red: '#ff3f42',
-  Orange: '#ffa65e',
-  Lime: '#d1ed6e',
-  Mint: '#5cdbad',
-  Blue: '#7baaff',
-  Violet: '#b59aff',
-  Pink: '#ff90cb',
-};
-
 const now = Date.now();
 const midnight = new Date(now).setHours(0, 0, 0, 0);
 

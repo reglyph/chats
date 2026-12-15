@@ -75,8 +75,8 @@ with `renderAttachment`, `renderQuote` and `renderReplyButton`.
 ### Live editor
 
 Edit **Chat.jsx** below either chat to see changes immediately. Try changing
-`heading="Mia Chen"` to `heading="Order support"`, or replace `accent` with
-`'#7baaff'` in the style object. The names `theme`, `accent` and `radius`
+`heading="Mia Chen"` to `heading="Order support"`, or use `accent="blue"`
+to select a matching background and text color. The names `theme`, `accent` and `radius`
 follow the Customize controls. Literal values override those controls.
 On wide screens, **Side by side** puts the code next to a single chat.
 Tab indents code. Press Escape followed by Tab to leave the editor.

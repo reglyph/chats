@@ -159,7 +159,8 @@ test('modes preserve both conversations and reset only the selected chat appeara
 
   await support.getByRole('button', { name: 'Reset' }).click();
   await expect(panel).toHaveCSS('color-scheme', 'dark');
-  await expect(order).toHaveCSS('background-color', 'rgb(255, 63, 66)');
+  await expect(order).toHaveCSS('background-color', 'rgb(206, 36, 53)');
+  await expect(order).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(radius).toHaveValue('8');
   await expect(order).toHaveCSS('border-top-left-radius', '8px');
   await expect(timestamps).toBeChecked();
@@ -198,11 +199,57 @@ test('custom content keeps its receipt and time when the other chat changes them
   await direct.getByRole('button', { name: 'Dark' }).click();
   await expect(panel).toHaveCSS('color-scheme', 'dark');
   await expect(outgoing).toHaveCSS('background-color', 'rgb(255, 144, 203)');
-  await expect(order).toHaveCSS('background-color', 'rgb(255, 63, 66)');
+  await expect(order).toHaveCSS('background-color', 'rgb(206, 36, 53)');
   await expect(order.getByRole('img', { name: 'Read' })).toBeVisible();
   await expect(order.locator('time')).toHaveText('12:11');
   await expect(page.locator('body')).toHaveCSS('--rg-accent', '');
 });
+
+test('preset accents pair readable text with the bubble and send button in both themes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const { support } = conversations(page);
+  const bubble = support.locator('.rg-message_type_outgoing').first();
+  const send = support.getByRole('button', { name: 'Send', exact: true });
+  await support
+    .getByRole('textbox', { name: 'Message', exact: true })
+    .fill('Hello');
+  const colors = support
+    .getByRole('group', { name: 'Accent color' })
+    .getByRole('button');
+  await expect(colors).toHaveCount(7);
+  for (const mode of ['Dark', 'Light']) {
+    await support.getByRole('button', { name: mode, exact: true }).click();
+    for (const color of await colors.all()) {
+      await color.click();
+      const { backgroundColor, foreground } = await bubble.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return {
+          backgroundColor: style.backgroundColor,
+          foreground: style.color,
+        };
+      });
+      await expect(color).toHaveCSS('background-color', backgroundColor);
+      await expect(send).toHaveCSS('background-color', backgroundColor);
+      await expect(send).toHaveCSS('color', foreground);
+      const [dark, light] = [backgroundColor, foreground]
+        .map(luminance)
+        .sort((a, b) => a - b);
+      expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
+function luminance(rgb: string) {
+  const [r, g, b] = rgb.match(/\d+/g)!.map((part) => {
+    const channel = Number(part) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 test('320px fits both chats and keeps the editor visible after long messages', async ({
   page,
