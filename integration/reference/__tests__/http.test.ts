@@ -63,6 +63,95 @@ describe.each(['standard', 'alternate'] as const)(
       return adapter;
     }
 
+    it('lists only accessible dialogs without advancing delivery or read receipts', async () => {
+      const visitor = await connect('visitor', 'inbox');
+      const guest = await connect('guest', 'inbox');
+      const agent = await connect('agent', 'inbox');
+      const other = await connect('agent', 'separate-inbox');
+      const initial = await agent.dialogs({ signal });
+      expect(initial).toEqual([
+        {
+          id: 'a',
+          title: 'Alex Morgan',
+          status: 'online',
+          preview: expect.stringContaining('#2481'),
+          updatedAt: expect.any(String),
+          unreadCount: 0,
+        },
+        { id: 'b', title: 'Guest', status: 'offline', unreadCount: 0 },
+      ]);
+
+      const first = await guest.send({ ...b, clientId: '1', text: 'Hello' });
+      const last = await guest.send({ ...b, clientId: '2', text: '  Help  ' });
+      expect(await agent.dialogs({ signal })).toEqual([
+        initial[0],
+        {
+          ...initial[1],
+          preview: 'Help',
+          updatedAt: last.createdAt,
+          unreadCount: 2,
+        },
+      ]);
+      expect(await other.dialogs({ signal })).toEqual(initial);
+      expect(await visitor.dialogs({ signal })).toEqual([
+        { ...initial[0], title: 'Mia Chen' },
+      ]);
+      expect(await guest.dialogs({ signal })).toEqual([
+        {
+          id: 'b',
+          title: 'Mia Chen',
+          status: 'online',
+          preview: 'Help',
+          updatedAt: last.createdAt,
+          unreadCount: 0,
+        },
+      ]);
+      expect((await guest.changes({ ...b, after: '0' })).items).toEqual([
+        first,
+        last,
+      ]);
+      await agent.history({ ...b, limit: 30 });
+      expect((await agent.dialogs({ signal }))[1].unreadCount).toBe(2);
+      await agent.read!({ ...b, messageId: first.id });
+      expect((await agent.dialogs({ signal }))[1].unreadCount).toBe(1);
+      await agent.read!({ ...b, messageId: last.id });
+      expect((await agent.dialogs({ signal }))[1].unreadCount).toBe(0);
+    });
+
+    it('discards an in-flight list when the viewer session ends', async () => {
+      const agent = await connect('agent', 'inbox-session');
+      const pending = agent.dialogs({ signal });
+      agent.dispose!();
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(agent.dialogs({ signal })).rejects.toMatchObject({
+        scope: 'session',
+      });
+    });
+
+    it('bounds previews and removes the last file name and unread count on deletion', async () => {
+      const guest = await connect('guest', 'previews');
+      const agent = await connect('agent', 'previews');
+      const preview = '📦'.repeat(140);
+      await guest.send({ ...b, clientId: '1', text: preview + 'more' });
+      expect((await agent.dialogs({ signal }))[1].preview).toBe(preview);
+      const file = await guest.upload!(note, b);
+      const sent = await guest.send({
+        ...b,
+        clientId: '2',
+        text: '',
+        attachmentId: file.id,
+      });
+      expect((await agent.dialogs({ signal }))[1]).toMatchObject({
+        preview: 'note.txt',
+        unreadCount: 2,
+      });
+      await guest.deleteMessage!({ ...b, messageId: sent.id });
+      expect((await agent.dialogs({ signal }))[1]).toMatchObject({
+        preview: 'Message unavailable',
+        unreadCount: 1,
+      });
+    });
+
     it('covers the snapshot-to-poll gap and confirms delivery and read independently', async () => {
       const visitor = await connect('visitor', 'gap');
       const agent = await connect('agent', 'gap');
@@ -581,6 +670,32 @@ it('ignores stale private fields and untrusted links in alternate responses', as
     });
   } finally {
     malformed.mockRestore();
+  }
+});
+
+it('rejects malformed or duplicate conversation summaries', async () => {
+  const adapter = createHttpAdapter({
+    baseUrl,
+    identity: 'agent',
+    format: 'standard',
+  });
+  const row = { id: 'a', title: 'Alex', unreadCount: 0 };
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    for (const items of [
+      null,
+      [row, row],
+      [{ ...row, unreadCount: -1 }],
+      [{ ...row, status: 'missing' }],
+      [{ ...row, updatedAt: 'invalid' }],
+    ]) {
+      fetch.mockResolvedValueOnce(Response.json({ items }));
+      await expect(adapter.dialogs({ signal })).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+      });
+    }
+  } finally {
+    fetch.mockRestore();
   }
 });
 

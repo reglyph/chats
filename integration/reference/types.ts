@@ -29,6 +29,15 @@ export interface RequestContext {
   signal: AbortSignal;
 }
 
+export interface DialogSummary {
+  id: string;
+  title: string;
+  preview?: string;
+  updatedAt?: string;
+  unreadCount: number;
+  status?: 'online' | 'offline' | 'dnd';
+}
+
 export interface AdapterError {
   scope: 'session' | 'dialog' | 'resource' | 'operation';
   code: string;
@@ -61,4 +70,9 @@ export interface SupportAdapter {
   download?(input: RequestContext & { attachmentId: string }): Promise<Blob>;
   deleteMessage?(input: RequestContext & { messageId: string }): Promise<void>;
   dispose?(): void;
+}
+
+/** Only hosts with a conversation list need this operation. */
+export interface InboxAdapter extends SupportAdapter {
+  dialogs(input: { signal: AbortSignal }): Promise<DialogSummary[]>;
 }

@@ -1,5 +1,5 @@
 import type { Attachment, FilePolicy, Quote } from '@reglyph/chats';
-import type { AdapterError, RemoteMessage } from '../types.js';
+import type { AdapterError, DialogSummary, RemoteMessage } from '../types.js';
 
 function invalid(): never {
   throw {
@@ -23,6 +23,43 @@ function positiveInt(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0)
     invalid();
   return value;
+}
+
+function timestamp(value: unknown, alternate: boolean): string {
+  const time = new Date(alternate ? positiveInt(value) : field(value));
+  if (!Number.isFinite(time.getTime())) invalid();
+  return time.toISOString();
+}
+
+export function dialogs(data: unknown, alternate: boolean): DialogSummary[] {
+  if (!Array.isArray(data)) invalid();
+  const ids = new Set<string>();
+  return data.map((item) => {
+    const row = object(item);
+    const id = field(alternate ? row.thread : row.id);
+    if (ids.has(id)) invalid();
+    ids.add(id);
+    const status = alternate ? row.presence : row.status;
+    if (
+      status !== undefined &&
+      status !== 'online' &&
+      status !== 'offline' &&
+      status !== 'dnd'
+    )
+      invalid();
+    const unread = alternate ? row.unread : row.unreadCount;
+    const preview = alternate ? row.snippet : row.preview;
+    const updatedAt = alternate ? row.timestamp : row.updatedAt;
+    return {
+      id,
+      title: field(alternate ? row.label : row.title),
+      status,
+      unreadCount: unread === 0 ? 0 : positiveInt(unread),
+      preview: preview === undefined ? undefined : field(preview),
+      updatedAt:
+        updatedAt === undefined ? undefined : timestamp(updatedAt, alternate),
+    };
+  });
 }
 
 export function filePolicy(
@@ -70,10 +107,6 @@ function quote(data: unknown, alternate: boolean): Quote {
 export function message(data: unknown, alternate: boolean): RemoteMessage {
   const row = object(data);
   const clientId = alternate ? row.request_id : row.clientId;
-  const time = new Date(
-    alternate ? positiveInt(row.timestamp) : field(row.createdAt),
-  );
-  if (!Number.isFinite(time.getTime())) invalid();
   const delivery = alternate
     ? ['sent', 'delivered', 'seen'][positiveInt(row.receipt) - 1]
     : row.delivery;
@@ -98,7 +131,7 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
       file !== undefined && { attachment: attachment(file, alternate) }),
     ...(!unavailable &&
       reference !== undefined && { replyTo: quote(reference, alternate) }),
-    createdAt: time.toISOString(),
+    createdAt: timestamp(alternate ? row.timestamp : row.createdAt, alternate),
     delivery,
   };
 }

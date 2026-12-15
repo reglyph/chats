@@ -9,6 +9,17 @@ const origins = new Set([
   'http://localhost:4189',
 ]);
 
+function alternateDialog(dialog) {
+  return {
+    thread: dialog.id,
+    label: dialog.title,
+    presence: dialog.status,
+    snippet: dialog.preview,
+    timestamp: dialog.updatedAt && Date.parse(dialog.updatedAt),
+    unread: dialog.unreadCount,
+  };
+}
+
 function alternateAsset(file) {
   return {
     key: file.id,
@@ -104,6 +115,13 @@ async function handle(request, response, store) {
               limits: { types: filePolicy.accept, bytes: filePolicy.maxBytes },
             }
           : { ...session, filePolicy },
+      );
+    }
+
+    if (method === 'GET' && path === '/dialogs') {
+      const items = store.dialogs(authorization, failure);
+      return send(
+        alternate ? { threads: items.map(alternateDialog) } : { items },
       );
     }
 

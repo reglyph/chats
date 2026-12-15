@@ -70,6 +70,18 @@ function fingerprint(body, attachmentId, replyToId) {
     .digest('hex');
 }
 
+function excerpt(row) {
+  if (row.unavailable) return 'Message unavailable';
+  const text = row.body.trim() || row.attachment.name;
+  return Array.from(text).slice(0, 140).join('');
+}
+
+function isUnread(row, viewerId) {
+  return (
+    !row.unavailable && row.senderId !== viewerId && row.delivery !== 'seen'
+  );
+}
+
 function conversation(rows, quota) {
   // The change log indexes revisions, independent of pagination by sequence.
   const changes = [];
@@ -90,12 +102,11 @@ function conversation(rows, quota) {
     if (!row || row.unavailable) {
       throw new ApiError(403, 'QUOTE_UNAVAILABLE', 'resource');
     }
-    const text = row.body.trim() || row.attachment.name;
     return {
       id,
       state: 'available',
       author: row.senderId,
-      excerpt: Array.from(text).slice(0, 140).join(''),
+      excerpt: excerpt(row),
     };
   }
 
@@ -119,6 +130,14 @@ function conversation(rows, quota) {
   }
 
   return {
+    summary(viewerId) {
+      const last = rows.at(-1);
+      return {
+        unreadCount: rows.filter((row) => isUnread(row, viewerId)).length,
+        ...(last && { preview: excerpt(last), updatedAt: last.createdAt }),
+      };
+    },
+
     history(viewerId, query) {
       const end = cursor(query.get('before') ?? rows.length, rows.length);
       const limit = cursor(query.get('limit') ?? 30, 100);
@@ -267,11 +286,7 @@ function conversation(rows, quota) {
       const end = rows.find((row) => row.id === messageId);
       if (!end) throw new ApiError(404, 'MESSAGE_NOT_FOUND');
       for (const row of rows.slice(0, end.seq)) {
-        if (
-          !row.unavailable &&
-          row.senderId !== viewerId &&
-          row.delivery !== 'seen'
-        ) {
+        if (isUnread(row, viewerId)) {
           save({ ...row, delivery: 'seen', version: row.version + 1 });
         }
       }
@@ -279,10 +294,25 @@ function conversation(rows, quota) {
   };
 }
 
+const contacts = {
+  a: { title: 'Alex Morgan', status: 'online' },
+  b: { title: 'Guest', status: 'offline' },
+  agent: { title: 'Mia Chen', status: 'online' },
+};
+
 export function createStore() {
   const rooms = new Map();
   const sessions = new Map();
   const quota = { count: 0, bytes: 0 };
+
+  function authorize(authorization, failure) {
+    if (failure === 'session') sessions.delete(authorization);
+    const session = sessions.get(authorization);
+    if (!session) throw new ApiError(401, 'SESSION_EXPIRED', 'session');
+    if (failure === 'dialog')
+      throw new ApiError(403, 'DIALOG_FORBIDDEN', 'dialog');
+    return session;
+  }
 
   return {
     open(authorization, widgetId) {
@@ -306,23 +336,29 @@ export function createStore() {
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
       const token = randomUUID();
       const dialogId = viewerId === 'guest' ? 'b' : 'a';
+      const room = rooms.get(widgetId);
       sessions.set(`Bearer ${token}`, {
         viewerId,
-        dialogId,
-        room: rooms.get(widgetId),
+        dialogs: viewerId === 'agent' ? room : { [dialogId]: room[dialogId] },
       });
       return { viewerId, dialogId, token };
     },
 
+    dialogs(authorization, failure) {
+      const { viewerId, dialogs } = authorize(authorization, failure);
+      return Object.entries(dialogs).map(([id, dialog]) => ({
+        id,
+        ...contacts[viewerId === 'agent' ? id : 'agent'],
+        ...dialog.summary(viewerId),
+      }));
+    },
+
     access(authorization, id, failure) {
-      if (failure === 'session') sessions.delete(authorization);
-      const session = sessions.get(authorization);
-      if (!session) throw new ApiError(401, 'SESSION_EXPIRED', 'session');
-      const { viewerId, dialogId, room } = session;
-      if (failure === 'dialog' || (viewerId !== 'agent' && id !== dialogId)) {
+      const { viewerId, dialogs } = authorize(authorization, failure);
+      if (!Object.hasOwn(dialogs, id)) {
         throw new ApiError(403, 'DIALOG_FORBIDDEN', 'dialog');
       }
-      return { viewerId, dialog: room[id] };
+      return { viewerId, dialog: dialogs[id] };
     },
   };
 }
