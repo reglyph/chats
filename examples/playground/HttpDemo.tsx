@@ -12,8 +12,10 @@ import {
   ChatInput,
   Avatar,
   Loader,
+  type Quote,
 } from '@reglyph/chats';
 import { ChatClient } from '../../integration/reference/client';
+import type { Upload } from '../../integration/reference/files';
 import {
   createHttpAdapter,
   type Format,
@@ -26,6 +28,20 @@ import './http.css';
 
 const query = new URLSearchParams(location.search);
 const widgetId = query.get('room') || 'store';
+type UploadMode = 'adapter' | 'custom' | 'off';
+
+// Example host policy: send a generic filename instead of the local name.
+function privateNames(upload: Upload): Upload {
+  return (file, context) => {
+    const name =
+      file.type === 'text/plain'
+        ? 'note.txt'
+        : file.type === 'image/png'
+          ? 'image.png'
+          : 'image.jpg';
+    return upload(new File([file], name, { type: file.type }), context);
+  };
+}
 const date = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeZone: 'UTC',
@@ -43,6 +59,9 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
   const [paused, setPaused] = useState(false);
   const [dark, setDark] = useState(identity !== 'agent');
   const [fault, setFault] = useState<SendFailure | 'normal'>('normal');
+  const [uploadMode, setUploadMode] = useState<UploadMode>('adapter');
+  const [rejectFile, setRejectFile] = useState(false);
+  const nextFile = useRef(false);
   const next = useRef<SendFailure | undefined>(undefined);
   const agent = identity === 'agent';
   const peer = agent ? 'visitor' : 'agent';
@@ -72,6 +91,13 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
           hidden={hidden}
           paused={paused}
           takeFailure={takeFailure}
+          uploadMode={uploadMode}
+          takeUploadFailure={() => {
+            const reject = nextFile.current;
+            nextFile.current = false;
+            setRejectFile(false);
+            return reject;
+          }}
         />
       </div>
       <div className="inspector">
@@ -124,7 +150,32 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
               <option value="drop">Drop after saving</option>
             </select>
           </label>
+          <label>
+            Upload handler
+            <select
+              value={uploadMode}
+              onChange={(event) =>
+                setUploadMode(event.target.value as UploadMode)
+              }
+            >
+              <option value="adapter">API adapter</option>
+              <option value="custom">Custom · hide filenames</option>
+              <option value="off">Disabled</option>
+            </select>
+          </label>
           <div className="switches">
+            <label>
+              Fail next upload
+              <input
+                type="checkbox"
+                checked={rejectFile}
+                disabled={uploadMode === 'off'}
+                onChange={(event) => {
+                  nextFile.current = event.target.checked;
+                  setRejectFile(event.target.checked);
+                }}
+              />
+            </label>
             <label>
               Idempotent sends
               <input
@@ -168,6 +219,8 @@ interface Connection {
   hidden: boolean;
   paused: boolean;
   takeFailure: () => SendFailure | undefined;
+  uploadMode: UploadMode;
+  takeUploadFailure: () => boolean;
 }
 
 function ConnectedChat({
@@ -178,20 +231,31 @@ function ConnectedChat({
   hidden,
   paused,
   takeFailure,
+  uploadMode,
+  takeUploadFailure,
 }: Connection) {
-  const [client] = useState(
-    () =>
-      new ChatClient(
-        createHttpAdapter({
-          baseUrl: import.meta.env.VITE_API_URL || 'http://127.0.0.1:4192',
-          identity,
-          format,
-          idempotentSend: safe,
-          nextFailure: takeFailure,
-        }),
-        widgetId,
-      ),
-  );
+  const [{ client, customUpload }] = useState(() => {
+    const adapter = createHttpAdapter({
+      baseUrl:
+        import.meta.env.MODE === 'landing'
+          ? 'http://127.0.0.1:4193'
+          : import.meta.env.VITE_API_URL || 'http://127.0.0.1:4192',
+      identity,
+      format,
+      idempotentSend: safe,
+      nextFailure: takeFailure,
+      nextUploadFailure: takeUploadFailure,
+    });
+    return {
+      client: new ChatClient(adapter, widgetId),
+      customUpload:
+        adapter.upload && privateNames(adapter.upload.bind(adapter)),
+    };
+  });
+  const upload = uploadMode === 'custom' ? customUpload : undefined;
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const navigation = useRef(0);
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const { rows, dialogId, error, loading, readError, updateError, olderError } =
     state;
@@ -201,24 +265,47 @@ function ConnectedChat({
   const guest = agent && dialogId === 'b';
   const contact = guest ? 'Guest' : heading;
   const picture = guest ? undefined : avatar;
+  const byKey = useMemo(
+    () => new Map(rows.map((row) => [row.message.id, row])),
+    [rows],
+  );
   const messages = useMemo(
     () =>
-      rows.map(({ message }) =>
-        message.author
-          ? {
-              ...message,
-              author: {
-                id: message.author.id,
-                name: contact,
-                avatarUrl: picture,
-              },
-            }
-          : message,
-      ),
-    [rows, contact, picture],
+      rows.map(({ message }) => ({
+        ...message,
+        replyTo: displayQuote(message.replyTo, identity, contact),
+        author: message.author && {
+          ...message.author,
+          name: contact,
+          avatarUrl: picture,
+        },
+      })),
+    [rows, identity, contact, picture],
   );
   const [visible, setVisible] = useState(!document.hidden);
   const connected = !hidden && visible && !loading && !error;
+
+  async function goToOriginal(id: string) {
+    const attempt = ++navigation.current;
+    const viewport = list.current;
+    const initiator = document.activeElement;
+    const key = await client.findOriginal(id);
+    if (!key || !viewport) return;
+    requestAnimationFrame(() => {
+      if (
+        attempt !== navigation.current ||
+        viewport !== list.current ||
+        initiator !== document.activeElement ||
+        !viewport.getClientRects().length
+      )
+        return;
+      const target = viewport.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(key)}"]`,
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center' });
+    });
+  }
 
   useEffect(() => {
     void client.connect();
@@ -284,7 +371,16 @@ function ConnectedChat({
           )
         }
       />
+      <button
+        className="skip-history"
+        type="button"
+        onClick={() => editor.current?.focus()}
+        disabled={loading || !!error}
+      >
+        Skip to message input
+      </button>
       <MessageList
+        ref={list}
         key={dialogId}
         messages={messages}
         formatDay={(iso) => date.format(new Date(iso))}
@@ -318,6 +414,53 @@ function ConnectedChat({
             : undefined
         }
         onAtEndChange={setAtEnd}
+        onReply={(id) => {
+          client.setReply(id);
+          editor.current?.focus();
+        }}
+        onOpenQuote={(id) => void goToOriginal(id)}
+        renderAttachment={({ message, attachment, defaultNode }) => {
+          const status = byKey.get(message.id)?.download;
+          if (status === 'loading')
+            return <Loader compact label="Loading file" />;
+          if (status === 'retry')
+            return (
+              <>
+                {defaultNode}
+                <button
+                  type="button"
+                  className="resource-action"
+                  onClick={() => client.retryDownload(attachment.id)}
+                >
+                  Retry download
+                </button>
+              </>
+            );
+          return defaultNode;
+        }}
+        renderMeta={({ message, defaultNode }) => {
+          if (message.delivery !== 'failed') return defaultNode;
+          const part = byKey.get(message.id)?.rejectedPart;
+          if (!part) return defaultNode;
+          return (
+            <>
+              {defaultNode}
+              <button
+                type="button"
+                className="resource-action"
+                disabled={!!(state.draft || state.replyTo || state.attachment)}
+                onClick={() => {
+                  client.editRejected(message.id);
+                  editor.current?.focus();
+                }}
+              >
+                {part === 'attachment'
+                  ? 'Edit without file'
+                  : 'Edit without quote'}
+              </button>
+            </>
+          );
+        }}
         onRetry={(id) => client.retry(id)}
         onCheckHistory={
           state.checking || state.checkError?.retryable === false
@@ -354,6 +497,34 @@ function ConnectedChat({
         </div>
       )}
       <ChatInput
+        ref={editor}
+        replyTo={displayQuote(state.replyTo, identity, contact)}
+        onClearReply={() => client.setReply()}
+        renderReply={({ defaultNode }) => (
+          <>
+            {defaultNode}
+            {state.replyTo?.state === 'available' &&
+              state.replyTo.author === identity && (
+                <button
+                  type="button"
+                  className="resource-action"
+                  onClick={() => void client.deleteOriginal()}
+                >
+                  Delete original
+                </button>
+              )}
+          </>
+        )}
+        error={state.deleteError && 'Could not delete the original message.'}
+        attachment={state.attachment}
+        filePolicy={uploadMode === 'off' ? undefined : state.filePolicy}
+        onFileSelect={(file) => void client.selectFile(file, upload)}
+        onRetryUpload={
+          uploadMode === 'off'
+            ? undefined
+            : () => void client.retryUpload(upload)
+        }
+        onRemoveAttachment={() => client.removeAttachment()}
         value={state.draft}
         disabled={loading || !!error}
         maxLength={4000}
@@ -366,4 +537,13 @@ function ConnectedChat({
 
 function utcDay(iso: string) {
   return new Date(iso).toISOString().slice(0, 10);
+}
+
+function displayQuote(
+  quote: Quote | undefined,
+  identity: Identity,
+  contact: string,
+) {
+  if (quote?.state !== 'available') return quote;
+  return { ...quote, author: quote.author === identity ? 'You' : contact };
 }

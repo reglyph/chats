@@ -7,6 +7,10 @@ import { Icon } from './Icon';
 import logo from './reglyph.svg';
 import './playground.css';
 
+const onLanding = import.meta.env.MODE === 'landing';
+// The public site must never connect to a visitor's loopback interface.
+const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
+
 const views = [
   { id: 'support', label: 'Support', icon: 'headset' },
   { id: 'direct', label: 'Direct chat', icon: 'chat' },
@@ -18,7 +22,7 @@ type View = (typeof views)[number]['id'];
 
 export function Playground() {
   const [view, setView] = useState<View>(
-    new URLSearchParams(location.search).get('view') === 'http'
+    showHttp && new URLSearchParams(location.search).get('view') === 'http'
       ? 'http'
       : 'support',
   );
@@ -30,9 +34,9 @@ export function Playground() {
         <div className="wrap">
           <a
             className="brand"
-            href="https://reglyph.tech/"
-            target="_blank"
-            rel="noreferrer"
+            href={onLanding ? '/' : 'https://reglyph.tech/'}
+            target={onLanding ? undefined : '_blank'}
+            rel={onLanding ? undefined : 'noreferrer'}
           >
             <img src={logo} alt="Reglyph" width="154" height="49" />
           </a>
@@ -48,27 +52,32 @@ export function Playground() {
             <span>GitHub</span>
             <Icon name="external" size={14} />
           </a>
-          <Source />
+          <Source
+            key={view === 'http' ? 'http' : 'local'}
+            http={view === 'http'}
+          />
         </div>
       </header>
       <main className="wrap">
         <div className="page-heading">
           <h1>Playground</h1>
           <div className="views" role="group" aria-label="Preview mode">
-            {views.map(({ id, label, icon }) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={view === id}
-                onClick={() => {
-                  if (id === 'http') setStarted(true);
-                  setView(id);
-                }}
-              >
-                <Icon name={icon} />
-                {label}
-              </button>
-            ))}
+            {views
+              .filter(({ id }) => id !== 'http' || showHttp)
+              .map(({ id, label, icon }) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-pressed={view === id}
+                  onClick={() => {
+                    if (id === 'http') setStarted(true);
+                    setView(id);
+                  }}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </button>
+              ))}
           </div>
         </div>
         <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>

@@ -770,7 +770,7 @@ body::before {
   }
 }
 @media (max-width: 405px) {
-  .views {
+  .views:has(:nth-child(4)) {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }

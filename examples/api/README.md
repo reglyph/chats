@@ -43,7 +43,7 @@ with `Authorization: Bearer demo-visitor`, `Bearer demo-guest` or
 `Bearer demo-agent`. A host can supply the initial `authorization` header.
 Subsequent requests carry the returned bearer token in memory. The adapter
 omits cookies and refuses redirects. The fixture accepts browser requests
-from `http://127.0.0.1` on ports 5189 and 5173 and `http://localhost:4189`. A real deployment
+from `http://127.0.0.1` on ports 5189, 5188 and 5173 and `http://localhost:4189`. A real deployment
 needs its own authentication, access checks and storage.
 
 ## Wire contract
