@@ -1,2 +1,7 @@
 export { ChatContainer } from './ChatContainer.js';
-export type { ChatContainerProps, ChatTheme } from './types/common.js';
+export {
+  chatAccents,
+  type ChatAccent,
+  type ChatContainerProps,
+  type ChatTheme,
+} from './types/common.js';

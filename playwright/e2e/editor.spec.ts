@@ -27,7 +27,7 @@ function layout(heading: string) {
   return `<ChatContainer>
     <ChatHeader heading="${heading}" />
     <MessageList messages={messages} />
-    <ChatInput aria-label="Message" value={draft} onValueChange={setDraft} onSend={send} />
+    <ChatInput value={draft} onValueChange={setDraft} onSend={send} />
   </ChatContainer>`;
 }
 

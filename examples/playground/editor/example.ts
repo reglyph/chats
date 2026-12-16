@@ -6,12 +6,9 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
   return {
     'Chat.jsx': `<ChatContainer
   className="panel"
-  aria-label="${support ? 'Support chat' : 'Direct messages'}"
   theme={theme}
-  style={{
-    '--rg-accent': accent,
-    '--rg-radius-message': radius,
-  }}
+  accent={accent}
+  style={{ '--rg-radius-message': radius }}
 >
   <ChatHeader
     heading="${heading}"
@@ -24,16 +21,12 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
     actions={settings}
   />
   <MessageList
-    aria-label="Messages"
     messages={messages}
     formatTime={formatTime}
     renderBody={renderBody}
     renderMeta={renderMeta}
   />
   <ChatInput
-    aria-label="Message"
-    placeholder="Type a message…"
-    sendLabel="Send"
     disabled={disabled}
     error={error}
     value={draft}

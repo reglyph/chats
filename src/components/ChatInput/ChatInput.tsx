@@ -155,9 +155,12 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
         )}
         <textarea
           rows={value.split('\n', 5).length}
-          aria-label="Message"
-          placeholder="Type a message…"
           {...rest}
+          aria-label={
+            rest['aria-label'] ??
+            (rest['aria-labelledby'] ? undefined : 'Message')
+          }
+          placeholder={rest.placeholder ?? 'Type a message…'}
           ref={field}
           className={chatInput('field', className)}
           value={value}

@@ -2,6 +2,47 @@ import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, it } from 'vitest';
 import { ChatContainer } from '../index.js';
+import { ChatInput } from '../../ChatInput/index.js';
+import { MessageList } from '../../MessageList/index.js';
+
+it('provides names and a placeholder without requiring extra configuration', () => {
+  const input = { value: '', onValueChange: () => {}, onSend: () => {} };
+  const { rerender } = render(
+    <ChatContainer accent="red">
+      <MessageList messages={[]} />
+      <ChatInput {...input} />
+    </ChatContainer>,
+  );
+  const panel = screen.getByRole('region', { name: 'Chat' });
+  expect(panel).toHaveAttribute('data-rg-accent', 'red');
+  expect(screen.getByRole('log')).toHaveAccessibleName('Messages');
+  expect(screen.getByRole('textbox')).toHaveAccessibleName('Message');
+  expect(screen.getByRole('textbox')).toHaveAttribute(
+    'placeholder',
+    'Type a message…',
+  );
+  expect(screen.getByRole('button')).toHaveAccessibleName('Send');
+
+  rerender(
+    <ChatContainer aria-labelledby="topic">
+      <h2 id="topic">Orders</h2>
+      <MessageList messages={[]} aria-label="Order history" />
+      <ChatInput
+        {...input}
+        aria-label="Reply"
+        placeholder=""
+        sendLabel="Submit"
+      />
+    </ChatContainer>,
+  );
+  expect(panel).not.toHaveAttribute('data-rg-accent');
+  expect(panel).not.toHaveAttribute('aria-label');
+  expect(panel).toHaveAccessibleName('Orders');
+  expect(screen.getByRole('log')).toHaveAccessibleName('Order history');
+  expect(screen.getByRole('textbox')).toHaveAccessibleName('Reply');
+  expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '');
+  expect(screen.getByRole('button')).toHaveAccessibleName('Submit');
+});
 
 it('keeps the name, ref, dimensions and theme local to each section', () => {
   const ref = createRef<HTMLElement>();

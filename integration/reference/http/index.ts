@@ -1,6 +1,7 @@
-import type { AdapterError, SupportAdapter } from '../types.js';
+import type { AdapterError, InboxAdapter } from '../types.js';
 import {
   attachment,
+  dialogs,
   failure,
   field,
   filePolicy,
@@ -33,7 +34,7 @@ export function createHttpAdapter({
   idempotentSend = true,
   nextFailure,
   nextUploadFailure,
-}: HttpOptions): SupportAdapter {
+}: HttpOptions): InboxAdapter {
   const alternate = format === 'alternate';
   const base = baseUrl.replace(/\/$/, '') + (alternate ? '/alt' : '');
   const dialog = (id: string) => `/dialogs/${encodeURIComponent(id)}`;
@@ -115,6 +116,11 @@ export function createHttpAdapter({
       token = field(data.token);
       viewer = viewerId;
       return { viewerId, dialogId, filePolicy: policy };
+    },
+
+    async dialogs({ signal }) {
+      const data = await request('/dialogs', signal);
+      return dialogs(alternate ? data.threads : data.items, alternate);
     },
 
     async history({ dialogId, before, limit, signal }) {

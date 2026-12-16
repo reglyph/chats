@@ -8,9 +8,11 @@ export const ChatScrollbar = React.forwardRef<
 >(({ className, ...rest }, ref) => (
   <div
     role="region"
-    aria-label="Messages"
     tabIndex={0}
     {...rest}
+    aria-label={
+      rest['aria-label'] ?? (rest['aria-labelledby'] ? undefined : 'Messages')
+    }
     ref={ref}
     className={chatScrollbar(null, className)}
   />

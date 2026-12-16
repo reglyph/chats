@@ -1,12 +1,9 @@
-import type { ChatTheme } from '@reglyph/chats';
+import { chatAccents, type ChatAccent, type ChatTheme } from '@reglyph/chats';
 import { Icon } from './Icon';
-import { colors } from './data';
-
-const accents = Object.keys(colors) as (keyof typeof colors)[];
 
 export interface Appearance {
   theme: ChatTheme;
-  accent: keyof typeof colors;
+  accent: ChatAccent;
   radius: number;
   timestamps: boolean;
   receipts: boolean;
@@ -51,19 +48,22 @@ export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
         <div role="group" aria-label="Accent color">
           <span className="caption">Accent color</span>
           <div className="palette">
-            {accents.map((color) => (
-              <button
-                type="button"
-                style={{ backgroundColor: colors[color] }}
-                key={color}
-                aria-label={color}
-                title={color}
-                aria-pressed={accent === color}
-                onClick={() => onChange({ ...appearance, accent: color })}
-              >
-                {accent === color && <Icon name="check" />}
-              </button>
-            ))}
+            {chatAccents.map((color) => {
+              const label = color[0].toUpperCase() + color.slice(1);
+              return (
+                <button
+                  type="button"
+                  data-rg-accent={color}
+                  key={color}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={accent === color}
+                  onClick={() => onChange({ ...appearance, accent: color })}
+                >
+                  {accent === color && <Icon name="check" />}
+                </button>
+              );
+            })}
           </div>
         </div>
         <label className="radius">

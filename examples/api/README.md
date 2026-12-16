@@ -29,6 +29,7 @@ const adapter = createHttpAdapter({
 });
 const { signal } = new AbortController();
 const { dialogId } = await adapter.openSession({ widgetId: 'store', signal });
+const dialogs = await adapter.dialogs({ signal });
 const first = await adapter.history({ dialogId, signal, limit: 30 });
 const updates = await adapter.changes({ dialogId, signal, after: first.after });
 ```
@@ -36,7 +37,9 @@ const updates = await adapter.changes({ dialogId, signal, after: first.after });
 Both clients use the same `widgetId` to join a room. Choose 1–64 ASCII
 letters, digits, underscores or hyphens. The visitor sees conversation
 `a` with 90 messages over five days. The guest sees `b`, initially empty.
-The agent can access both and starts in `a`.
+The agent can access both and starts in `a`. Set `identity: 'agent'` to
+inspect both summaries. The reference `InboxAdapter` adds `dialogs` to
+the single-conversation contract. A widget only needs `SupportAdapter`.
 
 The [HTTP adapter](../../integration/reference/http/index.ts) opens a session
 with `Authorization: Bearer demo-visitor`, `Bearer demo-guest` or
@@ -55,6 +58,7 @@ validates records before returning the same chronological history to React.
 | Route                                     | Standard                                                                       | Alternate                                                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
 | `POST /session`                           | Send `{ widgetId }`, receive `{ viewerId, dialogId, token, filePolicy }`       | Send `{ widgetId }`, receive `{ user, thread, token, limits }`                         |
+| `GET /dialogs`                            | `{ items }`                                                                    | `{ threads }`                                                                          |
 | `GET /dialogs/:id/messages?limit=30`      | `{ items, before, after }`                                                     | `{ rows, previous, watermark }` with newest first                                      |
 | `GET /dialogs/:id/events?after=…`         | `{ items, after }`                                                             | `{ updates, next }`                                                                    |
 | `POST /dialogs/:id/messages`              | Send `{ clientId, text, replyToId?, attachmentId? }`, receive the saved record | Send `{ request_id, content, reference_key?, asset_key? }`, receive `{ record }`       |
@@ -63,7 +67,20 @@ validates records before returning the same chronological history to React.
 | `GET /dialogs/:id/attachments/:fileId`    | Receive file bytes with the validated MIME type                                | Same                                                                                   |
 | `DELETE /dialogs/:id/messages/:messageId` | Sender only, receive `{ ok: true }`                                            | Same                                                                                   |
 
-Standard records contain `id`, optional `clientId`, `seq`, `version`,
+Conversation summaries use `id`, `title`, `status`, `unreadCount`, optional
+`preview` and ISO `updatedAt`. The alternate fields are `thread`, `label`,
+`presence`, `unread`, `snippet` and `timestamp` in epoch milliseconds.
+The fixture uses synthetic contact names and presence. Empty conversations
+omit both preview and time. A preview contains up to 140 Unicode code points
+of text or the name of a file sent on its own. Deleting the latest message
+replaces its preview with “Message unavailable”.
+
+Reading the list leaves delivery receipts and change cursors intact.
+The unread count includes incoming messages that are still available and
+have no read receipt. Each call returns a fresh snapshot scoped to the room
+and viewer. Replace the previous count when refreshing the list.
+
+Standard message records contain `id`, optional `clientId`, `seq`, `version`,
 `senderId`, `body`, ISO `createdAt` and `delivery`. The alternative keys are
 `message_id`, `request_id`, `position`, `revision`, `author`, `content`,
 `timestamp` in epoch milliseconds and numeric `receipt`.
