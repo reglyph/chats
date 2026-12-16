@@ -32,6 +32,13 @@ export interface MessageRenderProps {
   defaultNode: React.ReactNode;
 }
 
+export interface MessageAnchor {
+  /** Stable row key within the conversation. */
+  id: string;
+  /** Row top relative to the viewport top, in CSS pixels. */
+  offset: number;
+}
+
 export type MessageListLabels = Record<
   | Delivery
   | 'empty'
@@ -79,6 +86,10 @@ export interface MessageListProps extends Omit<
   trustedAttachmentOrigins?: readonly string[];
   /** Reports whether the latest row is in view. The host checks tab and panel visibility. */
   onAtEndChange?: (atEnd: boolean) => void;
+  /** Restore the reading position on mount. Remount per conversation. */
+  initialAnchor?: MessageAnchor;
+  /** Save the first visible row, or clear it when following new messages. */
+  onAnchorChange?: (anchor: MessageAnchor | undefined) => void;
   /** Use the host's calendar day for grouping. Defaults to the date in the supplied offset. */
   dayKey?: (createdAt: string) => string;
   /** Show a separator before the first message of each day. */
