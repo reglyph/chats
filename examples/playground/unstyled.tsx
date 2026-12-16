@@ -13,7 +13,7 @@ export function CustomChat() {
   const [text, setText] = useState('');
   return (
     <ChatContainer className="custom">
-      <a href="./">← Playground</a>
+      <a href={import.meta.env.BASE_URL}>← Playground</a>
       <h1>Custom CSS</h1>
       <p>
         This page uses only custom.css. Type a message and press Enter to try
