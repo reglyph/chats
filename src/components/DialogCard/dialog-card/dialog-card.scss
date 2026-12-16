@@ -1,0 +1,124 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}dialog-card';
+
+#{$block} {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--rg-spacing-5, 10px);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding: var(--rg-spacing-6, 12px);
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: var(--rg-surface, #fff);
+  color: var(--rg-text, #191d28);
+  text-align: start;
+  font-family: var(--rg-font-family-sans, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+  cursor: pointer;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:disabled {
+    color: var(--rg-text-muted, #596170);
+    cursor: not-allowed;
+  }
+
+  &:enabled:hover,
+  &_active {
+    background: var(--rg-surface-muted, #f3f4f6);
+  }
+
+  &_active {
+    border-inline-start-color: var(--rg-accent, #3755cf);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rg-focus-ring, #3755cf);
+    outline-offset: -2px;
+  }
+
+  &__avatar {
+    --rg-avatar-size: var(--rg-dialog-avatar-size, 36px);
+
+    position: relative;
+    flex: none;
+  }
+
+  &__status {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    display: flex;
+    border-radius: 50%;
+    background: var(--rg-surface, #fff);
+  }
+
+  &__details {
+    display: grid;
+    flex: 1;
+    gap: var(--rg-spacing-2, 4px);
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: var(--rg-spacing-3, 6px);
+  }
+
+  &__title,
+  &__preview,
+  &__badge,
+  &__time {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__title {
+    font-weight: 600;
+  }
+
+  &__badge,
+  &__time,
+  &__unread {
+    flex: none;
+    max-inline-size: 40%;
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+  }
+
+  &__time,
+  &__preview {
+    color: var(--rg-text-muted, #596170);
+  }
+
+  &__preview_error {
+    color: var(--rg-danger, #b42338);
+  }
+
+  &__unread,
+  &__time {
+    margin-inline-start: auto;
+  }
+
+  &__unread {
+    box-sizing: border-box;
+    min-inline-size: 20px;
+    padding: var(--rg-spacing-1, 2px) var(--rg-spacing-3, 6px);
+    border-radius: 1em;
+    background: var(--rg-accent, #3755cf);
+    color: var(--rg-on-accent, #fff);
+    text-align: center;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}

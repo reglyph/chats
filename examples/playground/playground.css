@@ -60,7 +60,7 @@ body::before {
   background: transparent;
   color: inherit;
 }
-.wrap :where(button, a, select, input) {
+.wrap :where(button, a, select, input:not([type='search'])) {
   cursor: pointer;
 }
 .wrap :where(button, input):disabled {

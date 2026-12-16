@@ -1,0 +1,102 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}search';
+
+#{$block} {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: var(--rg-spacing-2, 4px);
+  min-inline-size: 0;
+  padding: var(--rg-spacing-6, 12px) var(--rg-spacing-8, 16px);
+  font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__field,
+  &__clear {
+    box-sizing: border-box;
+    grid-row: 1;
+    min-block-size: 44px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--rg-radius-input, 8px);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--rg-focus-ring, var(--rg-accent, #3755cf));
+      outline-offset: 2px;
+    }
+  }
+
+  &__field {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--rg-spacing-4, 8px) var(--rg-spacing-6, 12px);
+    appearance: none;
+    color: var(--rg-text, #191d28);
+    background: var(--rg-surface-muted, #f3f4f6);
+
+    &_icon {
+      padding-inline-start: 44px;
+    }
+
+    &_clear {
+      padding-inline-end: 44px;
+    }
+
+    &::-webkit-search-cancel-button {
+      appearance: none;
+    }
+
+    &::placeholder,
+    &:disabled {
+      color: var(--rg-text-muted, #596170);
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--rg-danger, #b42338);
+    }
+  }
+
+  &__icon,
+  &__clear {
+    display: grid;
+    grid-row: 1;
+    place-items: center;
+    inline-size: 44px;
+    color: var(--rg-text-muted, #596170);
+    line-height: 1;
+  }
+
+  &__icon {
+    grid-column: 1;
+    pointer-events: none;
+  }
+
+  &__clear {
+    grid-column: 3;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--rg-text, #191d28);
+    }
+  }
+
+  &__error {
+    grid-column: 1 / -1;
+    font-size: var(--rg-font-size-caption, 12px);
+    line-height: var(--rg-line-height-caption, 1.33);
+    color: var(--rg-danger, #b42338);
+    overflow-wrap: anywhere;
+  }
+}

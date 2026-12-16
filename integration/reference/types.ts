@@ -1,5 +1,6 @@
 import type {
   Attachment,
+  DialogSummary,
   FilePolicy,
   Quote,
   SendPayload,
@@ -29,14 +30,7 @@ export interface RequestContext {
   signal: AbortSignal;
 }
 
-export interface DialogSummary {
-  id: string;
-  title: string;
-  preview?: string;
-  updatedAt?: string;
-  unreadCount: number;
-  status?: 'online' | 'offline' | 'dnd';
-}
+export type { DialogSummary };
 
 export interface AdapterError {
   scope: 'session' | 'dialog' | 'resource' | 'operation';

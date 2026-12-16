@@ -12,3 +12,8 @@ export * from './Separator/index.js';
 export * from './TypingIndicator/index.js';
 export * from './MessageGroup/index.js';
 export * from './MessageList/index.js';
+export * from './ChatSidebar/index.js';
+export * from './DialogCard/index.js';
+export * from './DialogList/index.js';
+export * from './Search/index.js';
+export * from './Status/index.js';
