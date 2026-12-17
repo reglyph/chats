@@ -279,6 +279,83 @@ it('discards a late history check error when polling has already confirmed the r
   expect(client.getSnapshot().rows[0].message.delivery).toBe('sent');
 });
 
+it('waits for the change cursor to catch up before reading a partial history check', async () => {
+  const incoming = Array.from({ length: 31 }, (_, i) =>
+    record(i + 1, { senderId: 'agent' }),
+  );
+  const read = vi.fn<NonNullable<SupportAdapter['read']>>();
+  const send = vi.fn<SupportAdapter['send']>().mockRejectedValue(new Error());
+  const changes = vi
+    .fn<SupportAdapter['changes']>()
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValueOnce({ items: incoming.slice(0, 30), after: 'partial' })
+    .mockResolvedValueOnce({ items: incoming.slice(30), after: 'updated' });
+  const client = setup({
+    idempotentSend: false,
+    send,
+    read,
+    changes,
+    history: async () => {
+      if (!send.mock.calls.length) return empty;
+      const saved = record(32, { clientId: send.mock.calls[0][0].clientId });
+      return {
+        items: [...incoming.slice(2), saved],
+        before: 'older',
+        after: 'checked',
+      };
+    },
+  });
+  await client.connect();
+  client.commit({ text: 'Confirmed' });
+  await Promise.resolve();
+  expect(client.getSnapshot().rows[0].message.delivery).toBe('unknown');
+  await client.history('check');
+  const { rows } = client.getSnapshot();
+  expect(rows).toHaveLength(30);
+  expect(rows[29].message.delivery).toBe('sent');
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+
+  await client.poll();
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+  await client.poll();
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+  const beforeLastEvent = client.getSnapshot().rows;
+  await client.poll();
+  expect(client.getSnapshot().rows).not.toBe(beforeLastEvent);
+  expect(changes.mock.calls.map(([input]) => input.after)).toEqual([
+    'initial',
+    'initial',
+    'partial',
+  ]);
+  expect(client.getSnapshot().rows).toHaveLength(32);
+  expect(client.getSnapshot().unreadCount).toBe(31);
+  await client.markRead();
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual(['m-31']);
+  expect(client.getSnapshot().unreadCount).toBe(0);
+});
+
+it('excludes revoked incoming rows from unread counts and read receipts', async () => {
+  const read = vi.fn<NonNullable<SupportAdapter['read']>>();
+  const client = setup({
+    read,
+    history: async () => ({
+      ...empty,
+      items: [
+        record(1, { senderId: 'agent' }),
+        record(2, { senderId: 'agent', unavailable: true }),
+      ],
+    }),
+  });
+  await client.connect();
+  expect(client.getSnapshot().unreadCount).toBe(1);
+  await client.markRead();
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual(['m-1']);
+  expect(client.getSnapshot().unreadCount).toBe(0);
+});
+
 it('retains the latest visible read target while a previous marker is in flight', async () => {
   const held = deferred<void>();
   const read = vi

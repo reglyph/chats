@@ -52,6 +52,7 @@ class Dialog {
   reading = false;
   pendingRead?: RemoteMessage;
   readSeq = 0;
+  readableSeq = 0;
 
   constructor(dialogId: string, filePolicy?: FilePolicy) {
     this.state = { ...initial(dialogId), filePolicy };
@@ -65,6 +66,13 @@ class Dialog {
 
   get context() {
     return { dialogId: this.state.dialogId, signal: this.abort.signal };
+  }
+
+  // Only the initial snapshot and subsequent events cover the change cursor.
+  advanceCursor(page: { after: string; items: RemoteMessage[] }) {
+    this.after = page.after;
+    for (const row of page.items)
+      this.readableSeq = Math.max(this.readableSeq, row.seq);
   }
 }
 
@@ -117,6 +125,7 @@ export class ChatClient {
       dialog.state.unreadCount = dialog.state.rows.filter(
         ({ message, remote }) =>
           message.type === 'incoming' &&
+          !message.unavailable &&
           remote &&
           remote.seq > dialog.readSeq &&
           remote.delivery !== 'seen',
@@ -295,7 +304,7 @@ export class ChatClient {
       if (dialog.abort.signal.aborted) return;
       const rows = this.merge(dialog, page.items);
       // A retry check or an older page must never skip unprocessed events.
-      if (first) dialog.after = page.after;
+      if (first) dialog.advanceCursor(page);
       if (first || older) dialog.before = page.before;
       this.update(dialog, {
         rows,
@@ -332,8 +341,14 @@ export class ChatClient {
       });
       if (dialog.abort.signal.aborted) return;
       const rows = this.merge(dialog, page.items);
-      dialog.after = page.after;
-      if (rows !== dialog.state.rows || dialog.state.updateError)
+      const previous = dialog.readableSeq;
+      dialog.advanceCursor(page);
+      // The final event may already be visible from a partial history check.
+      if (
+        previous !== dialog.readableSeq ||
+        rows !== dialog.state.rows ||
+        dialog.state.updateError
+      )
         this.update(dialog, { rows, updateError: undefined });
     } catch (cause) {
       this.failed(dialog, cause, (updateError) =>
@@ -603,12 +618,15 @@ export class ChatClient {
   async markRead() {
     const dialog = this.active;
     if (!dialog) return;
-    // An outgoing POST can jump past incoming events the viewer has yet to receive.
+    // Both sends and history checks can jump over incoming events.
     const last = dialog.state.rows
       .slice()
       .reverse()
-      .find((row) => row.message.type === 'incoming')?.remote;
-    if (!last || last.seq <= dialog.readSeq) return;
+      .find(
+        ({ message }) => message.type === 'incoming' && !message.unavailable,
+      )?.remote;
+    if (!last || last.seq <= dialog.readSeq || last.seq > dialog.readableSeq)
+      return;
     if (dialog.reading) {
       dialog.pendingRead = last;
       return;
