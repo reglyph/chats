@@ -36,7 +36,7 @@ $block: '.#{variables.$ns}dialog-card';
   }
 
   &_active {
-    border-inline-start-color: var(--rg-accent, #3755cf);
+    border-inline-start-color: var(--rg-active-indicator, var(--rg-text, #191d28));
   }
 
   &:focus-visible {

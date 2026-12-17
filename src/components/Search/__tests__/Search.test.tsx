@@ -21,7 +21,7 @@ it('provides a controlled search field and a clear action that restores focus', 
   const field = screen.getByRole('searchbox', { name: 'Search conversations' });
   expect(ref.current).toBe(field);
   expect(field).toHaveClass('rg-search__field', 'filter');
-  expect(field).toHaveAttribute('placeholder', 'Search conversations');
+  expect(field).toHaveAttribute('placeholder', 'Search');
   expect(screen.queryByRole('button')).toBeNull();
   fireEvent.change(field, { target: { value: 'Alex' } });
   expect(changed).toHaveBeenCalledExactlyOnceWith('Alex');

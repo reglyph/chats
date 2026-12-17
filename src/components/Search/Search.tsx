@@ -45,7 +45,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
       'aria-label': label,
       'aria-describedby': describedBy,
       'aria-invalid': invalid,
-      placeholder = label ?? defaultLabel,
+      placeholder,
       ...rest
     },
     ref,
@@ -73,7 +73,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
             className,
           )}
           value={value}
-          placeholder={placeholder}
+          placeholder={placeholder ?? label ?? 'Search'}
           aria-label={
             label ??
             (rest['aria-labelledby'] ? undefined : placeholder || defaultLabel)

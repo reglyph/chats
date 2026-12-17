@@ -40,6 +40,7 @@ $block: '.#{variables.$ns}search';
     min-inline-size: 0;
     padding: var(--rg-spacing-4, 8px) var(--rg-spacing-6, 12px);
     appearance: none;
+    text-overflow: ellipsis;
     color: var(--rg-text, #191d28);
     background: var(--rg-surface-muted, #f3f4f6);
 
