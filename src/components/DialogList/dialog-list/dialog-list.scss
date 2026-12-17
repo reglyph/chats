@@ -1,0 +1,43 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}dialog-list';
+
+#{$block} {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: var(--rg-scrollbar-width, thin);
+  scrollbar-color: var(--rg-scrollbar-thumb, var(--rg-accent, #3755cf))
+    var(--rg-scrollbar-track, transparent);
+
+  &__state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--rg-spacing-4, 8px);
+    padding: var(--rg-spacing-6, 12px);
+    color: var(--rg-text-muted, #596170);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__state button {
+    border: 0;
+    padding: var(--rg-spacing-2, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+    }
+  }
+}

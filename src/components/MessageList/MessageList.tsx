@@ -106,6 +106,8 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
       className,
       onScroll,
       onAtEndChange,
+      initialAnchor,
+      onAnchorChange,
       dayKey = calendarDay,
       formatDay,
       renderBody,
@@ -141,6 +143,9 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
         messages,
         onScroll,
         onAtEndChange,
+        initialAnchor,
+        onAnchorChange,
+        loading,
         hasOlder,
         onLoadOlder,
         loadingOlder,
@@ -333,6 +338,10 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
       return undefined;
     }
     const status = state();
+    const hidden =
+      rest.hidden ||
+      rest['aria-hidden'] === true ||
+      rest['aria-hidden'] === 'true';
 
     return (
       <>
@@ -391,7 +400,7 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
             })}
           </div>
         </ChatScrollbar>
-        {unread && (
+        {unread && !hidden && (
           <div className={messageList('shortcut')}>
             <button type="button" onClick={jump}>
               {labels.jump}
@@ -399,6 +408,7 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
           </div>
         )}
         <div
+          hidden={hidden}
           aria-live="polite"
           aria-relevant="additions"
           style={{

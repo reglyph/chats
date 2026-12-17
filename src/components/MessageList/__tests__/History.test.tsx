@@ -151,6 +151,74 @@ it('announces new arrivals before a failed row without replaying older pages or 
   expect(announcements).toBeEmptyDOMElement();
 });
 
+it('restores a saved offset before reporting visibility and falls back when the row disappears', () => {
+  const rows = [first];
+  const atEnd = vi.fn();
+  const save = vi.fn();
+  const { rerender } = render(
+    <MessageList
+      messages={rows}
+      initialAnchor={{ id: first.id, offset: -12 }}
+      onAtEndChange={atEnd}
+      loading
+    />,
+  );
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 600 },
+    clientHeight: { value: 200 },
+  });
+  const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+  const bounds = vi
+    .spyOn(row, 'getBoundingClientRect')
+    .mockImplementation(() => new DOMRect(0, 100 - log.scrollTop, 60, 40));
+  const renderList = () => (
+    <MessageList
+      messages={rows}
+      onAtEndChange={(value) => atEnd(value)}
+      onAnchorChange={(value) => save(value)}
+    />
+  );
+  rerender(renderList());
+  expect(log.scrollTop).toBe(112);
+  expect(atEnd.mock.calls).toEqual([[false]]);
+  bounds.mockClear();
+  rerender(renderList());
+  expect(bounds).not.toHaveBeenCalled();
+  log.scrollTop = 118;
+  fireEvent.scroll(log);
+  fireEvent.scroll(log);
+  expect(save.mock.calls).toEqual([[{ id: first.id, offset: -18 }]]);
+  rerender(<MessageList messages={[]} onAnchorChange={save} />);
+  expect(log.scrollTop).toBe(log.scrollHeight);
+  expect(save).toHaveBeenLastCalledWith(undefined);
+});
+
+it.each([
+  { hidden: true },
+  { 'aria-hidden': true },
+  { 'aria-hidden': 'true' },
+] as const)(
+  'hides the jump action and announcements alongside a hidden log %j',
+  (visibility) => {
+    const { container, rerender } = render(<MessageList messages={[first]} />);
+    const log = screen.getByRole('log');
+    Object.defineProperties(log, {
+      scrollHeight: { value: 600 },
+      clientHeight: { value: 200 },
+    });
+    fireEvent.scroll(log);
+    const messages = [first, { ...first, id: 'm2', text: 'New arrival' }];
+    rerender(<MessageList messages={messages} {...visibility} />);
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).not.toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(<MessageList messages={messages} aria-hidden="false" />);
+    expect(live).toBeVisible();
+    expect(screen.getByRole('button', { name: 'New messages' })).toBeVisible();
+  },
+);
+
 it('lets the host cancel upward pagination and exposes a single keyboard shortcut', () => {
   const load = vi.fn();
   const { rerender } = render(

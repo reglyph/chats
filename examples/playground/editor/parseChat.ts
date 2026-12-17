@@ -9,6 +9,7 @@ import {
   ChatInput,
   Message,
   MessageList,
+  Status,
 } from '@reglyph/chats';
 import type { ChatBindings } from '../Conversation';
 
@@ -109,6 +110,11 @@ const tags: Record<string, Tag> = {
     },
     ['name'],
   ),
+  'Status': leaf(Status, {
+    status: oneOf('online', 'offline', 'dnd'),
+    label: text,
+    compact: flag,
+  }),
   'Message': group(Message, { type: oneOf('incoming', 'outgoing', 'system') }, [
     'type',
   ]),

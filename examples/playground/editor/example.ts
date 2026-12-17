@@ -12,9 +12,7 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
 >
   <ChatHeader
     heading="${heading}"
-    subtitle={
-      <span className="online">${support ? 'Support agent' : 'Online'}</span>
-    }
+    subtitle={<Status status="online"${support ? ' label="Support agent"' : ''} />}
     avatar={
       <Avatar name="${heading}" src={avatar} decorative />
     }

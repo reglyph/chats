@@ -1,0 +1,58 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}status';
+
+#{$block} {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rg-spacing-3, 6px);
+  vertical-align: middle;
+  font: inherit;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__indicator {
+    display: inline-grid;
+    flex: none;
+    box-sizing: border-box;
+    place-items: center;
+    inline-size: var(--rg-status-size, 10px);
+    block-size: var(--rg-status-size, 10px);
+    border-radius: 50%;
+
+    &_state_online {
+      background: var(--rg-status-online, #14865c);
+    }
+
+    &_state_offline {
+      border: 2px solid var(--rg-status-offline, var(--rg-text-muted, #596170));
+    }
+
+    &_state_dnd {
+      background: var(--rg-status-dnd, var(--rg-danger, #b42338));
+
+      &::after {
+        content: '';
+        inline-size: 60%;
+        block-size: 2px;
+        background: var(--rg-surface, #fff);
+      }
+    }
+  }
+
+  &__label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &_compact &__label {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
