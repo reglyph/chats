@@ -16,6 +16,10 @@ $block: '.#{variables.$ns}chat-input';
   font-size: var(--rg-font-size-body, 14px);
   line-height: var(--rg-line-height-body, 1.25);
 
+  &[hidden] {
+    display: none;
+  }
+
   &_files {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }

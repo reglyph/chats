@@ -14,4 +14,8 @@ $block: '.#{variables.$ns}chat-container';
   font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
   font-size: var(--rg-font-size-body, 14px);
   line-height: var(--rg-line-height-body, 1.25);
+
+  &[hidden] {
+    display: none;
+  }
 }

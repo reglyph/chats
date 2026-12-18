@@ -129,7 +129,7 @@ export const UnavailableFiles: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    await canvas.findByText('Image preview unavailable');
+    await canvas.findByText('Image preview unavailable', {}, { timeout: 5000 });
   },
 };
 

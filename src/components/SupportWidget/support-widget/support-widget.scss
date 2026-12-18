@@ -1,0 +1,116 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}support-widget';
+$panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
+$focus-halo: 0 0 0 2px var(--rg-surface, #fff);
+
+#{$block} {
+  position: fixed;
+  z-index: var(--rg-widget-z-index, 10);
+  inset-inline-end: var(--rg-widget-inset, 16px);
+  inset-block-end: calc(
+    var(--rg-widget-inset, 16px) + var(--rg-widget-viewport-bottom, 0px)
+  );
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: var(--rg-widget-gap, 12px);
+  max-inline-size: calc(100% - 2 * var(--rg-widget-inset, 16px));
+  max-block-size: calc(
+    var(--rg-widget-viewport-height, 100dvh) - 2 * var(--rg-widget-inset, 16px)
+  );
+  font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
+  font-size: var(--rg-font-size-body, 14px);
+  line-height: var(--rg-line-height-body, 1.25);
+  pointer-events: none;
+
+  &_embedded {
+    position: absolute;
+    max-block-size: calc(100% - 2 * var(--rg-widget-inset, 16px));
+  }
+
+  &[hidden],
+  &__panel[hidden] {
+    display: none;
+  }
+
+  > * {
+    pointer-events: auto;
+  }
+
+  &__panel,
+  &__launcher {
+    box-sizing: border-box;
+
+    &:focus-visible {
+      outline: 2px solid var(--rg-focus-ring, #3755cf);
+      outline-offset: 2px;
+    }
+  }
+
+  &__panel {
+    // Let the conversation shrink with its panel on short WebKit viewports.
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-inline-size: 0;
+    min-block-size: 0;
+    inline-size: var(--rg-widget-width, 360px);
+    max-inline-size: 100%;
+    block-size: var(--rg-widget-height, 500px);
+    border: 1px solid var(--rg-border, #d7dbe3);
+    border-radius: var(--rg-widget-radius, 16px);
+    background-color: var(--rg-surface, #fff);
+    color: var(--rg-text, #191d28);
+    box-shadow: $panel-shadow;
+
+    &:focus-visible {
+      box-shadow: $focus-halo, $panel-shadow;
+    }
+  }
+
+  &__launcher {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--rg-widget-launcher-size, 52px);
+    min-block-size: var(--rg-widget-launcher-size, 52px);
+    max-inline-size: 100%;
+    margin: 0;
+    padding: var(--rg-spacing-6, 12px);
+    border: 0;
+    border-radius: 999px;
+    background: var(--rg-accent, #3755cf);
+    color: var(--rg-on-accent, #fff);
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:focus-visible {
+      box-shadow: $focus-halo;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    inset-block-start: -4px;
+    inset-inline-end: -4px;
+    display: grid;
+    box-sizing: border-box;
+    place-items: center;
+    min-inline-size: 22px;
+    min-block-size: 22px;
+    padding-inline: var(--rg-spacing-2, 4px);
+    border: 2px solid var(--rg-surface, #fff);
+    border-radius: 999px;
+    background: var(--rg-text, #191d28);
+    color: var(--rg-surface, #fff);
+    font-size: var(--rg-font-size-caption, 12px);
+    font-weight: 600;
+    line-height: 1;
+  }
+}

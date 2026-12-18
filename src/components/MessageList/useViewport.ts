@@ -39,7 +39,7 @@ export function useViewport(
   const last = React.useRef(changes);
   const follow = React.useRef(!initialAnchor);
   const atEnd = React.useRef<boolean | undefined>(undefined);
-  const [unread, setUnread] = React.useState(false);
+  const [unread, setUnread] = React.useState(!!initialAnchor?.hasNewMessages);
   const handlers = React.useRef({ onAtEndChange, onAnchorChange });
   useLayout(() => {
     handlers.current = { onAtEndChange, onAnchorChange };
@@ -48,12 +48,15 @@ export function useViewport(
   const remember = React.useCallback((node: HTMLElement) => {
     const distance = node.scrollHeight - node.clientHeight - node.scrollTop;
     follow.current = distance <= 48;
+    const visible = distance <= 1;
     const previous = anchor.current;
-    const next = follow.current ? undefined : firstVisible(node);
+    const keepShortcut = previous?.hasNewMessages && !visible;
+    const next =
+      follow.current && !keepShortcut ? undefined : firstVisible(node);
+    if (next && keepShortcut) next.hasNewMessages = true;
     anchor.current = next;
     if (previous?.id !== next?.id || previous?.offset !== next?.offset)
       handlers.current.onAnchorChange?.(next);
-    const visible = distance <= 1;
     if (visible !== atEnd.current) {
       atEnd.current = visible;
       handlers.current.onAtEndChange?.(visible);
@@ -81,7 +84,14 @@ export function useViewport(
   useLayout(() => {
     if (changes !== last.current) {
       if (changes.sent) follow.current = true;
-      else if (changes.incoming.length && !follow.current) setUnread(true);
+      else if (changes.incoming.length && !follow.current) {
+        setUnread(true);
+        const saved = anchor.current;
+        if (saved && !saved.hasNewMessages) {
+          anchor.current = { ...saved, hasNewMessages: true };
+          handlers.current.onAnchorChange?.(anchor.current);
+        }
+      }
       last.current = changes;
     }
     if (changes.sent || changes.incoming.length || !follow.current) restore();
@@ -97,7 +107,7 @@ export function useViewport(
 
   function handleScroll(event: React.UIEvent<HTMLDivElement>) {
     onScroll?.(event);
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || !event.currentTarget.clientHeight) return;
     remember(event.currentTarget);
     if (
       event.currentTarget.scrollTop <= 0 &&
