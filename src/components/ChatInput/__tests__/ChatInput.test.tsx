@@ -17,6 +17,19 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
 }
 
 describe('ChatInput', () => {
+  it('hides the entire composer including the send action', () => {
+    render(
+      <ChatInput
+        hidden
+        value="Draft"
+        onValueChange={vi.fn()}
+        onSend={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('forwards native attributes and the ref to the controlled textarea', () => {
     const ref = createRef<HTMLTextAreaElement>();
     const onValueChange = vi.fn();

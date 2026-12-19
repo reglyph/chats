@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { MessageList, type ChatMessage } from '../index.js';
+import { MessageList, type ChatMessage, type MessageAnchor } from '../index.js';
 
 const first: ChatMessage = {
   id: 'm1',
@@ -192,6 +192,62 @@ it('restores a saved offset before reporting visibility and falls back when the 
   rerender(<MessageList messages={[]} onAnchorChange={save} />);
   expect(log.scrollTop).toBe(log.scrollHeight);
   expect(save).toHaveBeenLastCalledWith(undefined);
+});
+
+it('keeps the new messages shortcut across scrolling, collapse and dialog switches until reaching the end', () => {
+  let saved: MessageAnchor | undefined;
+  const save = vi.fn((value: MessageAnchor | undefined) => {
+    saved = value && Object.freeze(value);
+  });
+  let height = 200;
+  function measure() {
+    const log = screen.getByRole('log');
+    Object.defineProperties(log, {
+      scrollHeight: { value: 600 },
+      clientHeight: { get: () => height },
+    });
+    const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 100 - log.scrollTop, 60, 40),
+    );
+    return log;
+  }
+  const { rerender } = render(
+    <MessageList key="a" messages={[first]} onAnchorChange={save} />,
+  );
+  const log = measure();
+  log.scrollTop = 112;
+  fireEvent.scroll(log);
+  expect(saved).toEqual({ id: first.id, offset: -12 });
+  const rows = [first, { ...first, id: 'm2', text: 'New arrival' }];
+  const chat = (loading = false) => (
+    <MessageList
+      key="a"
+      messages={rows}
+      initialAnchor={saved}
+      onAnchorChange={save}
+      loading={loading}
+    />
+  );
+  rerender(chat());
+  expect(saved).toEqual({ id: first.id, offset: -12, hasNewMessages: true });
+  log.scrollTop = 118;
+  fireEvent.scroll(log);
+  height = 0;
+  log.scrollTop = 0;
+  fireEvent.scroll(log);
+  expect(saved).toEqual({ id: first.id, offset: -18, hasNewMessages: true });
+  rerender(<MessageList key="b" messages={[]} />);
+  expect(screen.queryByText('New messages')).toBeNull();
+  height = 200;
+  rerender(chat(true));
+  const restored = measure();
+  rerender(chat());
+  expect(restored.scrollTop).toBe(118);
+  expect(save).toHaveBeenCalledTimes(3);
+  fireEvent.click(screen.getByRole('button', { name: 'New messages' }));
+  expect(saved).toBeUndefined();
+  expect(screen.queryByText('New messages')).toBeNull();
 });
 
 it.each([

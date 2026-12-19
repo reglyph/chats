@@ -119,7 +119,10 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     };
 
     return (
-      <div className={chatInput({ files: Boolean(picker) })}>
+      <div
+        hidden={rest.hidden}
+        className={chatInput({ files: Boolean(picker) })}
+      >
         {replyTo && (
           <ReplyPreview
             id={replyId}

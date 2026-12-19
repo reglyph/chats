@@ -37,6 +37,8 @@ export interface MessageAnchor {
   id: string;
   /** Row top relative to the viewport top, in CSS pixels. */
   offset: number;
+  /** Restore the shortcut for messages received while reading history. */
+  hasNewMessages?: true;
 }
 
 export type MessageListLabels = Record<
@@ -88,7 +90,7 @@ export interface MessageListProps extends Omit<
   onAtEndChange?: (atEnd: boolean) => void;
   /** Restore the reading position on mount. Remount per conversation. */
   initialAnchor?: MessageAnchor;
-  /** Save the first visible row, or clear it when following new messages. */
+  /** Save the first visible row and its shortcut, or clear both at the end. */
   onAnchorChange?: (anchor: MessageAnchor | undefined) => void;
   /** Use the host's calendar day for grouping. Defaults to the date in the supplied offset. */
   dayKey?: (createdAt: string) => string;
