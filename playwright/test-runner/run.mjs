@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
 const lock = JSON.parse(readFileSync(resolve(root, 'package-lock.json')));
 const version = lock.packages['node_modules/playwright'].version;
+const node = readFileSync(resolve(root, '.nvmrc'), 'utf8').trim();
 const args = process.argv.slice(2);
 const update = args[0] === 'update';
 if (update) args.shift();
@@ -23,6 +24,8 @@ const image = execFileSync(
     'playwright/test-runner/Dockerfile',
     '--build-arg',
     `PLAYWRIGHT_VERSION=${version}`,
+    '--build-arg',
+    `NODE_VERSION=${node}`,
     '.',
   ],
   { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },

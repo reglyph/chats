@@ -54,6 +54,8 @@ function pack(directory) {
       'pack',
       '--json',
       '--ignore-scripts',
+      // npm 10 can still run prepare. Keep Husky output out of the JSON.
+      '--foreground-scripts=false',
       '--pack-destination',
       directory,
     ),
