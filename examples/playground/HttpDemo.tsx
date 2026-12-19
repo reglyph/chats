@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,7 +12,10 @@ import {
   MessageList,
   ChatInput,
   Avatar,
+  AvatarGroup,
+  Status,
   Loader,
+  type MessageAnchor,
   type Quote,
 } from '@reglyph/chats';
 import { ChatClient } from '../../integration/reference/client';
@@ -22,6 +26,9 @@ import {
   type Identity,
   type SendFailure,
 } from '../../integration/reference/http';
+import { Inbox } from '../../integration/reference/inbox';
+import { AgentInbox } from './AgentInbox';
+import { WidgetPreview } from './WidgetPreview';
 import { Icon } from './Icon';
 import { personal, shop } from './data';
 import './http.css';
@@ -47,7 +54,7 @@ const date = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
-export function HttpDemo({ hidden }: { hidden: boolean }) {
+export default function HttpDemo({ hidden }: { hidden: boolean }) {
   const profile = query.get('identity');
   const [identity, setIdentity] = useState<Identity>(
     profile === 'agent' || profile === 'guest' ? profile : 'visitor',
@@ -56,6 +63,7 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
     query.get('format') === 'alternate' ? 'alternate' : 'standard',
   );
   const [safe, setSafe] = useState(true);
+  const [widget, setWidget] = useState(query.get('widget') === '1');
   const [paused, setPaused] = useState(false);
   const [dark, setDark] = useState(identity !== 'agent');
   const [fault, setFault] = useState<SendFailure | 'normal'>('normal');
@@ -85,6 +93,7 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
         <ConnectedChat
           key={[identity, format, safe].join('-')}
           identity={identity}
+          widget={widget && !agent}
           format={format}
           safe={safe}
           dark={dark}
@@ -121,7 +130,7 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
               onChange={(event) => setIdentity(event.target.value as Identity)}
             >
               <option value="visitor">Visitor</option>
-              <option value="agent">Agent</option>
+              <option value="agent">Agent · inbox</option>
               <option value="guest">Guest · separate chat</option>
             </select>
           </label>
@@ -164,6 +173,16 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
             </select>
           </label>
           <div className="switches">
+            {!agent && (
+              <label>
+                Support widget
+                <input
+                  type="checkbox"
+                  checked={widget}
+                  onChange={(event) => setWidget(event.target.checked)}
+                />
+              </label>
+            )}
             <label>
               Fail next upload
               <input
@@ -213,6 +232,7 @@ export function HttpDemo({ hidden }: { hidden: boolean }) {
 
 interface Connection {
   identity: Identity;
+  widget: boolean;
   format: Format;
   safe: boolean;
   dark: boolean;
@@ -225,6 +245,7 @@ interface Connection {
 
 function ConnectedChat({
   identity,
+  widget,
   format,
   safe,
   dark,
@@ -234,7 +255,8 @@ function ConnectedChat({
   uploadMode,
   takeUploadFailure,
 }: Connection) {
-  const [{ client, customUpload }] = useState(() => {
+  const [anchors] = useState(() => new Map<string, MessageAnchor>());
+  const [{ client, customUpload, inbox }] = useState(() => {
     const adapter = createHttpAdapter({
       baseUrl:
         import.meta.env.MODE === 'landing'
@@ -246,12 +268,22 @@ function ConnectedChat({
       nextFailure: takeFailure,
       nextUploadFailure: takeUploadFailure,
     });
+    const inbox = new Inbox(adapter);
     return {
-      client: new ChatClient(adapter, widgetId),
+      inbox,
+      client: new ChatClient(adapter, widgetId, (id) => {
+        anchors.delete(id);
+        inbox.revoke(id);
+      }),
       customUpload:
         adapter.upload && privateNames(adapter.upload.bind(adapter)),
     };
   });
+  const panel = useRef<HTMLElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [showList, setShowList] = useState(false);
+  const [open, setOpen] = useState(false);
   const upload = uploadMode === 'custom' ? customUpload : undefined;
   const editor = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -283,7 +315,62 @@ function ConnectedChat({
     [rows, identity, contact, picture],
   );
   const [visible, setVisible] = useState(!document.hidden);
-  const connected = !hidden && visible && !loading && !error;
+  const summaries = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot);
+  const inboxExpired = summaries.error?.scope === 'session';
+  const summary = summaries.items.find((item) => item.id === dialogId);
+  const unreadCount =
+    (agent || widget) && summary && !summaries.error && !paused
+      ? summary.unreadCount
+      : state.unreadCount;
+  const expired = inboxExpired || error?.scope === 'session';
+  const connected = !hidden && visible && !loading && !error && !expired;
+  const listOnly = agent && narrow && showList && !!dialogId && !expired;
+  const shown = !listOnly && (!widget || open);
+  const watchInbox =
+    (agent || widget) && !!dialogId && !expired && !hidden && visible;
+
+  useLayoutEffect(() => {
+    if (!agent || !panel.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry.contentRect.width) return;
+      const compact = entry.contentRect.width < 630;
+      setNarrow(compact);
+      if (!compact) setShowList(false);
+    });
+    observer.observe(panel.current);
+    return () => observer.disconnect();
+  }, [agent]);
+
+  function select(id: string) {
+    if (id !== dialogId) {
+      navigation.current++;
+      setAtEnd(false);
+      void client.select(id);
+    }
+    if (narrow) {
+      setShowList(false);
+      requestAnimationFrame(() => back.current?.focus({ preventScroll: true }));
+    }
+  }
+
+  useEffect(() => {
+    if (!expired) return;
+    anchors.clear();
+    if (inboxExpired) client.dispose();
+    else inbox.dispose();
+  }, [expired, inboxExpired, inbox, client, anchors]);
+
+  useEffect(() => {
+    if (!watchInbox || (paused && !inbox.getSnapshot().loading)) return;
+    void inbox.refresh();
+    return () => inbox.cancel();
+  }, [inbox, watchInbox, paused, dialogId, rows, state.unreadCount]);
+
+  useEffect(() => {
+    if (!watchInbox || paused) return;
+    const timer = setInterval(() => void inbox.poll(), 1500);
+    return () => clearInterval(timer);
+  }, [inbox, watchInbox, paused]);
 
   async function goToOriginal(id: string) {
     const attempt = ++navigation.current;
@@ -313,9 +400,10 @@ function ConnectedChat({
     document.addEventListener('visibilitychange', change);
     return () => {
       document.removeEventListener('visibilitychange', change);
+      inbox.dispose();
       client.dispose();
     };
-  }, [client]);
+  }, [client, inbox]);
 
   useEffect(() => {
     if (!connected || paused || updateError) return;
@@ -326,212 +414,273 @@ function ConnectedChat({
   }, [client, dialogId, connected, paused, updateError]);
 
   useEffect(() => {
-    if (connected && atEnd && !readError) void client.markRead();
-  }, [client, rows, atEnd, connected, readError]);
+    if (!connected || !shown || !atEnd || readError || !rows.length) return;
+    const latest = list.current?.querySelector(
+      `[data-message-id="${CSS.escape(rows[rows.length - 1].message.id)}"]`,
+    );
+    if (!latest) return;
+    // The host page can scroll the entire conversation off screen.
+    let stale = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (
+        entry.isIntersecting &&
+        !document.hidden &&
+        !stale &&
+        list.current?.contains(latest)
+      )
+        void client.markRead();
+    });
+    observer.observe(latest);
+    return () => {
+      stale = true;
+      observer.disconnect();
+    };
+  }, [client, rows, atEnd, connected, shown, readError, widget]);
 
-  const expired = error?.scope === 'session';
   const denied = error?.scope === 'dialog';
   const latestError = updateError || readError;
-  return (
+  const theme = dark ? 'dark' : 'light';
+  const conversation = (
     <ChatContainer
-      className="panel"
-      aria-label="Live conversation"
-      theme={dark ? 'dark' : 'light'}
-      accent={agent ? 'blue' : 'red'}
+      ref={panel}
+      className={agent ? 'panel inbox-panel' : 'panel'}
+      {...(widget ? {} : { theme, accent: agent ? 'blue' : 'red' })}
     >
-      <ChatHeader
-        heading={contact}
-        avatar={<Avatar decorative name={contact} src={picture} />}
-        subtitle={
-          error ? (
-            'Disconnected'
-          ) : loading ? (
-            'Connecting…'
-          ) : paused ? (
-            'Polling paused'
-          ) : state.unreadCount > 0 ? (
-            <span>{state.unreadCount} unread</span>
-          ) : (
-            <span className="online">
-              {agent ? 'Visitor' : 'Support agent'}
-            </span>
-          )
-        }
-        actions={
-          agent &&
-          dialogId && (
-            <select
-              aria-label="Conversation"
-              value={dialogId}
-              onChange={(event) => void client.select(event.target.value)}
-            >
-              <option value="a">Visitor</option>
-              <option value="b">Guest</option>
-            </select>
-          )
-        }
-      />
-      <button
-        className="skip-history"
-        type="button"
-        onClick={() => editor.current?.focus()}
-        disabled={loading || !!error}
-      >
-        Skip to message input
-      </button>
-      <MessageList
-        ref={list}
-        key={dialogId}
-        messages={messages}
-        formatDay={(iso) => date.format(new Date(iso))}
-        dayKey={utcDay}
-        loading={loading}
-        error={
-          error &&
-          (expired
-            ? 'Session expired.'
-            : denied
-              ? 'Conversation unavailable.'
-              : 'Could not load messages.')
-        }
-        labels={expired ? { retry: 'Reconnect' } : undefined}
-        onRetryLoad={
-          expired || error?.retryable
-            ? () =>
-                void (denied
-                  ? client.select(dialogId)
-                  : dialogId
-                    ? client.history('initial')
-                    : client.connect())
-            : undefined
-        }
-        hasOlder={state.hasOlder}
-        loadingOlder={state.loadingOlder}
-        olderError={olderError && 'Could not load older messages.'}
-        onLoadOlder={
-          !olderError || olderError.retryable
-            ? () => void client.history('older')
-            : undefined
-        }
-        onAtEndChange={setAtEnd}
-        onReply={(id) => {
-          client.setReply(id);
-          editor.current?.focus();
-        }}
-        onOpenQuote={(id) => void goToOriginal(id)}
-        renderAttachment={({ message, attachment, defaultNode }) => {
-          const status = byKey.get(message.id)?.download;
-          if (status === 'loading')
-            return <Loader compact label="Loading file" />;
-          if (status === 'retry')
+      {agent && dialogId && !expired && (
+        <AgentInbox
+          snapshot={summaries}
+          onRetry={() => void inbox.refresh()}
+          activeId={dialogId}
+          narrow={narrow}
+          listOnly={listOnly}
+          onSelect={select}
+        />
+      )}
+      <div className="thread" hidden={listOnly}>
+        <ChatHeader
+          heading={contact}
+          avatar={
+            <>
+              {agent && dialogId && narrow && (
+                <button
+                  className="inbox-back"
+                  type="button"
+                  ref={back}
+                  onClick={() => setShowList(true)}
+                >
+                  Back
+                </button>
+              )}
+              {widget ? (
+                <AvatarGroup>
+                  <Avatar decorative name={shop.heading} src={shop.avatar} />
+                  <Avatar decorative name="Sam Reed" />
+                </AvatarGroup>
+              ) : (
+                <Avatar decorative name={contact} src={picture} />
+              )}
+            </>
+          }
+          subtitle={
+            error || expired ? (
+              'Disconnected'
+            ) : loading ? (
+              'Connecting…'
+            ) : paused ? (
+              'Polling paused'
+            ) : unreadCount > 0 ? (
+              <span>{unreadCount} unread</span>
+            ) : (
+              <Status
+                status={guest ? 'offline' : 'online'}
+                label={agent ? undefined : 'Support agent'}
+              />
+            )
+          }
+        />
+        <button
+          className="skip-history"
+          type="button"
+          onClick={() => editor.current?.focus()}
+          disabled={loading || !!error}
+        >
+          Skip to message input
+        </button>
+        <MessageList
+          ref={list}
+          key={dialogId}
+          initialAnchor={anchors.get(dialogId)}
+          onAnchorChange={(anchor) => {
+            if (anchor) anchors.set(dialogId, anchor);
+            else anchors.delete(dialogId);
+          }}
+          messages={messages}
+          formatDay={(iso) => date.format(new Date(iso))}
+          dayKey={utcDay}
+          loading={loading && !expired}
+          error={
+            (expired || error) &&
+            (expired
+              ? 'Session expired.'
+              : denied
+                ? 'Conversation unavailable.'
+                : 'Could not load messages.')
+          }
+          labels={expired ? { retry: 'Reconnect' } : undefined}
+          onRetryLoad={
+            expired || error?.retryable
+              ? () => {
+                  if (expired || !dialogId) {
+                    setShowList(false);
+                    inbox.dispose();
+                    void client.connect();
+                  } else if (denied) void client.select(dialogId);
+                  else void client.history('initial');
+                }
+              : undefined
+          }
+          hasOlder={state.hasOlder}
+          loadingOlder={state.loadingOlder}
+          olderError={olderError && 'Could not load older messages.'}
+          onLoadOlder={
+            !olderError || olderError.retryable
+              ? () => void client.history('older')
+              : undefined
+          }
+          onAtEndChange={setAtEnd}
+          onReply={(id) => {
+            client.setReply(id);
+            editor.current?.focus();
+          }}
+          onOpenQuote={(id) => void goToOriginal(id)}
+          renderAttachment={({ message, attachment, defaultNode }) => {
+            const status = byKey.get(message.id)?.download;
+            if (status === 'loading')
+              return <Loader compact label="Loading file" />;
+            if (status === 'retry')
+              return (
+                <>
+                  {defaultNode}
+                  <button
+                    type="button"
+                    className="resource-action"
+                    onClick={() => client.retryDownload(attachment.id)}
+                  >
+                    Retry download
+                  </button>
+                </>
+              );
+            return defaultNode;
+          }}
+          renderMeta={({ message, defaultNode }) => {
+            if (message.delivery !== 'failed') return defaultNode;
+            const part = byKey.get(message.id)?.rejectedPart;
+            if (!part) return defaultNode;
             return (
               <>
                 {defaultNode}
                 <button
                   type="button"
                   className="resource-action"
-                  onClick={() => client.retryDownload(attachment.id)}
+                  disabled={
+                    !!(state.draft || state.replyTo || state.attachment)
+                  }
+                  onClick={() => {
+                    client.editRejected(message.id);
+                    editor.current?.focus();
+                  }}
                 >
-                  Retry download
+                  {part === 'attachment'
+                    ? 'Edit without file'
+                    : 'Edit without quote'}
                 </button>
               </>
             );
-          return defaultNode;
-        }}
-        renderMeta={({ message, defaultNode }) => {
-          if (message.delivery !== 'failed') return defaultNode;
-          const part = byKey.get(message.id)?.rejectedPart;
-          if (!part) return defaultNode;
-          return (
-            <>
-              {defaultNode}
-              <button
-                type="button"
-                className="resource-action"
-                disabled={!!(state.draft || state.replyTo || state.attachment)}
-                onClick={() => {
-                  client.editRejected(message.id);
-                  editor.current?.focus();
-                }}
-              >
-                {part === 'attachment'
-                  ? 'Edit without file'
-                  : 'Edit without quote'}
-              </button>
-            </>
-          );
-        }}
-        onRetry={(id) => client.retry(id)}
-        onCheckHistory={
-          state.checking || state.checkError?.retryable === false
-            ? undefined
-            : () => void client.history('check')
-        }
-      />
-      {state.checking && <Loader compact label="Checking history" />}
-      {error && !dialogId && !expired && (
-        <div className="update-error">
-          Start the local API with <code>npm run demo</code>.
-        </div>
-      )}
-      {state.checkError &&
-        rows.some((row) => row.message.delivery === 'unknown') && (
-          <div className="update-error" role="alert">
-            Could not check history.
+          }}
+          onRetry={(id) => client.retry(id)}
+          onCheckHistory={
+            state.checking || state.checkError?.retryable === false
+              ? undefined
+              : () => void client.history('check')
+          }
+        />
+        {state.checking && <Loader compact label="Checking history" />}
+        {error && !dialogId && !expired && (
+          <div className="update-error">
+            Start the local API with <code>npm run demo</code>.
           </div>
         )}
-      {latestError && (
-        <div className="update-error" role="alert">
-          {updateError ? 'Updates paused.' : 'Could not mark as read.'}
-          {latestError.retryable && (
-            <button
-              type="button"
-              disabled={!updateError && !atEnd}
-              onClick={() =>
-                void (updateError ? client.poll() : client.markRead())
-              }
-            >
-              Retry
-            </button>
+        {state.checkError &&
+          rows.some((row) => row.message.delivery === 'unknown') && (
+            <div className="update-error" role="alert">
+              Could not check history.
+            </div>
           )}
-        </div>
-      )}
-      <ChatInput
-        ref={editor}
-        replyTo={displayQuote(state.replyTo, identity, contact)}
-        onClearReply={() => client.setReply()}
-        renderReply={({ defaultNode }) => (
-          <>
-            {defaultNode}
-            {state.replyTo?.state === 'available' &&
-              state.replyTo.author === identity && (
-                <button
-                  type="button"
-                  className="resource-action"
-                  onClick={() => void client.deleteOriginal()}
-                >
-                  Delete original
-                </button>
-              )}
-          </>
+        {latestError && (
+          <div className="update-error" role="alert">
+            {updateError ? 'Updates paused.' : 'Could not mark as read.'}
+            {latestError.retryable && (
+              <button
+                type="button"
+                disabled={!updateError && !atEnd}
+                onClick={() =>
+                  void (updateError ? client.poll() : client.markRead())
+                }
+              >
+                Retry
+              </button>
+            )}
+          </div>
         )}
-        error={state.deleteError && 'Could not delete the original message.'}
-        attachment={state.attachment}
-        filePolicy={uploadMode === 'off' ? undefined : state.filePolicy}
-        onFileSelect={(file) => void client.selectFile(file, upload)}
-        onRetryUpload={
-          uploadMode === 'off'
-            ? undefined
-            : () => void client.retryUpload(upload)
-        }
-        onRemoveAttachment={() => client.removeAttachment()}
-        value={state.draft}
-        disabled={loading || !!error}
-        maxLength={4000}
-        onValueChange={(text) => client.setDraft(text)}
-        onSend={(payload) => client.commit(payload)}
-      />
+        <ChatInput
+          ref={editor}
+          replyTo={displayQuote(state.replyTo, identity, contact)}
+          onClearReply={() => client.setReply()}
+          renderReply={({ defaultNode }) => (
+            <>
+              {defaultNode}
+              {state.replyTo?.state === 'available' &&
+                state.replyTo.author === identity && (
+                  <button
+                    type="button"
+                    className="resource-action"
+                    onClick={() => void client.deleteOriginal()}
+                  >
+                    Delete original
+                  </button>
+                )}
+            </>
+          )}
+          error={state.deleteError && 'Could not delete the original message.'}
+          attachment={state.attachment}
+          filePolicy={uploadMode === 'off' ? undefined : state.filePolicy}
+          onFileSelect={(file) => void client.selectFile(file, upload)}
+          onRetryUpload={
+            uploadMode === 'off'
+              ? undefined
+              : () => void client.retryUpload(upload)
+          }
+          onRemoveAttachment={() => client.removeAttachment()}
+          value={state.draft}
+          disabled={loading || !!error}
+          maxLength={4000}
+          onValueChange={(text) => client.setDraft(text)}
+          onSend={(payload) => client.commit(payload)}
+        />
+      </div>
     </ChatContainer>
+  );
+  return widget ? (
+    <WidgetPreview
+      open={open}
+      onOpenChange={setOpen}
+      unreadCount={unreadCount}
+      theme={theme}
+    >
+      {conversation}
+    </WidgetPreview>
+  ) : (
+    conversation
   );
 }
 

@@ -194,6 +194,32 @@ it('restores a saved offset before reporting visibility and falls back when the 
   expect(save).toHaveBeenLastCalledWith(undefined);
 });
 
+it('discards the stale browser scroll position when a collapsed chat reopens', () => {
+  const atEnd = vi.fn();
+  const { rerender } = render(
+    <MessageList messages={[first]} onAtEndChange={atEnd} />,
+  );
+  const log = screen.getByRole('log');
+  let height = 300;
+  Object.defineProperties(log, {
+    scrollHeight: { get: () => (height ? 800 : 0) },
+    clientHeight: { get: () => height },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  height = 0;
+  rerender(
+    <MessageList
+      messages={[first, { ...first, id: 'm2' }]}
+      onAtEndChange={atEnd}
+    />,
+  );
+  height = 210;
+  fireEvent.scroll(log);
+  expect(log.scrollTop).toBe(log.scrollHeight);
+  expect(atEnd.mock.calls).toEqual([[true]]);
+});
+
 it('keeps the new messages shortcut across scrolling, collapse and dialog switches until reaching the end', () => {
   let saved: MessageAnchor | undefined;
   const save = vi.fn((value: MessageAnchor | undefined) => {

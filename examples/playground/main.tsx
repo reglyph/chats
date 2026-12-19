@@ -1,12 +1,12 @@
-import { StrictMode, useState } from 'react';
+import { lazy, StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Demo } from './Demo';
-import { HttpDemo } from './HttpDemo';
 import { Source } from './Source';
 import { Icon } from './Icon';
 import logo from './reglyph.svg';
 import './playground.css';
 
+const HttpDemo = lazy(() => import('./HttpDemo'));
 const onLanding = import.meta.env.MODE === 'landing';
 // The public site must never connect to a visitor's loopback interface.
 const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
@@ -41,6 +41,24 @@ export function Playground() {
             <img src={logo} alt="Reglyph" width="154" height="49" />
           </a>
           <span className="package">/ chats</span>
+          {showHttp && (
+            <nav className="connected-examples">
+              <a
+                href="?view=http&identity=agent"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Agent inbox <Icon name="external" size={14} />
+              </a>
+              <a
+                href="?view=http&identity=visitor&widget=1"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Support widget <Icon name="external" size={14} />
+              </a>
+            </nav>
+          )}
           <a
             className="github"
             href="https://github.com/reglyph/chats"
@@ -83,7 +101,13 @@ export function Playground() {
         <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>
           <Demo support hidden={view === 'direct' || view === 'http'} />
           <Demo hidden={view === 'support' || view === 'http'} />
-          {started && <HttpDemo hidden={view !== 'http'} />}
+          {started && (
+            <Suspense
+              fallback={view === 'http' && <p role="status">Connecting…</p>}
+            >
+              <HttpDemo hidden={view !== 'http'} />
+            </Suspense>
+          )}
         </div>
       </main>
       <footer className="wrap shortcuts">

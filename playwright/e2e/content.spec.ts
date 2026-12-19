@@ -115,7 +115,7 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/?view=http&identity=agent&room=select-' + browserName);
   const view = controls(page);
-  const dialog = page.getByLabel('Conversation', { exact: true });
+  const dialogs = page.getByRole('list', { name: 'Conversations' });
   await view.field.fill('Keep this');
   await view.reply('Central Station.').click();
   await view.picker.setInputFiles({
@@ -138,7 +138,7 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
   first.release();
   await expect(view.ready).toBeVisible();
   await expect(page.getByText('station.png', { exact: true })).toBeVisible();
-  const panel = page.getByLabel('Live conversation');
+  const panel = page.getByRole('region', { name: 'Chat', exact: true });
   expect(
     await panel.evaluate((node) => node.scrollWidth - node.clientWidth),
   ).toBeLessThanOrEqual(1);
@@ -146,13 +146,15 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
   const second = await holdUpload(page);
   await view.picker.setInputFiles(note);
   await second.ready;
-  await dialog.selectOption('b');
+  await view.button('Back').click();
+  await dialogs.getByRole('button', { name: /Guest/ }).click();
   second.release();
   await expect(view.field).toHaveValue('');
   await expect(view.button('Cancel reply')).toHaveCount(0);
   await expect(view.ready).toHaveCount(0);
   await view.field.fill('Guest only');
-  await dialog.selectOption('a');
+  await view.button('Back').click();
+  await dialogs.getByRole('button', { name: /Alex Morgan/ }).click();
   await expect(view.ready).toBeVisible();
   await expect(page.getByText('route.txt', { exact: true })).toBeVisible();
   await expect(view.field).toHaveValue('Keep this');

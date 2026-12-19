@@ -18,10 +18,116 @@
   max-width: 100%;
   min-width: 0;
 }
-.exchange .panel select {
-  font: inherit;
-  padding: 6px;
+.exchange .canvas:has(.inbox-panel, .store-preview) {
+  padding: clamp(8px, 1.25vw, 16px);
+}
+.exchange .canvas > .inbox-panel {
+  flex-direction: row;
+  width: 100%;
+}
+.exchange .inbox {
+  flex: 0 0 clamp(230px, 35%, 280px);
+}
+.exchange .inbox.narrow {
+  flex: 1;
+  border: none;
+}
+.inbox-tools {
+  display: grid;
+  padding: 16px 14px;
+  gap: 12px;
+}
+.inbox-tools .rg-search {
+  padding: 0;
+}
+.inbox-tools h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.exchange .inbox-back {
+  padding-block: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.thread:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.store-preview {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #f5f5f3;
+  color: #202020;
+  border-radius: 12px;
+  color-scheme: light;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.store-preview .panel {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+.delivery {
+  margin: clamp(16px, 4cqw, 40px);
+  max-width: 270px;
+}
+.delivery small {
+  font: 12px var(--mono);
+  color: #555;
+}
+.delivery h2 {
+  margin: 20px 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.delivery p {
+  margin: 0 0 24px;
+  color: #505050;
+}
+.delivery label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.delivery input {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #969696;
   border-radius: 6px;
+  cursor: text;
+}
+.delivery button {
+  margin-top: 12px;
+  background: #202020;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+@container (max-width: 420px) {
+  .store-preview .rg-chat-input {
+    padding-inline: 8px;
+    column-gap: 4px;
+  }
+  .store-preview .rg-chat-input__field {
+    padding-inline: 8px;
+  }
+  .store-preview .rg-chat-input__field::placeholder {
+    font-size: 13px;
+  }
+  .store-preview .rg-support-widget {
+    --rg-widget-inset: 8px;
+    --rg-widget-gap: 8px;
+  }
 }
 .connection-note {
   color: var(--dim);

@@ -53,10 +53,14 @@ clients start with different API formats and use the same React components.
 3. Turn off **Idempotent sends** and repeat with polling paused. The client
    shows **Confirmation pending** and offers **Check history**. Sending
    again could create a duplicate.
-4. As the agent, change **Conversation** to **Guest** and start another
-   draft. Switch back to **Visitor**, then return to **Guest**. Each
-   conversation keeps its own draft. Changing identity, API format or
-   idempotency starts a fresh session and clears drafts.
+4. As the agent, select **Guest** in the inbox and start another draft.
+   Switch to **Alex Morgan**, then return to **Guest**. Each conversation
+   keeps its draft and reading position. On narrow screens, choose **Back**
+   to open the inbox. Changing identity, API format or idempotency starts
+   a fresh session and clears drafts.
+5. In the [support widget](http://127.0.0.1:5189/?view=http&widget=1),
+   enter pickup instructions and open the chat. Press Escape, send a reply
+   from the agent window and reopen the widget to read it.
 
 Use synthetic data only. Restarting the service clears its history and files.
 See the [example](examples/playground/HttpDemo.tsx) and [API guide](examples/api/README.md).

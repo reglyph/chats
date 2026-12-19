@@ -101,6 +101,7 @@ export class ChatClient {
   constructor(
     private adapter: SupportAdapter,
     private widgetId: string,
+    private onDialogRevoked?: (id: string) => void,
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -200,6 +201,7 @@ export class ChatClient {
     } else if (error.scope === 'dialog') {
       dialog.dispose();
       this.dialogs.delete(dialog.state.dialogId);
+      this.onDialogRevoked?.(dialog.state.dialogId);
       if (this.active === dialog) {
         this.active = undefined;
         this.publish({
