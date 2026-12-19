@@ -21,21 +21,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit
       - name: Check PR commit messages
         if: github.event_name == 'pull_request'
-        run: npm exec --no -- commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Only the original master → develop boundary includes "Initial commit;".
+          initial=8dd6b40598e926ea84e227cb7fa1ca8b14307b9a
+          if [[ "$BASE" == "$(git rev-parse "$initial^")" ]] && git merge-base --is-ancestor "$initial" "$HEAD"; then
+            BASE=$initial
+          fi
+          npm exec --no -- commitlint --from "$BASE" --to "$HEAD"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:coverage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
           name: unit-coverage
@@ -46,23 +55,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm run lint:security
 
+  # Playwright 1.57 supports Ubuntu 24.04 for native browser installs.
   package:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         react: ['18.3.1', '19.1.0']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -74,11 +84,11 @@ jobs:
         run: npm run test:package -- --legacy
 
   stories:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -86,7 +96,7 @@ jobs:
       - run: npm exec --no -- playwright install --with-deps chromium
       - run: npm run build-storybook
       - run: npm run test:stories
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
           name: storybook
@@ -94,20 +104,27 @@ jobs:
           retention-days: 7
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit
       - run: npm run playwright:install
       - run: npm run build
+      - run: npm run build:landing
+      - uses: actions/upload-artifact@v6
+        with:
+          name: distribution
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - run: npm run test:widget
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
           name: browser-tests
@@ -126,12 +143,12 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
       - run: npm run playwright:docker -- --project=${{ matrix.browser }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
           name: component-tests-${{ matrix.browser }}

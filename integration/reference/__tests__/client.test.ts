@@ -1,46 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { ChatClient } from '../client.js';
+import { deferred, empty, record, setup } from './fixture.js';
 import { reconcile } from '../messages.js';
 import type { RemoteMessage, SupportAdapter } from '../types.js';
-
-function record(
-  seq: number,
-  patch: Partial<RemoteMessage> = {},
-): RemoteMessage {
-  return {
-    id: 'm-' + seq,
-    seq,
-    body: 'Hello',
-    version: 1,
-    createdAt: '2026-03-01T12:00:00Z',
-    senderId: 'visitor',
-    ...patch,
-  } as RemoteMessage;
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-}
-
-const empty = { items: [], before: null, after: 'initial' };
-
-function setup(overrides: Partial<SupportAdapter> = {}) {
-  const adapter: SupportAdapter = {
-    idempotentSend: true,
-    openSession: async () => ({ viewerId: 'visitor', dialogId: 'a' }),
-    history: async () => empty,
-    changes: async () => empty,
-    send: async ({ clientId, text }) => record(1, { clientId, body: text }),
-    ...overrides,
-  };
-  return new ChatClient(adapter, 'shop');
-}
 
 it('orders equal timestamps, merges overlapping versions and never regresses receipts', () => {
   const newest = record(2, { version: 2, delivery: 'seen', body: 'Revised' });
@@ -142,7 +103,7 @@ it('retries the original snapshot once and keeps two identical sends separate', 
   payload.text = 'changed';
   await Promise.resolve();
   const [row] = client.getSnapshot().rows;
-  expect(row.message.delivery).toBe('failed');
+  expect(row.message).toMatchObject({ delivery: 'unknown', retryable: true });
   client.setDraft('New draft');
   client.retry(row.message.id);
   client.retry(row.message.id);
@@ -160,6 +121,31 @@ it('retries the original snapshot once and keeps two identical sends separate', 
     1, 2,
   ]);
 });
+
+it.each([true, false])(
+  'allows retry after an explicit rejection with idempotentSend=%s',
+  async (idempotentSend) => {
+    const send = vi
+      .fn<SupportAdapter['send']>()
+      .mockRejectedValueOnce({
+        scope: 'operation',
+        code: 'SEND_REJECTED',
+        rejected: true,
+        retryable: true,
+      })
+      .mockImplementationOnce(async ({ clientId }) => record(1, { clientId }));
+    const client = setup({ idempotentSend, send });
+    await client.connect();
+    client.commit({ text: 'Hello' });
+    await Promise.resolve();
+    const [{ message }] = client.getSnapshot().rows;
+    expect(message).toMatchObject({ delivery: 'failed', retryable: true });
+    client.retry(message.id);
+    await Promise.resolve();
+    expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+    expect(client.getSnapshot().rows[0].message.delivery).toBe('sent');
+  },
+);
 
 it('requires confirmation for an ambiguous non-idempotent send and accepts a history check', async () => {
   const send = vi.fn<SupportAdapter['send']>().mockRejectedValue(new Error());
@@ -316,6 +302,83 @@ it('discards a late history check error when polling has already confirmed the r
   expect(client.getSnapshot().checkError).toBeUndefined();
   expect(client.getSnapshot().updateError).toBeUndefined();
   expect(client.getSnapshot().rows[0].message.delivery).toBe('sent');
+});
+
+it('waits for the change cursor to catch up before reading a partial history check', async () => {
+  const incoming = Array.from({ length: 31 }, (_, i) =>
+    record(i + 1, { senderId: 'agent' }),
+  );
+  const read = vi.fn<NonNullable<SupportAdapter['read']>>();
+  const send = vi.fn<SupportAdapter['send']>().mockRejectedValue(new Error());
+  const changes = vi
+    .fn<SupportAdapter['changes']>()
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValueOnce({ items: incoming.slice(0, 30), after: 'partial' })
+    .mockResolvedValueOnce({ items: incoming.slice(30), after: 'updated' });
+  const client = setup({
+    idempotentSend: false,
+    send,
+    read,
+    changes,
+    history: async () => {
+      if (!send.mock.calls.length) return empty;
+      const saved = record(32, { clientId: send.mock.calls[0][0].clientId });
+      return {
+        items: [...incoming.slice(2), saved],
+        before: 'older',
+        after: 'checked',
+      };
+    },
+  });
+  await client.connect();
+  client.commit({ text: 'Confirmed' });
+  await Promise.resolve();
+  expect(client.getSnapshot().rows[0].message.delivery).toBe('unknown');
+  await client.history('check');
+  const { rows } = client.getSnapshot();
+  expect(rows).toHaveLength(30);
+  expect(rows[29].message.delivery).toBe('sent');
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+
+  await client.poll();
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+  await client.poll();
+  await client.markRead();
+  expect(read).not.toHaveBeenCalled();
+  const beforeLastEvent = client.getSnapshot().rows;
+  await client.poll();
+  expect(client.getSnapshot().rows).not.toBe(beforeLastEvent);
+  expect(changes.mock.calls.map(([input]) => input.after)).toEqual([
+    'initial',
+    'initial',
+    'partial',
+  ]);
+  expect(client.getSnapshot().rows).toHaveLength(32);
+  expect(client.getSnapshot().unreadCount).toBe(31);
+  await client.markRead();
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual(['m-31']);
+  expect(client.getSnapshot().unreadCount).toBe(0);
+});
+
+it('excludes revoked incoming rows from unread counts and read receipts', async () => {
+  const read = vi.fn<NonNullable<SupportAdapter['read']>>();
+  const client = setup({
+    read,
+    history: async () => ({
+      ...empty,
+      items: [
+        record(1, { senderId: 'agent' }),
+        record(2, { senderId: 'agent', unavailable: true }),
+      ],
+    }),
+  });
+  await client.connect();
+  expect(client.getSnapshot().unreadCount).toBe(1);
+  await client.markRead();
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual(['m-1']);
+  expect(client.getSnapshot().unreadCount).toBe(0);
 });
 
 it('retains the latest visible read target while a previous marker is in flight', async () => {

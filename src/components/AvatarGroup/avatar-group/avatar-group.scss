@@ -1,0 +1,41 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}avatar-group';
+
+#{$block} {
+  --rg-avatar-size: var(--rg-avatar-group-size, 32px);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  vertical-align: middle;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__item,
+  &__more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--rg-surface, #fff);
+
+    &:not(:first-child) {
+      margin-inline-start: calc(-1 * var(--rg-avatar-overlap, 8px));
+    }
+  }
+
+  &__more {
+    box-sizing: border-box;
+    justify-content: center;
+    min-inline-size: var(--rg-avatar-size);
+    min-block-size: var(--rg-avatar-size);
+    padding-inline: var(--rg-spacing-3, 6px);
+    background-color: var(--rg-surface-muted, #f3f4f6);
+    color: var(--rg-text, #191d28);
+    font: 600 var(--rg-font-size-caption, 12px) / 1
+      var(--rg-font-family-sans, system-ui, sans-serif);
+  }
+}

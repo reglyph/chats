@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, StrictMode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { MessageList, type ChatMessage } from '../index.js';
 
@@ -40,6 +40,26 @@ it('preserves the author, accessible status and timestamp around a custom body',
     entry.createdAt,
   );
   expect(screen.getByText('Delivered')).toBeInTheDocument();
+});
+
+it('skips unchanged history on parent edits and observes renderer changes in StrictMode', () => {
+  const messages = Array.from({ length: 500 }, (_, i) => ({
+    ...entry,
+    id: String(i),
+  }));
+  const body = vi.fn(() => 'Original');
+  const list = (renderBody = body) => (
+    <StrictMode>
+      <MessageList messages={messages} renderBody={renderBody} />
+    </StrictMode>
+  );
+  const { rerender } = render(list());
+  expect(screen.getAllByText('Original')).toHaveLength(500);
+  body.mockClear();
+  for (let i = 0; i < 30; i++) rerender(list());
+  expect(body.mock.calls.length).toBe(0);
+  rerender(list(vi.fn(() => 'Updated')));
+  expect(screen.getAllByText('Updated')).toHaveLength(500);
 });
 
 it('only passes current rows to a replacement renderer after a deletion', () => {

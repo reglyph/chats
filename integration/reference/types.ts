@@ -1,4 +1,10 @@
-import type { SendPayload } from '@reglyph/chats';
+import type {
+  Attachment,
+  DialogSummary,
+  FilePolicy,
+  Quote,
+  SendPayload,
+} from '@reglyph/chats';
 
 export type RemoteMessage = {
   id: string;
@@ -7,6 +13,9 @@ export type RemoteMessage = {
   version: number;
   body: string;
   createdAt: string;
+  attachment?: Attachment;
+  replyTo?: Quote;
+  unavailable?: boolean;
 } & (
   | { kind: 'system'; senderId?: never; delivery?: never }
   | {
@@ -21,6 +30,8 @@ export interface RequestContext {
   signal: AbortSignal;
 }
 
+export type { DialogSummary };
+
 export interface AdapterError {
   scope: 'session' | 'dialog' | 'resource' | 'operation';
   code: string;
@@ -34,6 +45,7 @@ export interface SupportAdapter {
   openSession(input: { widgetId: string; signal: AbortSignal }): Promise<{
     viewerId: string;
     dialogId: string;
+    filePolicy?: FilePolicy;
   }>;
   history(input: RequestContext & { before?: string; limit: number }): Promise<{
     items: RemoteMessage[];
@@ -48,5 +60,13 @@ export interface SupportAdapter {
     input: RequestContext & SendPayload & { clientId: string },
   ): Promise<RemoteMessage>;
   read?(input: RequestContext & { messageId: string }): Promise<void>;
+  upload?(file: File, context: RequestContext): Promise<Attachment>;
+  download?(input: RequestContext & { attachmentId: string }): Promise<Blob>;
+  deleteMessage?(input: RequestContext & { messageId: string }): Promise<void>;
   dispose?(): void;
+}
+
+/** Only hosts with a conversation list need this operation. */
+export interface InboxAdapter extends SupportAdapter {
+  dialogs(input: { signal: AbortSignal }): Promise<DialogSummary[]>;
 }

@@ -13,3 +13,9 @@ export type {
   MessageTimeProps,
   MessageType,
 } from './types/common.js';
+export type {
+  Attachment,
+  DraftAttachment,
+  FilePolicy,
+  Quote,
+} from './types/content.js';

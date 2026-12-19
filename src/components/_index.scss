@@ -1,5 +1,7 @@
 @use './Image';
 @use './Avatar';
+@use './AvatarGroup';
+@use './SupportWidget';
 @use './Message';
 @use './ChatContainer';
 @use './ChatHeader';
@@ -10,3 +12,8 @@
 @use './TypingIndicator';
 @use './MessageGroup';
 @use './MessageList';
+@use './ChatSidebar';
+@use './DialogCard';
+@use './DialogList';
+@use './Search';
+@use './Status';

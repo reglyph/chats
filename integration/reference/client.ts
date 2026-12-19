@@ -1,10 +1,26 @@
-import type { SendPayload } from '@reglyph/chats';
-import { outgoing, reconcile, type Row } from './messages.js';
+import type {
+  DraftAttachment,
+  FilePolicy,
+  Quote,
+  SendPayload,
+} from '@reglyph/chats';
+import {
+  DraftFile,
+  Downloads,
+  uploadError,
+  validateFile,
+  type Upload,
+} from './files.js';
+import { outgoing, quoteOf, reconcile, type Row } from './messages.js';
 import type { AdapterError, RemoteMessage, SupportAdapter } from './types.js';
 
 export interface Conversation {
   dialogId: string;
   draft: string;
+  replyTo?: Quote;
+  attachment?: DraftAttachment;
+  filePolicy?: FilePolicy;
+  deleteError?: AdapterError;
   rows: Row[];
   /** Incoming rows in loaded history beyond the last read marker. */
   unreadCount: number;
@@ -26,20 +42,37 @@ function initial(dialogId = ''): Conversation {
 class Dialog {
   state: Conversation;
   readonly abort = new AbortController();
+  readonly file = new DraftFile();
+  readonly downloads = new Downloads();
+  readonly revoked = new Set<string>();
   before: string | null = null;
   after?: string;
   polling = false;
-  fetching = false;
+  fetching?: Promise<void>;
   reading = false;
   pendingRead?: RemoteMessage;
   readSeq = 0;
+  readableSeq = 0;
 
-  constructor(dialogId: string) {
-    this.state = initial(dialogId);
+  constructor(dialogId: string, filePolicy?: FilePolicy) {
+    this.state = { ...initial(dialogId), filePolicy };
+  }
+
+  dispose() {
+    this.abort.abort();
+    this.file.clear();
+    this.downloads.clear();
   }
 
   get context() {
     return { dialogId: this.state.dialogId, signal: this.abort.signal };
+  }
+
+  // Only the initial snapshot and subsequent events cover the change cursor.
+  advanceCursor(page: { after: string; items: RemoteMessage[] }) {
+    this.after = page.after;
+    for (const row of page.items)
+      this.readableSeq = Math.max(this.readableSeq, row.seq);
   }
 }
 
@@ -59,7 +92,9 @@ function normalize(error: unknown): AdapterError {
 export class ChatClient {
   private dialogs = new Map<string, Dialog>();
   private active?: Dialog;
+  private selection = 0;
   private viewer = '';
+  private policy?: FilePolicy;
   private session?: AbortController;
   private snapshot = initial();
   private listeners = new Set<() => void>();
@@ -67,6 +102,7 @@ export class ChatClient {
   constructor(
     private adapter: SupportAdapter,
     private widgetId: string,
+    private onDialogRevoked?: (id: string) => void,
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -82,11 +118,16 @@ export class ChatClient {
   }
 
   private update(dialog: Dialog, patch: Partial<Conversation>) {
+    if (patch.rows) patch.rows = this.resolveContent(dialog, patch.rows);
     dialog.state = { ...dialog.state, ...patch };
+    const reply = dialog.state.replyTo;
+    if (reply && dialog.revoked.has(reply.id))
+      dialog.state.replyTo = { id: reply.id, state: 'unavailable' };
     if (patch.rows || 'readError' in patch) {
       dialog.state.unreadCount = dialog.state.rows.filter(
         ({ message, remote }) =>
           message.type === 'incoming' &&
+          !message.unavailable &&
           remote &&
           remote.seq > dialog.readSeq &&
           remote.delivery !== 'seen',
@@ -103,10 +144,11 @@ export class ChatClient {
 
   private clear() {
     this.session?.abort();
-    this.dialogs.forEach((dialog) => dialog.abort.abort());
+    this.dialogs.forEach((dialog) => dialog.dispose());
     this.dialogs.clear();
     this.active = undefined;
     this.viewer = '';
+    this.policy = undefined;
   }
 
   dispose() {
@@ -126,6 +168,7 @@ export class ChatClient {
       });
       if (session.signal.aborted) return;
       this.viewer = result.viewerId;
+      this.policy = result.filePolicy;
       await this.select(result.dialogId);
     } catch (error) {
       if (!session.signal.aborted)
@@ -137,9 +180,10 @@ export class ChatClient {
     if (!this.viewer) return;
     let dialog = this.dialogs.get(dialogId);
     if (!dialog) {
-      dialog = new Dialog(dialogId);
+      dialog = new Dialog(dialogId, this.policy);
       this.dialogs.set(dialogId, dialog);
     }
+    if (this.active !== dialog) this.selection++;
     this.active = dialog;
     this.publish(dialog.state);
     if (dialog.after === undefined && !dialog.state.error && !dialog.fetching)
@@ -157,8 +201,9 @@ export class ChatClient {
       this.clear();
       this.publish({ ...initial(), loading: false, error });
     } else if (error.scope === 'dialog') {
-      dialog.abort.abort();
+      dialog.dispose();
       this.dialogs.delete(dialog.state.dialogId);
+      this.onDialogRevoked?.(dialog.state.dialogId);
       if (this.active === dialog) {
         this.active = undefined;
         this.publish({
@@ -174,6 +219,67 @@ export class ChatClient {
     return reconcile(dialog.state.rows, messages, this.viewer);
   }
 
+  private resolveContent(dialog: Dialog, rows: Row[]) {
+    const files = new Set<string>();
+    for (const { remote } of rows) {
+      if (remote?.unavailable) dialog.revoked.add(remote.id);
+      if (remote?.replyTo?.state === 'unavailable')
+        dialog.revoked.add(remote.replyTo.id);
+    }
+    for (const { remote, message } of rows) {
+      if (message.attachment && !(remote && dialog.revoked.has(remote.id)))
+        files.add(message.attachment.id);
+    }
+    dialog.downloads.clear(files);
+    return rows.map((row) => {
+      const { message, remote } = row;
+      if (remote && !remote.unavailable && dialog.revoked.has(remote.id)) {
+        return {
+          ...row,
+          remote: {
+            ...remote,
+            unavailable: true,
+            body: '',
+            replyTo: undefined,
+            attachment: undefined,
+          },
+          message: {
+            ...message,
+            unavailable: true,
+            text: '',
+            replyTo: undefined,
+            attachment: undefined,
+          },
+        };
+      }
+      let next = row;
+      const quote = message.replyTo;
+      if (quote?.state === 'available' && dialog.revoked.has(quote.id)) {
+        const replyTo: Quote = { id: quote.id, state: 'unavailable' };
+        next = {
+          ...row,
+          message: { ...message, replyTo },
+          remote: remote && { ...remote, replyTo },
+        };
+      }
+      const file = message.attachment;
+      if (!file) return next;
+      const { url, status } = dialog.downloads.resolve(
+        file,
+        dialog.context,
+        this.adapter,
+        () => this.update(dialog, { rows: dialog.state.rows }),
+        (error, handle) => this.failed(dialog, error, handle),
+      );
+      if (file.url === url && status === row.download) return next;
+      return {
+        ...next,
+        download: status,
+        message: { ...next.message, attachment: { ...file, url } },
+      };
+    });
+  }
+
   async history(mode: 'initial' | 'older' | 'check') {
     const dialog = this.active;
     if (!dialog || dialog.fetching) return;
@@ -181,7 +287,10 @@ export class ChatClient {
     const first = mode === 'initial';
     if (first ? dialog.after !== undefined : dialog.after === undefined) return;
     if (older && !dialog.before) return;
-    dialog.fetching = true;
+    let finished!: () => void;
+    dialog.fetching = new Promise((resolve) => {
+      finished = resolve;
+    });
     this.update(
       dialog,
       first
@@ -199,7 +308,7 @@ export class ChatClient {
       if (dialog.abort.signal.aborted) return;
       const rows = this.merge(dialog, page.items);
       // A retry check or an older page must never skip unprocessed events.
-      if (first) dialog.after = page.after;
+      if (first) dialog.advanceCursor(page);
       if (first || older) dialog.before = page.before;
       this.update(dialog, {
         rows,
@@ -220,7 +329,8 @@ export class ChatClient {
         ),
       );
     } finally {
-      dialog.fetching = false;
+      dialog.fetching = undefined;
+      finished();
     }
   }
 
@@ -235,8 +345,14 @@ export class ChatClient {
       });
       if (dialog.abort.signal.aborted) return;
       const rows = this.merge(dialog, page.items);
-      dialog.after = page.after;
-      if (rows !== dialog.state.rows || dialog.state.updateError)
+      const previous = dialog.readableSeq;
+      dialog.advanceCursor(page);
+      // The final event may already be visible from a partial history check.
+      if (
+        previous !== dialog.readableSeq ||
+        rows !== dialog.state.rows ||
+        dialog.state.updateError
+      )
         this.update(dialog, { rows, updateError: undefined });
     } catch (cause) {
       this.failed(dialog, cause, (updateError) =>
@@ -251,12 +367,167 @@ export class ChatClient {
     if (this.active) this.update(this.active, { draft: text });
   }
 
+  setReply(key?: string) {
+    const dialog = this.active;
+    if (!dialog) return;
+    const original = dialog.state.rows.find(
+      ({ message }) => message.id === key,
+    )?.remote;
+    if (
+      key !== undefined &&
+      (!original || original.kind === 'system' || original.unavailable)
+    )
+      return;
+    this.update(dialog, {
+      replyTo: original && quoteOf(original),
+      deleteError: undefined,
+    });
+  }
+
+  async findOriginal(id: string) {
+    const dialog = this.active;
+    if (!dialog) return;
+    const cursors = new Set<string>();
+    const selection = this.selection;
+    while (
+      this.active === dialog &&
+      selection === this.selection &&
+      !dialog.revoked.has(id)
+    ) {
+      const row = dialog.state.rows.find(({ remote }) => remote?.id === id);
+      if (row) return row.message.id;
+      if (dialog.fetching) {
+        await dialog.fetching;
+        if (dialog.state.olderError) return;
+        continue;
+      }
+      if (!dialog.before || cursors.has(dialog.before)) return;
+      cursors.add(dialog.before);
+      await this.history('older');
+    }
+    return undefined;
+  }
+
+  async deleteOriginal() {
+    const dialog = this.active;
+    const quote = dialog?.state.replyTo;
+    if (
+      !dialog ||
+      quote?.state !== 'available' ||
+      quote.author !== this.viewer ||
+      !this.adapter.deleteMessage
+    )
+      return;
+    try {
+      await this.adapter.deleteMessage({
+        ...dialog.context,
+        messageId: quote.id,
+      });
+      if (dialog.abort.signal.aborted) return;
+      dialog.revoked.add(quote.id);
+      this.update(dialog, {
+        rows: dialog.state.rows,
+        ...(dialog.state.replyTo === quote && { deleteError: undefined }),
+      });
+      if (this.active === dialog) await this.poll();
+    } catch (cause) {
+      this.failed(dialog, cause, (deleteError) => {
+        if (dialog.state.replyTo === quote)
+          this.update(dialog, { deleteError });
+      });
+    }
+  }
+
+  removeAttachment() {
+    const dialog = this.active;
+    if (!dialog) return;
+    dialog.file.clear();
+    this.update(dialog, { attachment: undefined });
+  }
+
+  retryDownload(id: string) {
+    const dialog = this.active;
+    if (dialog?.downloads.retry(id))
+      this.update(dialog, { rows: dialog.state.rows });
+  }
+
+  async selectFile(file: File, onUpload?: Upload) {
+    const dialog = this.active;
+    const upload = onUpload ?? this.adapter.upload?.bind(this.adapter);
+    if (!dialog || dialog.after === undefined || !this.policy || !upload)
+      return;
+    const { name } = file;
+    const error = validateFile(file, this.policy);
+    if (error) {
+      dialog.file.clear();
+      this.update(dialog, {
+        attachment: { state: 'failed', name, error, retryable: false },
+      });
+      return;
+    }
+    const { signal, previewUrl } = dialog.file.start(file);
+    this.update(dialog, {
+      attachment: { state: 'uploading', name, previewUrl },
+    });
+    try {
+      const result = await upload(file, {
+        dialogId: dialog.state.dialogId,
+        signal,
+      });
+      if (signal.aborted) return;
+      const ready = dialog.file.ready(result);
+      this.update(dialog, { attachment: { state: 'ready', file: ready } });
+    } catch (cause) {
+      if (signal.aborted) return;
+      this.failed(dialog, cause, (failure) => {
+        const retryable = failure.scope === 'operation' && failure.retryable;
+        if (retryable) dialog.file.retry = file;
+        else dialog.file.clear();
+        this.update(dialog, {
+          attachment: {
+            state: 'failed',
+            name,
+            retryable,
+            error: uploadError(failure),
+            previewUrl: retryable ? previewUrl : undefined,
+          },
+        });
+      });
+    }
+  }
+
+  retryUpload(onUpload?: Upload) {
+    const file = this.active?.file.retry;
+    return file && this.selectFile(file, onUpload);
+  }
+
   commit(payload: SendPayload) {
     const dialog = this.active;
-    if (!dialog || dialog.after === undefined || !payload.text.trim())
+    if (!dialog || dialog.after === undefined) return false;
+    const { replyTo, attachment } = dialog.state;
+    if (
+      replyTo?.state === 'unavailable' ||
+      (attachment && attachment.state !== 'ready')
+    )
       return false;
-    const row = outgoing(payload);
-    this.update(dialog, { rows: [...dialog.state.rows, row], draft: '' });
+    const file = attachment?.file;
+    if (
+      (!payload.text.trim() && !file) ||
+      payload.attachmentId !== file?.id ||
+      payload.replyToId !== replyTo?.id
+    )
+      return false;
+    const row = outgoing(payload, {
+      replyTo,
+      attachment: dialog.file.release(file),
+    });
+    this.update(dialog, {
+      rows: [...dialog.state.rows, row],
+      draft: '',
+      replyTo: undefined,
+      attachment: undefined,
+      deleteError: undefined,
+    });
     void this.send(dialog, row);
     return true;
   }
@@ -267,7 +538,8 @@ export class ChatClient {
     if (
       !dialog ||
       !row ||
-      row.message.delivery !== 'failed' ||
+      (row.message.delivery !== 'failed' &&
+        row.message.delivery !== 'unknown') ||
       !row.message.retryable
     )
       return;
@@ -277,6 +549,24 @@ export class ChatClient {
     };
     this.replace(dialog, row, pending);
     void this.send(dialog, pending);
+  }
+
+  editRejected(id: string) {
+    const dialog = this.active;
+    if (!dialog) return;
+    const { rows, draft, replyTo, attachment } = dialog.state;
+    const row = rows.find((item) => item.message.id === id);
+    if (!row?.rejectedPart || draft || replyTo || attachment) return;
+    const file = row.message.attachment;
+    this.update(dialog, {
+      rows: rows.filter((item) => item !== row),
+      draft: row.message.text,
+      replyTo: row.rejectedPart === 'replyTo' ? undefined : row.message.replyTo,
+      attachment:
+        file && row.rejectedPart !== 'attachment'
+          ? { state: 'ready', file: dialog.downloads.forDraft(file) }
+          : undefined,
+    });
   }
 
   private replace(dialog: Dialog, previous: Row, next: Row) {
@@ -303,14 +593,37 @@ export class ChatClient {
       });
     } catch (cause) {
       this.failed(dialog, cause, (error) => {
-        const failed = safe || error.rejected;
-        this.replace(dialog, row, {
-          ...row,
+        // Idempotency makes a retry safe, but cannot prove a write failed.
+        const rejected = error.rejected === true;
+        // A preview or a revoked quote can change while this POST is pending.
+        const current = dialog.state.rows.find(
+          (item) => item.request === row.request,
+        );
+        if (!current) return;
+        const { attachment, replyTo } = current.message;
+        const resource = error.scope === 'resource';
+        const rejectedPart =
+          resource && replyTo && error.code === 'QUOTE_UNAVAILABLE'
+            ? 'replyTo'
+            : resource && attachment
+              ? 'attachment'
+              : undefined;
+        if (rejectedPart === 'replyTo' && replyTo)
+          dialog.revoked.add(replyTo.id);
+        if (rejectedPart === 'attachment' && attachment)
+          dialog.downloads.deny(attachment.id);
+        this.replace(dialog, current, {
+          ...current,
+          rejectedPart,
           message: {
-            ...row.message,
+            ...current.message,
+            attachment:
+              rejectedPart === 'attachment' && attachment
+                ? { ...attachment, url: undefined }
+                : attachment,
             type: 'outgoing',
-            delivery: failed ? 'failed' : 'unknown',
-            retryable: Boolean(failed && error.retryable),
+            delivery: rejected ? 'failed' : 'unknown',
+            retryable: (safe || rejected) && error.retryable && !rejectedPart,
           },
         });
       });
@@ -320,12 +633,15 @@ export class ChatClient {
   async markRead() {
     const dialog = this.active;
     if (!dialog) return;
-    // An outgoing POST can jump past incoming events the viewer has yet to receive.
+    // Both sends and history checks can jump over incoming events.
     const last = dialog.state.rows
       .slice()
       .reverse()
-      .find((row) => row.message.type === 'incoming')?.remote;
-    if (!last || last.seq <= dialog.readSeq) return;
+      .find(
+        ({ message }) => message.type === 'incoming' && !message.unavailable,
+      )?.remote;
+    if (!last || last.seq <= dialog.readSeq || last.seq > dialog.readableSeq)
+      return;
     if (dialog.reading) {
       dialog.pendingRead = last;
       return;

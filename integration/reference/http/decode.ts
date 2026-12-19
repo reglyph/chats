@@ -1,4 +1,5 @@
-import type { AdapterError, RemoteMessage } from '../types.js';
+import type { Attachment, FilePolicy, Quote } from '@reglyph/chats';
+import type { AdapterError, DialogSummary, RemoteMessage } from '../types.js';
 
 function invalid(): never {
   throw {
@@ -24,17 +25,99 @@ function positiveInt(value: unknown): number {
   return value;
 }
 
+function timestamp(value: unknown, alternate: boolean): string {
+  const time = new Date(alternate ? positiveInt(value) : field(value));
+  if (!Number.isFinite(time.getTime())) invalid();
+  return time.toISOString();
+}
+
+export function dialogs(data: unknown, alternate: boolean): DialogSummary[] {
+  if (!Array.isArray(data)) invalid();
+  const ids = new Set<string>();
+  return data.map((item) => {
+    const row = object(item);
+    const id = field(alternate ? row.thread : row.id);
+    if (ids.has(id)) invalid();
+    ids.add(id);
+    const status = alternate ? row.presence : row.status;
+    if (
+      status !== undefined &&
+      status !== 'online' &&
+      status !== 'offline' &&
+      status !== 'dnd'
+    )
+      invalid();
+    const unread = alternate ? row.unread : row.unreadCount;
+    const preview = alternate ? row.snippet : row.preview;
+    const updatedAt = alternate ? row.timestamp : row.updatedAt;
+    return {
+      id,
+      title: field(alternate ? row.label : row.title),
+      status,
+      unreadCount: unread === 0 ? 0 : positiveInt(unread),
+      preview: preview === undefined ? undefined : field(preview),
+      updatedAt:
+        updatedAt === undefined ? undefined : timestamp(updatedAt, alternate),
+    };
+  });
+}
+
+export function filePolicy(
+  data: unknown,
+  alternate: boolean,
+): FilePolicy | undefined {
+  if (data === undefined) return;
+  const policy = object(data);
+  const types = alternate ? policy.types : policy.accept;
+  if (!Array.isArray(types) || !types.length) invalid();
+  return {
+    accept: types.map(field),
+    maxBytes: positiveInt(alternate ? policy.bytes : policy.maxBytes),
+  };
+}
+
+export function attachment(data: unknown, alternate: boolean): Attachment {
+  const item = object(data);
+  const kind = alternate ? item.category : item.kind;
+  if (kind !== 'image' && kind !== 'file') invalid();
+  // Never follow a server-supplied link. Downloads use the authenticated route.
+  return {
+    id: field(alternate ? item.key : item.id),
+    kind,
+    name: field(alternate ? item.label : item.name),
+    size: positiveInt(alternate ? item.bytes : item.size),
+  };
+}
+
+function quote(data: unknown, alternate: boolean): Quote {
+  const item = object(data);
+  const id = field(alternate ? item.key : item.id);
+  if (alternate ? item.hidden === true : item.state === 'unavailable') {
+    return { id, state: 'unavailable' };
+  }
+  if (alternate ? item.hidden !== false : item.state !== 'available') invalid();
+  return {
+    id,
+    state: 'available',
+    author: field(alternate ? item.label : item.author),
+    excerpt: field(alternate ? item.snippet : item.excerpt),
+  };
+}
+
 export function message(data: unknown, alternate: boolean): RemoteMessage {
   const row = object(data);
   const clientId = alternate ? row.request_id : row.clientId;
-  const time = new Date(
-    alternate ? positiveInt(row.timestamp) : field(row.createdAt),
-  );
-  if (!Number.isFinite(time.getTime())) invalid();
   const delivery = alternate
     ? ['sent', 'delivered', 'seen'][positiveInt(row.receipt) - 1]
     : row.delivery;
   if (delivery !== 'sent' && delivery !== 'delivered' && delivery !== 'seen')
+    invalid();
+  const unavailable = alternate ? row.deleted : row.unavailable;
+  if (unavailable !== undefined && typeof unavailable !== 'boolean') invalid();
+  const file = alternate ? row.asset : row.attachment;
+  const reference = alternate ? row.reference : row.replyTo;
+  const body = unavailable ? '' : alternate ? row.content : row.body;
+  if (typeof body !== 'string' || (!body.trim() && !unavailable && !file))
     invalid();
   return {
     id: field(alternate ? row.message_id : row.id),
@@ -42,8 +125,13 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
     seq: positiveInt(alternate ? row.position : row.seq),
     version: positiveInt(alternate ? row.revision : row.version),
     senderId: field(alternate ? row.author : row.senderId),
-    body: field(alternate ? row.content : row.body),
-    createdAt: time.toISOString(),
+    body,
+    ...(unavailable && { unavailable }),
+    ...(!unavailable &&
+      file !== undefined && { attachment: attachment(file, alternate) }),
+    ...(!unavailable &&
+      reference !== undefined && { replyTo: quote(reference, alternate) }),
+    createdAt: timestamp(alternate ? row.timestamp : row.createdAt, alternate),
     delivery,
   };
 }

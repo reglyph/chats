@@ -1,90 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const api = 'http://127.0.0.1:4192';
-const events = /\/dialogs\/a\/events\?/;
-const history = /\/dialogs\/a\/messages\?/;
-const write = /\/dialogs\/a\/messages$/;
-
-function chat(page: Page) {
-  const field = page.getByRole('textbox', { name: 'Message', exact: true });
-  const log = page.getByRole('log', { name: 'Messages' });
-  return {
-    log,
-    rows: log.locator('[data-message-id]'),
-    field,
-    retry: page.getByRole('button', { name: 'Retry', exact: true }),
-    async send(text: string) {
-      await field.fill(text);
-      await field.press('Enter');
-      await expect(field).toHaveValue('');
-    },
-  };
-}
-
-function gate() {
-  let open!: () => void;
-  const wait = new Promise<void>((resolve) => {
-    open = resolve;
-  });
-  return { wait, open };
-}
-
-// Hold the real server response after the snapshot or write has completed.
-async function holdResponse(page: Page, url: RegExp) {
-  const received = gate();
-  const release = gate();
-  await page.route(
-    url,
-    async (route) => {
-      const response = await route.fetch();
-      received.open();
-      await release.wait;
-      await route.fulfill({ response });
-    },
-    { times: 1 },
-  );
-  return { ready: received.wait, release: release.open };
-}
-
-async function pauseEvents(page: Page) {
-  const resume = gate();
-  await page.route(events, async (route) => {
-    await resume.wait;
-    await route.continue();
-  });
-  return resume.open;
-}
-
-async function checkCookieIsolation(page: Page) {
-  const context = page.context();
-  if (context.browser()?.browserType().name() === 'chromium') {
-    const session = await context.newCDPSession(page);
-    await session.send('Network.setCookieControls', {
-      enableThirdPartyCookieRestriction: true,
-      disableThirdPartyCookieMetadata: true,
-      disableThirdPartyCookieHeuristics: true,
-    });
-  }
-  // The page runs on localhost and the API on a separate site, 127.0.0.1.
-  await context.addCookies([
-    {
-      name: 'host',
-      value: 'local',
-      url: 'http://localhost:4189',
-      sameSite: 'Strict',
-    },
-  ]);
-  const cookies: Promise<string | null>[] = [];
-  page.on('request', (request) => {
-    if (request.url().startsWith(api + '/')) {
-      cookies.push(request.headerValue('cookie'));
-    }
-  });
-  return async () => {
-    expect(cookies.length).toBeGreaterThan(0);
-    expect((await Promise.all(cookies)).filter(Boolean)).toEqual([]);
-  };
-}
+import { expect, test } from '@playwright/test';
+import {
+  api,
+  chat,
+  checkCookieIsolation,
+  events,
+  history,
+  holdResponse,
+  pauseEvents,
+  write,
+} from './chat';
 
 for (const format of ['standard', 'alternate']) {
   test(`${format} clients exchange messages across the snapshot gap and a lost acknowledgment`, async ({
@@ -114,11 +38,13 @@ for (const format of ['standard', 'alternate']) {
       await page.getByLabel('Next send').selectOption('drop');
       await visitor.send(question);
       await expect(visitor.retry).toBeVisible();
+      await expect(visitor.rows.last()).toContainText('Confirmation pending');
+      await expect(visitor.rows.last()).not.toContainText('Send failed');
       await visitor.field.fill('Keep this draft');
       await expect(visitor.retry).toHaveCSS('display', 'block');
       await expect(
         page.getByRole('button', { name: 'Send', exact: true }),
-      ).toHaveCSS('background-color', 'rgb(255, 63, 66)');
+      ).toHaveCSS('background-color', 'rgb(206, 36, 53)');
       const retry = page.waitForResponse(
         (response) =>
           write.test(response.url()) && response.request().method() === 'POST',

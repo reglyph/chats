@@ -3,7 +3,7 @@ import type { ChatMessage, SendPayload } from '@reglyph/chats';
 import { Conversation } from './Conversation';
 import { OrderCard } from './OrderCard';
 import { Toolbar, type Appearance } from './Toolbar';
-import { colors, personal, shop } from './data';
+import { personal, shop } from './data';
 import { Options } from './Options';
 import { useExample } from './editor/example';
 
@@ -44,7 +44,7 @@ export function Demo({
   const { heading, avatar, history } = support ? shop : personal;
   const defaults: Appearance = {
     theme: support ? 'dark' : 'light',
-    accent: support ? 'Red' : 'Blue',
+    accent: support ? 'red' : 'blue',
     radius: 8,
     timestamps: true,
     receipts: true,
@@ -80,7 +80,7 @@ export function Demo({
         <Conversation
           renderChat={renderChat}
           theme={theme}
-          accent={colors[accent]}
+          accent={accent}
           radius={`${radius}px`}
           avatar={avatar}
           settings={

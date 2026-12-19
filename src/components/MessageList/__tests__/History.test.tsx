@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { MessageList, type ChatMessage } from '../index.js';
+import { MessageList, type ChatMessage, type MessageAnchor } from '../index.js';
 
 const first: ChatMessage = {
   id: 'm1',
@@ -85,6 +85,28 @@ it('limits retry to a retryable failure and keeps actions around a custom body',
   expect(check).toHaveBeenCalledWith('local');
 });
 
+it('requires explicit retry permission for an unconfirmed send', () => {
+  const retry = vi.fn();
+  const check = vi.fn();
+  const uncertain = { ...pending, delivery: 'unknown' } as const;
+  const view = (retryable?: boolean) => (
+    <MessageList
+      messages={[{ ...uncertain, retryable }]}
+      onRetry={retry}
+      onCheckHistory={check}
+    />
+  );
+  const { rerender } = render(view());
+  expect(screen.queryByText('Retry')).toBeNull();
+  rerender(view(false));
+  expect(screen.queryByText('Retry')).toBeNull();
+  rerender(view(true));
+  expect(screen.getByText('Confirmation pending')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(retry).toHaveBeenCalledExactlyOnceWith(pending.id);
+  expect(check).not.toHaveBeenCalled();
+});
+
 it('groups across page joins using the host day, keeping the previous row and one avatar', () => {
   const dayKey = (iso: string) => iso.slice(0, 10);
   const props = {
@@ -150,6 +172,156 @@ it('announces new arrivals before a failed row without replaying older pages or 
   );
   expect(announcements).toBeEmptyDOMElement();
 });
+
+it('restores a saved offset before reporting visibility and falls back when the row disappears', () => {
+  const rows = [first];
+  const atEnd = vi.fn();
+  const save = vi.fn();
+  const { rerender } = render(
+    <MessageList
+      messages={rows}
+      initialAnchor={{ id: first.id, offset: -12 }}
+      onAtEndChange={atEnd}
+      loading
+    />,
+  );
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 600 },
+    clientHeight: { value: 200 },
+  });
+  const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+  const bounds = vi
+    .spyOn(row, 'getBoundingClientRect')
+    .mockImplementation(() => new DOMRect(0, 100 - log.scrollTop, 60, 40));
+  const renderList = () => (
+    <MessageList
+      messages={rows}
+      onAtEndChange={(value) => atEnd(value)}
+      onAnchorChange={(value) => save(value)}
+    />
+  );
+  rerender(renderList());
+  expect(log.scrollTop).toBe(112);
+  expect(atEnd.mock.calls).toEqual([[false]]);
+  bounds.mockClear();
+  rerender(renderList());
+  expect(bounds).not.toHaveBeenCalled();
+  log.scrollTop = 118;
+  fireEvent.scroll(log);
+  fireEvent.scroll(log);
+  expect(save.mock.calls).toEqual([[{ id: first.id, offset: -18 }]]);
+  rerender(<MessageList messages={[]} onAnchorChange={save} />);
+  expect(log.scrollTop).toBe(log.scrollHeight);
+  expect(save).toHaveBeenLastCalledWith(undefined);
+});
+
+it('discards the stale browser scroll position when a collapsed chat reopens', () => {
+  const atEnd = vi.fn();
+  const { rerender } = render(
+    <MessageList messages={[first]} onAtEndChange={atEnd} />,
+  );
+  const log = screen.getByRole('log');
+  let height = 300;
+  Object.defineProperties(log, {
+    scrollHeight: { get: () => (height ? 800 : 0) },
+    clientHeight: { get: () => height },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  height = 0;
+  rerender(
+    <MessageList
+      messages={[first, { ...first, id: 'm2' }]}
+      onAtEndChange={atEnd}
+    />,
+  );
+  height = 210;
+  fireEvent.scroll(log);
+  expect(log.scrollTop).toBe(log.scrollHeight);
+  expect(atEnd.mock.calls).toEqual([[true]]);
+});
+
+it('keeps the new messages shortcut across scrolling, collapse and dialog switches until reaching the end', () => {
+  let saved: MessageAnchor | undefined;
+  const save = vi.fn((value: MessageAnchor | undefined) => {
+    saved = value && Object.freeze(value);
+  });
+  let height = 200;
+  function measure() {
+    const log = screen.getByRole('log');
+    Object.defineProperties(log, {
+      scrollHeight: { value: 600 },
+      clientHeight: { get: () => height },
+    });
+    const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 100 - log.scrollTop, 60, 40),
+    );
+    return log;
+  }
+  const { rerender } = render(
+    <MessageList key="a" messages={[first]} onAnchorChange={save} />,
+  );
+  const log = measure();
+  log.scrollTop = 112;
+  fireEvent.scroll(log);
+  expect(saved).toEqual({ id: first.id, offset: -12 });
+  const rows = [first, { ...first, id: 'm2', text: 'New arrival' }];
+  const chat = (loading = false) => (
+    <MessageList
+      key="a"
+      messages={rows}
+      initialAnchor={saved}
+      onAnchorChange={save}
+      loading={loading}
+    />
+  );
+  rerender(chat());
+  expect(saved).toEqual({ id: first.id, offset: -12, hasNewMessages: true });
+  log.scrollTop = 118;
+  fireEvent.scroll(log);
+  height = 0;
+  log.scrollTop = 0;
+  fireEvent.scroll(log);
+  expect(saved).toEqual({ id: first.id, offset: -18, hasNewMessages: true });
+  rerender(<MessageList key="b" messages={[]} />);
+  expect(screen.queryByText('New messages')).toBeNull();
+  height = 200;
+  rerender(chat(true));
+  const restored = measure();
+  rerender(chat());
+  expect(restored.scrollTop).toBe(118);
+  expect(save).toHaveBeenCalledTimes(3);
+  fireEvent.click(screen.getByRole('button', { name: 'New messages' }));
+  expect(saved).toBeUndefined();
+  expect(screen.queryByText('New messages')).toBeNull();
+});
+
+it.each([
+  { hidden: true },
+  { 'aria-hidden': true },
+  { 'aria-hidden': 'true' },
+] as const)(
+  'hides the jump action and announcements alongside a hidden log %j',
+  (visibility) => {
+    const { container, rerender } = render(<MessageList messages={[first]} />);
+    const log = screen.getByRole('log');
+    Object.defineProperties(log, {
+      scrollHeight: { value: 600 },
+      clientHeight: { value: 200 },
+    });
+    fireEvent.scroll(log);
+    const messages = [first, { ...first, id: 'm2', text: 'New arrival' }];
+    rerender(<MessageList messages={messages} {...visibility} />);
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).not.toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(<MessageList messages={messages} aria-hidden="false" />);
+    expect(live).toBeVisible();
+    expect(screen.getByRole('button', { name: 'New messages' })).toBeVisible();
+  },
+);
 
 it('lets the host cancel upward pagination and exposes a single keyboard shortcut', () => {
   const load = vi.fn();

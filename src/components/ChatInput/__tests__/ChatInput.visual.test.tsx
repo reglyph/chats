@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/experimental-ct-react';
+import { ChatInput, type SendPayload } from '../index';
+
+test('ChatInput supports keyboard file selection and replacement at 320px', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const file = {
+    name: 'receipt-'.repeat(12) + '01.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Order 7'),
+  };
+  const sent: SendPayload[] = [];
+  let selections = 0;
+  const props = {
+    value: '',
+    onValueChange: () => {},
+    onFileSelect: () => {
+      selections++;
+    },
+    onSend: (payload: SendPayload) => {
+      sent.push(payload);
+    },
+    filePolicy: { accept: ['text/plain'], maxBytes: 1024 },
+    replyTo: {
+      state: 'available',
+      id: 'original',
+      author: 'River',
+      excerpt: 'Can you share your receipt?',
+    },
+    onClearReply: () => {},
+    onRemoveAttachment: () => {},
+  } as const;
+  const composer = await mount(<ChatInput {...props} />);
+  const send = composer.getByRole('button', { name: 'Send' });
+  const field = composer.getByRole('textbox');
+  for (const [index, name] of ['Attach file', 'Replace file'].entries()) {
+    const picker = composer.getByRole('button', { name });
+    await expect(picker).toHaveAccessibleDescription('TXT · Up to 1 KiB');
+    const chooser = page.waitForEvent('filechooser');
+    await picker.press('Enter');
+    await (await chooser).setFiles(file);
+    await expect.poll(() => selections).toBe(index + 1);
+    await expect(composer.locator('input[type=file]')).toHaveValue('');
+    await composer.update(
+      <ChatInput
+        {...props}
+        attachment={{ state: 'uploading', name: file.name }}
+      />,
+    );
+    await expect(send).toBeDisabled();
+    await field.press('Enter');
+    expect(sent).toHaveLength(0);
+  }
+  let retries = 0;
+  await composer.update(
+    <ChatInput
+      {...props}
+      attachment={{
+        state: 'failed',
+        name: file.name,
+        error: 'Connection lost.',
+      }}
+      onRetryUpload={() => {
+        retries++;
+      }}
+    />,
+  );
+  await expect(composer.getByRole('alert')).toContainText('Connection lost.');
+  await expect(send).toBeDisabled();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await composer.getByRole('button', { name: 'Retry upload' }).press('Space');
+  await expect.poll(() => retries).toBe(1);
+  await expect(field).toBeFocused();
+  await composer.update(
+    <ChatInput
+      {...props}
+      attachment={{
+        state: 'ready',
+        file: {
+          id: 'receipt',
+          kind: 'file',
+          name: file.name,
+          size: file.buffer.length,
+        },
+      }}
+    />,
+  );
+  await expect(send).toBeEnabled();
+  await field.press('Enter');
+  await expect
+    .poll(() => sent)
+    .toEqual([{ text: '', attachmentId: 'receipt', replyToId: 'original' }]);
+});

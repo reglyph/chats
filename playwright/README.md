@@ -9,7 +9,9 @@ npm run playwright:docker -- --project=chromium --grep Image
 ```
 
 The runner reads the Playwright version from the root lock and builds a matching
-image. Docker reuses the install layer until the manifests change. Source,
+Noble image. It uses the Node version from `.nvmrc`, its bundled npm and
+DejaVu Sans for the conversation baselines. Docker reuses the install
+layer until the runtime or manifests change. Source,
 styles and tsconfig are mounted read-only during checks. The container uses
 its own dependencies. There is no shared node_modules volume or shell dependency.
 
@@ -54,3 +56,19 @@ IME handling is exercised with synthetic composition events. A physical
 keyboard and device check is still needed before release. See
 `playwright/report-e2e/index.html` for the report. Traces from failures
 go to `playwright/test-results-e2e/`.
+
+Use `npm run test:e2e -- inbox.spec content.spec support.spec --workers 3`
+for conversation switches, reply and upload races, minimized support and
+focus restoration. The tests hold real responses to control their ordering.
+Run `npm run build` and `npm run test:widget` separately for the standalone
+script prototype.
+
+## Landing integration
+
+Run `npm run demo` in a sibling `reglyph-landing` checkout with the
+[playground integration](../README.md#run-the-playground-inside-the-reglyph-landing-page).
+It builds the nested site and serves it at `http://127.0.0.1:5188/playground`
+with a separate API on port 4193. Run `npm run test:landing` here to check
+the deep link, lazy assets, custom styles, cross-client file exchange and
+the static fallback on another hostname. Open `playwright/report-landing/index.html`
+for results. CI builds the nested assets independently of the external site.

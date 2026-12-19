@@ -13,3 +13,16 @@
 
   color-scheme: dark;
 }
+
+// Keep the focus ring legible against the panel even for pastel accents.
+@each $name, $background, $foreground in ('red', #ce2435, #fff),
+  ('orange', #ffa65e, #182237), ('lime', #d1ed6e, #182237),
+  ('mint', #5cdbad, #182237), ('blue', #7baaff, #182237),
+  ('violet', #b59aff, #182237), ('pink', #ff90cb, #182237)
+{
+  :where([data-rg-accent='#{$name}']) {
+    --rg-accent: #{$background};
+    --rg-on-accent: #{$foreground};
+    --rg-focus-ring: var(--rg-text);
+  }
+}

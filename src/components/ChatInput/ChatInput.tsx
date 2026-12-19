@@ -1,6 +1,10 @@
 import * as React from 'react';
+import { formatFileSize as defaultSize } from '../Message/file.js';
 import { chatInput } from './chat-input/chat-input.js';
-import { SendButton } from './SendButton.js';
+import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';
+import { FilePicker } from './FilePicker.js';
+import { defaultLabels } from './labels.js';
+import { ActionButton } from './ActionButton.js';
 import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
 
 export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
@@ -11,6 +15,19 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       onSend,
       error,
       sendLabel = 'Send',
+      'labels': overrides,
+      replyTo,
+      onClearReply,
+      attachment,
+      onRetryUpload,
+      onRemoveAttachment,
+      trustedAttachmentOrigins,
+      formatFileSize = defaultSize,
+      filePolicy,
+      onFileSelect,
+      renderAttachButton,
+      renderAttachment,
+      renderReply,
       renderSendButton,
       className,
       disabled,
@@ -29,14 +46,40 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     const sendButton = React.useRef<HTMLButtonElement>(null);
     const composing = React.useRef(false);
     const errorId = React.useId();
+    const replyId = React.useId();
+    const fileId = React.useId();
     React.useImperativeHandle(ref, () => field.current!, []);
 
-    const canSend = !disabled && !readOnly && value.trim().length > 0;
+    const labels = { ...defaultLabels, ...overrides };
+    const locked = Boolean(disabled || readOnly);
+    const picker =
+      filePolicy &&
+      filePolicy.accept.length > 0 &&
+      filePolicy.maxBytes > 0 &&
+      onFileSelect;
+    const canSend =
+      !locked &&
+      replyTo?.state !== 'unavailable' &&
+      (attachment ? attachment.state === 'ready' : value.trim().length > 0);
+
+    function draftAction(action?: () => void) {
+      if (!action) return;
+      return () => {
+        field.current?.focus({ preventScroll: true });
+        action();
+      };
+    }
 
     function send() {
       if (!canSend || composing.current) return;
       field.current?.focus({ preventScroll: true });
-      onSend({ text: value });
+      onSend({
+        text: value,
+        ...(replyTo && { replyToId: replyTo.id }),
+        ...(attachment?.state === 'ready' && {
+          attachmentId: attachment.file.id,
+        }),
+      });
     }
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -76,12 +119,51 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     };
 
     return (
-      <div className={chatInput()}>
+      <div
+        hidden={rest.hidden}
+        className={chatInput({ files: Boolean(picker) })}
+      >
+        {replyTo && (
+          <ReplyPreview
+            id={replyId}
+            replyTo={replyTo}
+            labels={labels}
+            disabled={locked}
+            onRemove={draftAction(onClearReply)}
+            render={renderReply}
+          />
+        )}
+        {attachment && (
+          <AttachmentPreview
+            id={fileId}
+            attachment={attachment}
+            labels={labels}
+            disabled={locked}
+            onRetry={draftAction(onRetryUpload)}
+            onRemove={draftAction(onRemoveAttachment)}
+            trustedAttachmentOrigins={trustedAttachmentOrigins}
+            formatFileSize={formatFileSize}
+            render={renderAttachment}
+          />
+        )}
+        {picker && (
+          <FilePicker
+            policy={filePolicy}
+            onFileSelect={picker}
+            label={attachment ? labels.replaceFile : labels.attachFile}
+            limits={labels.fileLimits(filePolicy)}
+            disabled={locked}
+            render={renderAttachButton}
+          />
+        )}
         <textarea
           rows={value.split('\n', 5).length}
-          aria-label="Message"
-          placeholder="Type a message…"
           {...rest}
+          aria-label={
+            rest['aria-label'] ??
+            (rest['aria-labelledby'] ? undefined : 'Message')
+          }
+          placeholder={rest.placeholder ?? 'Type a message…'}
           ref={field}
           className={chatInput('field', className)}
           value={value}
@@ -89,9 +171,14 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           readOnly={readOnly}
           aria-invalid={error ? true : invalid}
           aria-describedby={
-            error
-              ? [describedBy, errorId].filter(Boolean).join(' ')
-              : describedBy
+            [
+              describedBy,
+              replyTo && replyId,
+              attachment && fileId,
+              error && errorId,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
           }
           onChange={(event) => {
             onChange?.(event);
@@ -109,7 +196,11 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             composing.current = false;
           }}
         />
-        <SendButton buttonProps={buttonProps} render={renderSendButton} />
+        <ActionButton
+          icon="send"
+          buttonProps={buttonProps}
+          render={renderSendButton}
+        />
         {error && (
           <div className={chatInput('error')} id={errorId} role="alert">
             {error}

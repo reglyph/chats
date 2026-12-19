@@ -3,11 +3,13 @@ import type { JSXElement, Node } from '@babel/types';
 import * as React from 'react';
 import {
   Avatar,
+  chatAccents,
   ChatContainer,
   ChatHeader,
   ChatInput,
   Message,
   MessageList,
+  Status,
 } from '@reglyph/chats';
 import type { ChatBindings } from '../Conversation';
 
@@ -58,6 +60,7 @@ function group(...args: Parameters<typeof leaf>): Tag {
 const tags: Record<string, Tag> = {
   'ChatContainer': group(ChatContainer, {
     className: oneOf('panel'),
+    accent: { bind: 'accent', literal: oneOf(...chatAccents) },
     theme: { bind: 'theme', literal: oneOf('light', 'dark') },
   }),
   'ChatHeader': leaf(
@@ -107,6 +110,11 @@ const tags: Record<string, Tag> = {
     },
     ['name'],
   ),
+  'Status': leaf(Status, {
+    status: oneOf('online', 'offline', 'dnd'),
+    label: text,
+    compact: flag,
+  }),
   'Message': group(Message, { type: oneOf('incoming', 'outgoing', 'system') }, [
     'type',
   ]),
@@ -170,7 +178,6 @@ const safeCSS: Check = (value) =>
     ? cssLiteral.test(value)
     : typeof value === 'number' && value <= 1000;
 const tokens = new Map<string, keyof Bindings>([
-  ['--rg-accent', 'accent'],
   ['--rg-radius-message', 'radius'],
 ]);
 
