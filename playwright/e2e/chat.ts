@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Request } from '@playwright/test';
 
 export const api = 'http://127.0.0.1:4192';
 export const events = /\/dialogs\/a\/events\?/;
@@ -75,12 +75,15 @@ export async function checkCookieIsolation(page: Page) {
     },
   ]);
   const cookies: Promise<string | null>[] = [];
-  page.on('request', (request) => {
+  const collect = (request: Request) => {
     if (request.url().startsWith(api + '/')) {
       cookies.push(request.headerValue('cookie'));
     }
-  });
+  };
+  page.on('request', collect);
   return async () => {
+    // Stop taking samples before awaiting the last headers and closing the context.
+    page.off('request', collect);
     expect(cookies.length).toBeGreaterThan(0);
     expect((await Promise.all(cookies)).filter(Boolean)).toEqual([]);
   };
