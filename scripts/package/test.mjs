@@ -61,13 +61,22 @@ function pack(directory) {
     ),
   );
   const paths = archive.files.map((file) => file.path);
+  assert.deepEqual(archive.bundled, [], 'No bundled npm dependencies');
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json')));
+  assert.deepEqual(Object.keys(dependencies), ['@bem-react/classname']);
   const ui = readFileSync(join(root, 'dist/chats.js'), 'utf8');
   assert.doesNotMatch(
     ui,
     /\b(fetch|ChatClient|createHttpAdapter)\b/,
     'Keep the transport out of the UI bundle',
   );
-  for (const name of ['chats.js', 'index.d.ts', 'styles.css', 'widget.js']) {
+  for (const name of [
+    'chats.js',
+    'index.d.ts',
+    'styles.css',
+    'styles.css.d.ts',
+    'widget.js',
+  ]) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
   for (const file of paths) {
@@ -171,6 +180,9 @@ function build(dir) {
       'NodeNext',
       '--moduleResolution',
       'NodeNext',
+      '--types',
+      'react,react-dom',
+      '--noUncheckedSideEffectImports',
     );
   }
   run('node_modules/vite/bin/vite.js', 'build');
@@ -273,11 +285,27 @@ async function checkChats(page) {
   await showOrders.click();
   await expect(orders.getByText('Check my invoice')).toHaveCount(0);
   await orders.getByRole('button', { name: 'Reply' }).click();
-  await orders.locator('input[type=file]').setInputFiles({
+  const picker = orders.locator('input[type=file]');
+  await picker.setInputFiles({
+    name: 'empty.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.alloc(0),
+  });
+  await expect(orders.getByRole('alert')).toContainText(
+    'nonempty text receipt',
+  );
+  await expect(orders.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  await expect(
+    orders.getByRole('button', { name: 'Cancel reply' }),
+  ).toBeVisible();
+  await picker.setInputFiles({
     name: 'receipt.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('42'),
   });
+  await expect(
+    orders.getByRole('status').filter({ hasText: 'Ready to send' }),
+  ).toContainText('receipt.txt');
   await orders.getByRole('button', { name: 'Submit' }).click();
   const sent = orders.getByRole('log');
   await expect(sent.getByText('receipt.txt')).toBeVisible();

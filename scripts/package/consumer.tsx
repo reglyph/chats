@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
   MessageList,
   Search,
   SupportWidget,
+  type Attachment,
   type ChatMessage,
   type DraftAttachment,
   type ImageProps,
@@ -25,6 +26,21 @@ const imageProps: ImageProps = {
   variant: 'circle',
 };
 
+// A local stand-in for an application upload. Only the result type comes from the UI.
+async function uploadReceipt(
+  file: File,
+  signal: AbortSignal,
+): Promise<Attachment> {
+  if (
+    file.type !== 'text/plain' ||
+    file.size > 1024 ||
+    !(await file.text()).trim()
+  )
+    throw new Error('Choose a nonempty text receipt up to 1 KiB.');
+  signal.throwIfAborted();
+  return { id: 'ticket', kind: 'file', name: file.name, size: file.size };
+}
+
 function Chat({
   heading,
   theme,
@@ -34,6 +50,28 @@ function Chat({
 }) {
   const [value, setValue] = useState('');
   const [attachment, setAttachment] = useState<DraftAttachment>();
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function selectFile(file: File) {
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
+    setAttachment({ state: 'uploading', name: file.name });
+    try {
+      const uploaded = await uploadReceipt(file, request.signal);
+      if (!request.signal.aborted)
+        setAttachment({ state: 'ready', file: uploaded });
+    } catch {
+      if (!request.signal.aborted)
+        setAttachment({
+          state: 'failed',
+          name: file.name,
+          error: 'Choose a nonempty text receipt up to 1 KiB.',
+          retryable: false,
+        });
+    }
+  }
   const [replyTo, setReplyTo] = useState<Quote>();
   const [messages, setMessages] = useState<readonly ChatMessage[]>([
     {
@@ -103,21 +141,11 @@ function Chat({
         onClearReply={() => setReplyTo(undefined)}
         attachment={attachment}
         filePolicy={{ accept: ['text/plain'], maxBytes: 1024 }}
-        onFileSelect={
-          custom
-            ? (file) =>
-                setAttachment({
-                  state: 'ready',
-                  file: {
-                    id: 'ticket',
-                    kind: 'file',
-                    name: file.name,
-                    size: file.size,
-                  },
-                })
-            : undefined
-        }
-        onRemoveAttachment={() => setAttachment(undefined)}
+        onFileSelect={custom ? selectFile : undefined}
+        onRemoveAttachment={() => {
+          pending.current?.abort();
+          setAttachment(undefined);
+        }}
         onValueChange={setValue}
         onSend={({ text, attachmentId, replyToId }) => {
           setMessages((previous) => [
@@ -255,4 +283,8 @@ export function Consumer() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Consumer />);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Consumer />
+  </StrictMode>,
+);
