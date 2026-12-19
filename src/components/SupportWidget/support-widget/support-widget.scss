@@ -1,6 +1,8 @@
 @use '../../variables';
 
 $block: '.#{variables.$ns}support-widget';
+$panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
+$focus-halo: 0 0 0 2px var(--rg-surface, #fff);
 
 #{$block} {
   position: fixed;
@@ -62,7 +64,11 @@ $block: '.#{variables.$ns}support-widget';
     border-radius: var(--rg-widget-radius, 16px);
     background-color: var(--rg-surface, #fff);
     color: var(--rg-text, #191d28);
-    box-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
+    box-shadow: $panel-shadow;
+
+    &:focus-visible {
+      box-shadow: $focus-halo, $panel-shadow;
+    }
   }
 
   &__launcher {
@@ -83,6 +89,10 @@ $block: '.#{variables.$ns}support-widget';
     font: inherit;
     overflow-wrap: anywhere;
     cursor: pointer;
+
+    &:focus-visible {
+      box-shadow: $focus-halo;
+    }
   }
 
   &__badge {

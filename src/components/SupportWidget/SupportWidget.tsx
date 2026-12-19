@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ChatAppearance } from '../ChatContainer/appearance.js';
 import { supportWidget } from './support-widget/support-widget.js';
 import type {
   LauncherRenderProps,
@@ -109,6 +110,10 @@ export const SupportWidget = React.forwardRef<
     },
     ref,
   ) => {
+    const appearance = React.useMemo(
+      () => ({ theme, accent }),
+      [theme, accent],
+    );
     const root = React.useRef<HTMLDivElement>(null);
     const launcher = React.useRef<HTMLButtonElement>(null);
     const panel = React.useRef<HTMLDivElement>(null);
@@ -196,7 +201,9 @@ export const SupportWidget = React.forwardRef<
           className={supportWidget('panel')}
           hidden={!open}
         >
-          {children}
+          <ChatAppearance.Provider value={appearance}>
+            {children}
+          </ChatAppearance.Provider>
         </div>
       </div>
     );

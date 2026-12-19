@@ -32,7 +32,7 @@ function Example(props: SupportWidgetProps) {
           props.onOpenChange(next);
         }}
       >
-        <ChatContainer theme={props.theme} accent={props.accent}>
+        <ChatContainer>
           <ChatHeader
             heading="Support"
             avatar={

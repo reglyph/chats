@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { expect, it, vi } from 'vitest';
+import { ChatContainer } from '../../ChatContainer/index.js';
 import { SupportWidget } from '../index.js';
 
 function Conversation() {
@@ -11,6 +12,44 @@ function Conversation() {
     </SupportWidget>
   );
 }
+
+it('shares the nearest widget preset while keeping container overrides local', () => {
+  const props = { open: true, onOpenChange: vi.fn() };
+  const content = (
+    <div>
+      <ChatContainer aria-label="Orders" theme="light">
+        <ChatContainer aria-label="Details" />
+      </ChatContainer>
+      <ChatContainer aria-label="Returns" accent="mint" />
+      <SupportWidget {...props} accent="violet">
+        <ChatContainer aria-label="Billing" />
+      </SupportWidget>
+    </div>
+  );
+  const { rerender } = render(
+    <SupportWidget {...props} theme="dark" accent="red">
+      {content}
+    </SupportWidget>,
+  );
+  const orders = screen.getByRole('region', { name: 'Orders' });
+  const details = screen.getByRole('region', { name: 'Details' });
+  const returns = screen.getByRole('region', { name: 'Returns' });
+  const billing = screen.getByRole('region', { name: 'Billing' });
+  expect(orders).toHaveAttribute('data-rg-theme', 'light');
+  expect(orders).toHaveAttribute('data-rg-accent', 'red');
+  expect(details).toHaveAttribute('data-rg-theme', 'dark');
+  expect(details).toHaveAttribute('data-rg-accent', 'red');
+  expect(returns).toHaveAttribute('data-rg-theme', 'dark');
+  expect(returns).toHaveAttribute('data-rg-accent', 'mint');
+  expect(billing).toHaveAttribute('data-rg-theme', 'light');
+  expect(billing).toHaveAttribute('data-rg-accent', 'violet');
+
+  rerender(<SupportWidget {...props}>{content}</SupportWidget>);
+  expect(details).toHaveAttribute('data-rg-theme', 'light');
+  expect(details).not.toHaveAttribute('data-rg-accent');
+  expect(returns).toHaveAttribute('data-rg-accent', 'mint');
+  expect(billing).toHaveAttribute('data-rg-accent', 'violet');
+});
 
 it('opens and minimizes a nonmodal chat without submitting the host form or losing a draft', () => {
   const submit = vi.fn();

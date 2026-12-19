@@ -4,7 +4,7 @@ import type { ChatSidebarProps } from './types/common.js';
 
 export const ChatSidebar = React.forwardRef<HTMLElement, ChatSidebarProps>(
   ({ className, ...rest }, ref) => (
-    <aside
+    <nav
       {...rest}
       aria-label={
         rest['aria-label'] ?? (rest['aria-labelledby'] ? undefined : 'Inbox')

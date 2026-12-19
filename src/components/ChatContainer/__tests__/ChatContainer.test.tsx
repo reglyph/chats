@@ -67,5 +67,6 @@ it('keeps the name, ref, dimensions and theme local to each section', () => {
   expect(shop).toHaveAttribute('data-rg-theme', 'dark');
   expect(shop).toHaveStyle({ 'height': '360px', '--rg-accent': 'navy' });
   expect(billing).toHaveAttribute('data-rg-theme', 'light');
+  expect(billing).not.toHaveAttribute('data-rg-accent');
   expect(billing).not.toHaveAttribute('style');
 });
