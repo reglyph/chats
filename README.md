@@ -6,6 +6,9 @@ work with a local array or your own API.
 
 ## Try it locally
 
+Use Node 22.17.0 from `.nvmrc`. Run these commands in a checkout of
+[develop](https://github.com/reglyph/chats/tree/develop).
+
 ```sh
 npm ci
 npm run dev
@@ -48,8 +51,10 @@ clients start with different API formats and use the same React components.
    for two older pages. Stay there while the other client sends a message,
    then select **New messages** to jump back and mark it read.
 2. Select **Pause polling** and set **Next send** to **Drop after saving**.
-   Send a message, type a new draft and select **Retry**. Resume polling.
-   Both clients show a single copy and your new draft stays in the editor.
+   Send a message. The outgoing row shows **Confirmation pending**.
+   Type another draft and select **Retry**. The client reuses the saved
+   request key. Resume polling. Both clients show a single copy and your
+   draft stays in the editor. **Reject before saving** produces **Send failed**.
 3. Turn off **Idempotent sends** and repeat with polling paused. The client
    shows **Confirmation pending** and offers **Check history**. Sending
    again could create a duplicate.
@@ -63,7 +68,7 @@ clients start with different API formats and use the same React components.
    from the agent window and reopen the widget to read it.
 
 Use synthetic data only. Restarting the service clears its history and files.
-See the [example](examples/playground/HttpDemo.tsx) and [API guide](examples/api/README.md).
+See the [example](https://github.com/reglyph/chats/blob/develop/examples/playground/HttpDemo.tsx) and [API guide](https://github.com/reglyph/chats/blob/develop/examples/api/README.md).
 The reference client lives in the repository
 and stays outside the React bundle. `npm run dev` still runs the local
 editor on its own.
@@ -85,11 +90,11 @@ editor on its own.
    selection or retry. Reselect a file to change its uploaded name.
 
 **View code** starts at `HttpDemo.tsx` in HTTP mode. Look for `privateNames`
-to replace the upload function. The [reference client](integration/reference/client.ts)
-and [upload callback type](integration/reference/files.ts) are examples in this
-repository. In your own app, wire [ChatInput](src/components/ChatInput/README.md#reply-with-a-file)
+to replace the upload function. The [reference client](https://github.com/reglyph/chats/blob/develop/integration/reference/client.ts)
+and [upload callback type](https://github.com/reglyph/chats/blob/develop/integration/reference/files.ts) are examples in this
+repository. In your own app, wire [ChatInput](https://github.com/reglyph/chats/blob/develop/src/components/ChatInput/README.md#reply-with-a-file)
 to your state through `onFileSelect`, `attachment` and `filePolicy`. Customize
-[MessageList](src/components/MessageList/README.md#replies-and-attachments)
+[MessageList](https://github.com/reglyph/chats/blob/develop/src/components/MessageList/README.md#replies-and-attachments)
 with `renderAttachment`, `renderQuote` and `renderReplyButton`.
 
 ### Live editor
@@ -106,21 +111,23 @@ unique string `id`, a `type` (`incoming`, `outgoing` or `system`), `text`
 and an ISO `createdAt` timestamp with a time zone. The `local-` prefix
 is reserved for messages sent in the preview.
 
-The editor accepts [supported JSX elements and props](examples/playground/editor/parseChat.ts),
+The editor accepts [supported JSX elements and props](https://github.com/reglyph/chats/blob/develop/examples/playground/editor/parseChat.ts),
 literal values and the bindings shown in the example. It does not execute
 JavaScript expressions or imports. Each file keeps its last valid preview
 while you fix errors. **Restore example** restores both files for that chat
 and keeps your draft and sent messages. Reloading clears all changes.
 
-- [Conversation](examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
-- [Demo](examples/playground/Demo.tsx) replaces message content with an [order card](examples/playground/OrderCard.tsx) while keeping time and status.
-- [Custom CSS](examples/playground/unstyled.tsx) uses only [host styles](examples/playground/custom.css) and keeps keyboard focus visible.
+- [Conversation](https://github.com/reglyph/chats/blob/develop/examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
+- [Demo](https://github.com/reglyph/chats/blob/develop/examples/playground/Demo.tsx) replaces message content with an [order card](https://github.com/reglyph/chats/blob/develop/examples/playground/OrderCard.tsx) while keeping time and status.
+- [Custom CSS](https://github.com/reglyph/chats/blob/develop/examples/playground/unstyled.tsx) uses only [host styles](https://github.com/reglyph/chats/blob/develop/examples/playground/custom.css) and keeps keyboard focus visible.
 
 ## React usage
 
 The development package is private. Run `npm run build` and `npm pack`,
-then install the resulting archive in your React app. The tested React and
-React DOM pairs are 18.3.1 and 19.1.0.
+then run `npm install /path/to/reglyph-chats-0.0.3.tgz` in your React app.
+The tested React and React DOM pairs are 18.3.1 and 19.1.0. The archive
+provides ESM, TypeScript declarations and a separate CSS entry with its
+own declaration for strict side-effect imports. Your bundler loads the CSS.
 
 ```tsx
 import { useState } from 'react';
@@ -162,41 +169,95 @@ This append-only example uses the array length as a local ID. For server
 history, supply stable unique IDs and ISO timestamps in chronological order.
 Clear the draft when the host accepts the send into its queue.
 
+### Compose an inbox and a React support widget
+
+The [consumer app](https://github.com/reglyph/chats/blob/develop/scripts/package/consumer.tsx) renders a searchable inbox
+next to a support launcher and a host field. The order chat supplies its own
+header, order card, send button and asynchronous file handler. The billing
+chat keeps the defaults. Run `npm run test:package -- 19.1.0` after building
+to exercise this setup in a clean project.
+
+For an inbox, filter loaded `DialogSummary` values with `Search` and pass
+them to `DialogList` inside `ChatSidebar`. Keep the active ID separate from
+the filter. Store drafts, quotes, files and reading anchors by session and
+conversation. The [agent view](https://github.com/reglyph/chats/blob/develop/examples/playground/AgentInbox.tsx) restores
+focus to the selected card or the search field when the filter hides it.
+
+For React support, wrap a conversation in `SupportWidget`. Keep the session
+and unread count in the host so they survive minimizing. This example uses
+the local `Chat` above. Supply a connected conversation for remote messages.
+
+```tsx
+import { useState } from 'react';
+import { SupportWidget } from '@reglyph/chats';
+
+export function Support({ unread }: { unread: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SupportWidget
+      open={open}
+      onOpenChange={setOpen}
+      unreadCount={unread}
+      theme="dark"
+      accent="violet"
+    >
+      <Chat />
+    </SupportWidget>
+  );
+}
+```
+
+Opening focuses the nonmodal panel. Escape inside it returns focus to the
+launcher. Closing preserves the mounted children. On sign-out, dispose of
+the previous client and unmount its conversation before showing another user.
+The [HTTP composition](https://github.com/reglyph/chats/blob/develop/examples/playground/HttpDemo.tsx) shows how to refresh
+badges while minimized and mark messages read only when the latest row is visible.
+
 ## Components and styling
 
-| Component                                                   | Purpose                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| [ChatContainer](src/components/ChatContainer/README.md)     | Set a height, a light or dark theme and per-instance CSS variables. |
-| [ChatHeader](src/components/ChatHeader/README.md)           | Supply a heading, avatar, subtitle and actions.                     |
-| [MessageList](src/components/MessageList/README.md)         | Render a named log with custom content, metadata or entire rows.    |
-| [MessageGroup](src/components/MessageGroup/README.md)       | Share one avatar across adjacent messages.                          |
-| [Separator](src/components/Separator/README.md)             | Label a day boundary or unread marker.                              |
-| [ChatScrollbar](src/components/ChatScrollbar/README.md)     | Style a native keyboard-scrollable viewport.                        |
-| [Loader](src/components/Loader/README.md)                   | Provide a loading label, skeleton or custom placeholder.            |
-| [TypingIndicator](src/components/TypingIndicator/README.md) | Announce host-supplied typing text in a reserved line.              |
-| [Message](src/components/Message/README.md)                 | Compose sender, body, time and other metadata.                      |
-| [ChatInput](src/components/ChatInput/README.md)             | Control a multiline editor, errors and send button.                 |
-| [Avatar](src/components/Avatar/README.md)                   | Show an image, initials or a fallback.                              |
-| [Image](src/components/Image/README.md)                     | Control dimensions, loading priority and corner shape.              |
+| Component                                                                                                 | Purpose                                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [ChatContainer](https://github.com/reglyph/chats/blob/develop/src/components/ChatContainer/README.md)     | Set a height, a light or dark theme and per-instance CSS variables. |
+| [ChatHeader](https://github.com/reglyph/chats/blob/develop/src/components/ChatHeader/README.md)           | Supply a heading, avatar, subtitle and actions.                     |
+| [MessageList](https://github.com/reglyph/chats/blob/develop/src/components/MessageList/README.md)         | Render a named log with custom content, metadata or entire rows.    |
+| [MessageGroup](https://github.com/reglyph/chats/blob/develop/src/components/MessageGroup/README.md)       | Share one avatar across adjacent messages.                          |
+| [Separator](https://github.com/reglyph/chats/blob/develop/src/components/Separator/README.md)             | Label a day boundary or unread marker.                              |
+| [ChatScrollbar](https://github.com/reglyph/chats/blob/develop/src/components/ChatScrollbar/README.md)     | Style a native keyboard-scrollable viewport.                        |
+| [Loader](https://github.com/reglyph/chats/blob/develop/src/components/Loader/README.md)                   | Provide a loading label, skeleton or custom placeholder.            |
+| [TypingIndicator](https://github.com/reglyph/chats/blob/develop/src/components/TypingIndicator/README.md) | Announce host-supplied typing text in a reserved line.              |
+| [Message](https://github.com/reglyph/chats/blob/develop/src/components/Message/README.md)                 | Compose sender, body, time and other metadata.                      |
+| [ChatInput](https://github.com/reglyph/chats/blob/develop/src/components/ChatInput/README.md)             | Control a multiline editor, errors and send button.                 |
+| [ChatSidebar](https://github.com/reglyph/chats/blob/develop/src/components/ChatSidebar/README.md)         | Compose inbox navigation and search.                                |
+| [DialogList](https://github.com/reglyph/chats/blob/develop/src/components/DialogList/README.md)           | Select a conversation and handle loading, errors and empty results. |
+| [DialogCard](https://github.com/reglyph/chats/blob/develop/src/components/DialogCard/README.md)           | Show a preview, last update and unread badge.                       |
+| [Search](https://github.com/reglyph/chats/blob/develop/src/components/Search/README.md)                   | Edit and clear a controlled search query.                           |
+| [Status](https://github.com/reglyph/chats/blob/develop/src/components/Status/README.md)                   | Pair a presence indicator with an accessible label.                 |
+| [AvatarGroup](https://github.com/reglyph/chats/blob/develop/src/components/AvatarGroup/README.md)         | Show team members with an overflow count.                           |
+| [SupportWidget](https://github.com/reglyph/chats/blob/develop/src/components/SupportWidget/README.md)     | Control a launcher and nonmodal panel.                              |
+| [Avatar](https://github.com/reglyph/chats/blob/develop/src/components/Avatar/README.md)                   | Show an image, initials or a fallback.                              |
+| [Image](https://github.com/reglyph/chats/blob/develop/src/components/Image/README.md)                     | Control dimensions, loading priority and corner shape.              |
 
-Use `theme="dark"` on a container or customize `--rg-accent`,
+Use `theme="dark"` on a container or widget. The `accent` presets are
+`red`, `orange`, `lime`, `mint`, `blue`, `violet` and `pink`.
+For a custom palette set `--rg-accent`,
 `--rg-on-accent`, `--rg-radius-message` and `--rg-spacing-base` on a single
-instance. See the [theme defaults](styles/themes/common/_index.scss).
+instance. See the [theme defaults](https://github.com/reglyph/chats/blob/develop/styles/themes/common/_index.scss).
 The package loads no remote fonts.
 
 When migrating from 0.2.0, import `@reglyph/chats/styles.css` explicitly
 for the built-in theme. Both `Message.Sender` and `MessageSender` work,
-as do `Message.Body` and `MessageBody`. The [migration fixture](scripts/package/legacy.tsx)
+as do `Message.Body` and `MessageBody`. The [migration fixture](https://github.com/reglyph/chats/blob/develop/scripts/package/legacy.tsx)
 runs against the published version and the local archive.
 
 `ChatMessage` is now a discriminated union. Use an
 intersection such as `ChatMessage & { orderId?: string }` to add fields.
+Render callbacks receive the base type. Look up extra fields by stable ID.
 Only outgoing messages accept `delivery` and `retryable`. The built-in
-metadata includes delivery when supplied. See the [changelog](CHANGELOG.md).
+metadata includes delivery when supplied. See the [changelog](https://github.com/reglyph/chats/blob/develop/CHANGELOG.md).
 
 ## Standalone script preview
 
-After `npm run build`, open [examples/plain-html/index.html](examples/plain-html/index.html)
+After `npm run build`, open [examples/plain-html/index.html](https://github.com/reglyph/chats/blob/develop/examples/plain-html/index.html)
 and select **Support**. This standalone prototype only tests loading and
 closing a panel. It has no chat service, history or authentication.
 
@@ -207,4 +268,4 @@ one classic script.
 <script defer src="/widget.js" data-widget-id="store"></script>
 ```
 
-See [Contributing](CONTRIBUTING.md) for checks and Storybook.
+See [Contributing](https://github.com/reglyph/chats/blob/develop/CONTRIBUTING.md) for checks and Storybook.

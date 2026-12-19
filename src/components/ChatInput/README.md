@@ -43,6 +43,13 @@ export function Composer({ commit }: Props) {
 
 Keep the text, one optional quote and one optional attachment together in each conversation's draft. The [HTTP playground](../../../examples/playground/HttpDemo.tsx) connects the editor to the reference client.
 
+`client` and `upload` below are host code. The optional uploader receives
+`(file, { dialogId, signal })` and resolves to an `Attachment`. Without that
+callback the reference client uses `adapter.upload`. The [archive consumer](../../../scripts/package/consumer.tsx)
+also demonstrates an independent file handler using only public UI types.
+Key the editor by conversation to reset transient input and composition
+state. Keep the draft in the host so it survives remounting.
+
 ```tsx
 <ChatInput
   value={state.draft}

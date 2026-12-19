@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Inbox and React support
+
+- Added `ChatSidebar`, `DialogList`, `DialogCard`, `Search` and `Status`.
+  The agent example preserves drafts, quotes, files, scroll positions and
+  unread messages across conversations and restores keyboard focus on Back.
+- Added `SupportWidget` and `AvatarGroup`. The host controls visibility,
+  launcher content, unread counts and the conversation. The nonmodal panel
+  preserves drafts on minimize and handles Escape locally.
+- Added seven paired accent presets, `MessageAnchor`, `initialAnchor` and
+  `onAnchorChange`. Stable list props now skip redundant row rendering.
+- The reference client reports a lost acknowledgment as `unknown`, even
+  for an idempotent API. Retry for an unknown row requires explicit
+  `retryable: true` and a handler. Confirmed rejections still use `failed`.
+- Added a declaration for the explicit CSS import in strict TypeScript
+  projects. The React package keeps its existing entry points. The demo
+  includes a separate nested build for the local Reglyph landing page.
+
 ### Replies and attachments
 
 - Added controlled replies and an optional single-file picker to `ChatInput`.
@@ -13,6 +30,9 @@
 - Added authenticated multipart transfers, an alternate upload protocol,
   failure simulation and a custom uploader to the local
   [HTTP demo](README.md#reply-and-send-a-file).
+- Removed stale quote text before custom renderers run. Returning to a
+  conversation cancels obsolete navigation. Editing a rejected quote
+  preserves host file links.
 
 ### Conversation history
 

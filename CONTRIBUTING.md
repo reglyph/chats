@@ -7,14 +7,17 @@ example. Keep releases on `release/<version>` and merge approved releases into
 a production fix and include it in both long-lived branches.
 
 ```sh
-npm ci
-npm exec -- playwright install chromium
+npm ci --no-audit
+npm run lint:security
+npm run playwright:install
 npm start
 ```
 
 Open **Components → ChatContainer → Themes** in Storybook to compare
-four independent conversations. On Linux, add `--with-deps` to the browser
-installation if system libraries are missing.
+four independent conversations. The browser command installs all three
+engines with their system dependencies. CI uses Ubuntu 24.04 for native
+Playwright 1.57 runs. For Storybook alone install Chromium with
+`npm exec --no -- playwright install --with-deps chromium`.
 
 Run `npm run dev` for the [interactive playground](examples/playground).
 Keep its React and CSS imports public. The [Vite config](vite.playground.config.ts)
@@ -27,7 +30,8 @@ For two independent HTTP clients, run `npm run demo` and follow the
 and state in [integration/reference](integration/reference), synthetic
 fixtures in [examples/api](examples/api) and browser behavior in components.
 Verify both formats with `npm run test:unit -- integration` and
-`npm run test:e2e -- exchange.spec history.spec`. These tests use separate
+`npm run test:e2e -- exchange.spec history.spec content.spec inbox.spec support.spec`.
+These tests use separate
 ports from the development demo. No production service or credentials are required.
 
 ## Language and visual identity
@@ -81,6 +85,12 @@ the published 0.2.0 package. These checks require registry access and
 Chromium. The widget and playground suites run in all three browser
 engines. Their reports are in `playwright/report-widget/` and
 `playwright/report-e2e/` respectively.
+
+Build the nested playground with `npm run build:landing`. The
+[landing checks](playwright/README.md#landing-integration) require the
+separate landing checkout. Keep both generated builds out of commits.
+The package test checks NodeNext without Vite’s global CSS declaration,
+bundler resolution, SSR and browser interactions. Run it from a fresh build.
 
 ## Before opening a PR
 

@@ -39,7 +39,9 @@ letters, digits, underscores or hyphens. The visitor sees conversation
 `a` with 90 messages over five days. The guest sees `b`, initially empty.
 The agent can access both and starts in `a`. Set `identity: 'agent'` to
 inspect both summaries. The reference `InboxAdapter` adds `dialogs` to
-the single-conversation contract. A widget only needs `SupportAdapter`.
+the single-conversation contract. The React widget accepts an unread count
+from its host. The playground uses `dialogs` even for a single visitor so
+the badge can include messages beyond the loaded page.
 
 The [HTTP adapter](../../integration/reference/http/index.ts) opens a session
 with `Authorization: Bearer demo-visitor`, `Bearer demo-guest` or
@@ -79,6 +81,12 @@ Reading the list leaves delivery receipts and change cursors intact.
 The unread count includes incoming messages that are still available and
 have no read receipt. Each call returns a fresh snapshot scoped to the room
 and viewer. Replace the previous count when refreshing the list.
+The [reference inbox](../../integration/reference/inbox.ts) cancels obsolete
+requests and filters revoked conversations from late responses. The example
+refreshes visible summaries every 1.5 seconds and on thread updates, including
+while support is minimized. A visible chat polls changes every 1.2 seconds.
+The host pauses polling in a hidden tab. A read receipt requires a visible
+last row and a change cursor covering the incoming messages.
 
 Standard message records contain `id`, optional `clientId`, `seq`, `version`,
 `senderId`, `body`, ISO `createdAt` and `delivery`. The alternative keys are
@@ -152,6 +160,13 @@ writing or `drop` to close the connection after writing. The adapter's
 to send `X-Demo-Idempotent: false` and simulate a backend that accepts
 duplicate keys. If confirmation is lost in that mode, check history or
 wait for events. Reposting could duplicate the message.
+
+The client uses `unknown` for a lost acknowledgment in both modes.
+With idempotency it offers a retry of the original request, including its
+key, quote and uploaded file ID. A confirmed rejection before storage uses
+`failed`. An operation error leaves the current draft intact. A session
+error clears both the list and the conversation. A dialog error removes
+only that conversation, and a resource denial removes access to that item.
 
 Use `upload` to fail a multipart request before storage. The adapter sends
 this header when `nextUploadFailure()` returns true. Set `resource` on a file
