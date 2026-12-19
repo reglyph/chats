@@ -178,36 +178,97 @@ function build(dir) {
   }
 }
 
+async function checkSupport(page) {
+  const launcher = page.getByRole('button', {
+    name: 'Open support',
+    exact: true,
+  });
+  const panel = page.getByRole('dialog', { name: 'Support chat' });
+  const host = page.getByRole('textbox', { name: 'Order reference' });
+  const orderDraft = page
+    .getByRole('region', { name: 'Orders' })
+    .getByRole('textbox', { name: 'Message' });
+  await orderDraft.fill('Unsent order note');
+  await page
+    .getByRole('button', { name: 'Open support, 2 unread messages' })
+    .click();
+  await expect(panel).toBeFocused();
+  const minimize = page.getByRole('button', { name: 'Minimize support' });
+  await expect(minimize).toHaveAttribute('aria-expanded', 'true');
+  const team = panel.getByRole('group', { name: 'Support team' });
+  await expect(team.getByRole('img', { name: 'Sam' })).toBeVisible();
+  await expect(
+    team.getByRole('img', { name: '1 more team member' }),
+  ).toHaveText('+1');
+  const draft = panel.getByRole('textbox', { name: 'Message' });
+  await draft.fill('Can you help?');
+  await host.click();
+  await host.pressSequentially('A42');
+  await host.press('Escape');
+  await expect(host).toBeFocused();
+  await expect(panel).toBeVisible();
+  await draft.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(launcher).toBeFocused();
+  await launcher.click();
+  await expect(draft).toHaveValue('Can you help?');
+  await draft.press('Enter');
+  await expect(panel.getByRole('log').getByText('Can you help?')).toBeVisible();
+  await minimize.click();
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await expect(host).toHaveValue('A42');
+  await expect(orderDraft).toHaveValue('Unsent order note');
+  await orderDraft.clear();
+}
+
 async function checkChats(page) {
+  const inbox = page.getByRole('navigation', { name: 'Inbox' });
+  const search = inbox.getByRole('searchbox', { name: 'Search conversations' });
+  const list = inbox.getByRole('list', { name: 'Conversations' });
+  const showOrders = list.getByRole('button', { name: 'Orders' });
+  const showBilling = list.getByRole('button', { name: /Billing/ });
   const orders = page.getByRole('region', { name: 'Orders' });
   const billing = page.getByRole('region', { name: 'Billing' });
-  await expect(orders.getByText('Orders')).toBeVisible();
-  await expect(billing.getByText('Billing')).toBeVisible();
+  await expect(orders.getByRole('heading', { name: 'Orders' })).toBeVisible();
+  await expect(orders.getByRole('button', { name: 'Submit' })).toHaveText(
+    'Submit',
+  );
   await expect(orders).toHaveCSS('color-scheme', 'light');
-  await expect(billing).toHaveCSS('color-scheme', 'dark');
   await expect(orders).toHaveCSS('--rg-accent', '#6748b8');
-  await expect(billing).not.toHaveCSS('--rg-accent', '#6748b8');
 
   await expect(orders.getByText('Order #42')).toBeVisible();
   await expect(orders.getByText('Order confirmed')).toHaveCount(0);
-  await expect(billing.getByText('Order confirmed')).toBeVisible();
   const time = orders.locator('time[datetime="2026-01-02T03:04:00.000Z"]');
   await expect(time).toBeVisible();
   await expect(time).toHaveText(/\S/);
   await expect(orders.getByText('Delivered')).toBeVisible();
 
-  const first = orders.getByRole('textbox', { name: 'Draft' });
-  const second = billing.getByRole('textbox', { name: 'Draft' });
-  await second.fill('Check my invoice');
+  const first = orders.getByRole('textbox', { name: 'Message' });
+  const second = billing.getByRole('textbox', { name: 'Message' });
   await first.fill('Track my order');
+  await search.fill('bill');
+  await expect(showOrders).toHaveCount(0);
+  await showBilling.click();
+  await expect(showBilling).toHaveAttribute('aria-current', 'true');
+  await expect(billing.getByText('Billing')).toBeVisible();
+  await expect(billing).toHaveCSS('color-scheme', 'dark');
+  await expect(billing).not.toHaveCSS('--rg-accent', '#6748b8');
+  await expect(billing.getByText('Order confirmed')).toBeVisible();
+  await expect(billing.locator('input[type=file]')).toHaveCount(0);
+  await second.fill('Check my invoice');
+  await inbox.getByRole('button', { name: 'Clear search' }).click();
+  await showOrders.click();
+  await expect(first).toHaveValue('Track my order');
   await first.press('Enter');
   await expect(orders.getByText('Track my order')).toBeVisible();
   await expect(first).toHaveValue('');
+  await showBilling.click();
   await expect(second).toHaveValue('Check my invoice');
   await expect(billing.getByText('Track my order')).toHaveCount(0);
-  await billing.getByRole('button', { name: 'Submit' }).click();
+  await billing.getByRole('button', { name: 'Send' }).click();
   await expect(billing.getByText('Check my invoice')).toBeVisible();
   await expect(second).toHaveValue('');
+  await showOrders.click();
   await expect(orders.getByText('Check my invoice')).toHaveCount(0);
   await orders.getByRole('button', { name: 'Reply' }).click();
   await orders.locator('input[type=file]').setInputFiles({
@@ -219,9 +280,9 @@ async function checkChats(page) {
   const sent = orders.getByRole('log');
   await expect(sent.getByText('receipt.txt')).toBeVisible();
   await expect(sent.getByText('Alex')).toBeVisible();
-  await expect(billing.locator('input[type=file]')).toHaveCount(0);
   await orders.getByRole('button', { name: 'Clear history' }).click();
   await expect(sent).toHaveText('No messages yet');
+  await showBilling.click();
   await expect(billing.getByText('Check my invoice')).toBeVisible();
 }
 
@@ -282,6 +343,7 @@ async function checkBrowser(dir) {
         await page.evaluate(() => 'ReglyphChats' in globalThis),
         false,
       );
+      await checkSupport(page);
       await checkChats(page);
     }
     assert.deepEqual(errors, []);

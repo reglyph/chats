@@ -13,5 +13,5 @@ export type CnBlock = ReturnType<typeof cn>;
  * Extracts modifiers part from className
  */
 export function modsClassName(className: string) {
-  return className.split(/\s(.*)/)[1];
+  return className.split(/\s(.*)/)[1] ?? '';
 }
