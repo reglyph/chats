@@ -38,6 +38,7 @@ export function useViewport(
   const anchor = React.useRef(initialAnchor);
   const last = React.useRef(changes);
   const follow = React.useRef(!initialAnchor);
+  const collapsed = React.useRef(false);
   const atEnd = React.useRef<boolean | undefined>(undefined);
   const [unread, setUnread] = React.useState(!!initialAnchor?.hasNewMessages);
   const handlers = React.useRef({ onAtEndChange, onAnchorChange });
@@ -66,7 +67,9 @@ export function useViewport(
 
   const restore = React.useCallback(() => {
     const node = viewport.current;
-    if (!node || !node.clientHeight || (loading && anchor.current)) return;
+    if (!node) return;
+    collapsed.current = !node.clientHeight;
+    if (collapsed.current || (loading && anchor.current)) return;
     if (follow.current) node.scrollTop = node.scrollHeight;
     else if (anchor.current) {
       const { id, offset: previous } = anchor.current;
@@ -108,6 +111,12 @@ export function useViewport(
   function handleScroll(event: React.UIEvent<HTMLDivElement>) {
     onScroll?.(event);
     if (event.defaultPrevented || !event.currentTarget.clientHeight) return;
+    // Firefox can restore the old scroll offset before the first resize
+    // notification after reopening. Keep the saved anchor or end position.
+    if (collapsed.current) {
+      restore();
+      return;
+    }
     remember(event.currentTarget);
     if (
       event.currentTarget.scrollTop <= 0 &&
