@@ -223,6 +223,66 @@ it('waits for the existing history request before navigating to the original', a
   expect(await client.findOriginal('missing')).toBeUndefined();
 });
 
+it('stops navigating after A → B → A even if the old page arrives on return', async () => {
+  const page = deferred<Awaited<ReturnType<SupportAdapter['history']>>>();
+  const client = setup({
+    history: async ({ dialogId, before }) => {
+      if (dialogId === 'b') return empty;
+      return before
+        ? page.promise
+        : { ...empty, items: [reply], before: 'old' };
+    },
+  });
+  await client.connect();
+  const navigation = client.findOriginal('m-1');
+  await client.select('b');
+  await client.select('a');
+  page.resolve({ ...empty, items: [record(1)] });
+  expect(await navigation).toBeUndefined();
+  expect(await client.findOriginal('m-1')).toBe('remote-m-1');
+});
+
+it('ignores a late delete failure after selecting a different quote', async () => {
+  const pending = deferred<void>();
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items: [record(1), record(2)] }),
+    deleteMessage: () => pending.promise,
+  });
+  await client.connect();
+  client.setReply('remote-m-1');
+  const deletion = client.deleteOriginal();
+  client.setReply('remote-m-2');
+  pending.reject(transient);
+  await deletion;
+  expect(client.getSnapshot().replyTo?.id).toBe('m-2');
+  expect(client.getSnapshot().deleteError).toBeUndefined();
+});
+
+it('retains the host file URL when editing without a rejected quote', async () => {
+  const uploaded = { ...picture, url: '/uploads/host.png' };
+  const client = clientWithFiles({
+    send: async () => {
+      throw {
+        scope: 'resource',
+        code: 'QUOTE_UNAVAILABLE',
+        retryable: false,
+        rejected: true,
+      };
+    },
+  });
+  await client.connect();
+  client.setReply('remote-m-1');
+  await client.selectFile(file, async () => uploaded);
+  client.commit({ text: 'Keep', replyToId: 'm-1', attachmentId: picture.id });
+  await Promise.resolve();
+  client.editRejected(client.getSnapshot().rows[1].message.id);
+  expect(client.getSnapshot().attachment).toEqual({
+    state: 'ready',
+    file: uploaded,
+  });
+  expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
+});
+
 it('keeps file denial local and retries only a transient download', async () => {
   const download = vi
     .fn<NonNullable<SupportAdapter['download']>>()

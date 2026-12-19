@@ -139,6 +139,25 @@ it('redacts unavailable content before rendering, including live announcements',
   expect(screen.getByText(answer.text)).toBeVisible();
 });
 
+it('strips stale quote fields from both the custom row and quote', () => {
+  const renderMessage = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  const renderQuote = vi.fn(() => 'Removed');
+  render(
+    <MessageList
+      messages={[{ ...answer, replyTo: { ...quote, state: 'unavailable' } }]}
+      renderMessage={renderMessage}
+      renderQuote={renderQuote}
+    />,
+  );
+  const removed = { id: quote.id, state: 'unavailable' };
+  expect(renderMessage.mock.lastCall![0].message.replyTo).toEqual(removed);
+  expect(renderQuote).toHaveBeenCalledWith(
+    expect.objectContaining({ quote: removed }),
+  );
+});
+
 it('never passes previously visible content to renderers after revocation', () => {
   const { rerender } = render(<MessageList messages={[answer]} />);
   const renderBody = vi.fn(() => 'Unexpected body');

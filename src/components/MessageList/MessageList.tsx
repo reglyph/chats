@@ -7,6 +7,7 @@ import { Avatar } from '../Avatar/index.js';
 import { Message } from '../Message/index.js';
 import { AttachmentCard } from '../Message/AttachmentCard.js';
 import { QuotePreview } from '../Message/QuotePreview.js';
+import { visibleQuote } from '../Message/visibleQuote.js';
 import { ReplyButton } from '../Message/ReplyButton.js';
 import { message as bubble } from '../Message/message/message.js';
 import { isSafeAttachmentUrl } from '../Message/attachmentUrl.js';
@@ -63,7 +64,9 @@ function visibleMessage(
       unavailable: true,
     };
   }
-  const { attachment } = row;
+  const { attachment, replyTo } = row;
+  if (replyTo?.state === 'unavailable')
+    row = { ...row, replyTo: visibleQuote(replyTo) };
   if (attachment?.url && !isSafeAttachmentUrl(attachment.url, origins)) {
     return { ...row, attachment: { ...attachment, url: undefined } };
   }

@@ -73,6 +73,13 @@ interface Entry {
 export class Downloads {
   private entries = new Map<string, Entry>();
 
+  // Removing the rejected row releases its cached URL. Host URLs stay valid.
+  forDraft(file: Attachment): Attachment {
+    return file.url && this.entries.get(file.id)?.url === file.url
+      ? { ...file, url: undefined }
+      : file;
+  }
+
   retry(id: string) {
     return this.entries.get(id)?.status === 'retry' && this.entries.delete(id);
   }

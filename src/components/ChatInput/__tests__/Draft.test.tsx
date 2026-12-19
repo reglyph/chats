@@ -41,6 +41,20 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
 }
 
 describe('ChatInput drafts', () => {
+  it('strips stale quote fields before invoking a custom draft preview', () => {
+    const renderReply = vi.fn(() => 'Removed');
+    const { send } = setup({
+      replyTo: { ...replyTo, state: 'unavailable' },
+      renderReply,
+    });
+    expect(renderReply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        replyTo: { id: replyTo.id, state: 'unavailable' },
+      }),
+    );
+    expect(send).toBeDisabled();
+  });
+
   it('sends only the original server ID and removes revoked content immediately', () => {
     const onClearReply = vi.fn();
     const { props, field, send, rerender } = setup({ replyTo, onClearReply });

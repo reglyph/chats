@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { isSafeAttachmentUrl } from '../Message/attachmentUrl.js';
+import { visibleQuote } from '../Message/visibleQuote.js';
 import type { DraftAttachment, Quote } from '../Message/index.js';
 import { chatInput } from './chat-input/chat-input.js';
 import type { ChatInputLabels, ChatInputProps } from './types/common.js';
@@ -71,7 +72,9 @@ export function ReplyPreview({
   return (
     <div className={chatInput('preview')}>
       <div id={id} role="status" className={chatInput('quote')}>
-        {render ? render({ replyTo, defaultNode }) : defaultNode}
+        {render
+          ? render({ replyTo: visibleQuote(replyTo), defaultNode })
+          : defaultNode}
       </div>
       <RemoveButton
         label={labels.cancelReply}

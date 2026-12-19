@@ -92,6 +92,7 @@ function normalize(error: unknown): AdapterError {
 export class ChatClient {
   private dialogs = new Map<string, Dialog>();
   private active?: Dialog;
+  private selection = 0;
   private viewer = '';
   private policy?: FilePolicy;
   private session?: AbortController;
@@ -182,6 +183,7 @@ export class ChatClient {
       dialog = new Dialog(dialogId, this.policy);
       this.dialogs.set(dialogId, dialog);
     }
+    if (this.active !== dialog) this.selection++;
     this.active = dialog;
     this.publish(dialog.state);
     if (dialog.after === undefined && !dialog.state.error && !dialog.fetching)
@@ -386,7 +388,12 @@ export class ChatClient {
     const dialog = this.active;
     if (!dialog) return;
     const cursors = new Set<string>();
-    while (this.active === dialog && !dialog.revoked.has(id)) {
+    const selection = this.selection;
+    while (
+      this.active === dialog &&
+      selection === this.selection &&
+      !dialog.revoked.has(id)
+    ) {
       const row = dialog.state.rows.find(({ remote }) => remote?.id === id);
       if (row) return row.message.id;
       if (dialog.fetching) {
@@ -418,12 +425,16 @@ export class ChatClient {
       });
       if (dialog.abort.signal.aborted) return;
       dialog.revoked.add(quote.id);
-      this.update(dialog, { rows: dialog.state.rows, deleteError: undefined });
+      this.update(dialog, {
+        rows: dialog.state.rows,
+        ...(dialog.state.replyTo === quote && { deleteError: undefined }),
+      });
       if (this.active === dialog) await this.poll();
     } catch (cause) {
-      this.failed(dialog, cause, (deleteError) =>
-        this.update(dialog, { deleteError }),
-      );
+      this.failed(dialog, cause, (deleteError) => {
+        if (dialog.state.replyTo === quote)
+          this.update(dialog, { deleteError });
+      });
     }
   }
 
@@ -552,7 +563,7 @@ export class ChatClient {
       replyTo: row.rejectedPart === 'replyTo' ? undefined : row.message.replyTo,
       attachment:
         file && row.rejectedPart !== 'attachment'
-          ? { state: 'ready', file: { ...file, url: undefined } }
+          ? { state: 'ready', file: dialog.downloads.forDraft(file) }
           : undefined,
     });
   }
