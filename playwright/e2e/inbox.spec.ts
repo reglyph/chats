@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chat, write } from './chat';
+import {
+  anchor,
+  api,
+  chat,
+  events,
+  expectAnchor,
+  holdResponse,
+  write,
+} from './chat';
 
 function inbox(page: Page) {
   const list = page.getByRole('list', { name: 'Conversations' });
@@ -148,4 +156,158 @@ test('paused sessions load the inbox once and discard a revoked preview', async 
   await expect(agent.guest).toBeVisible();
   await agent.guest.click();
   await expect(agent.log).toHaveText('No messages yet');
+
+  // The list can observe session expiry before a conversation poll does.
+  await agent.field.fill('Discard on sign out');
+  await page.route(
+    /\/dialogs$/,
+    (route) =>
+      route.continue({
+        headers: { ...route.request().headers(), 'x-demo-failure': 'session' },
+      }),
+    { times: 1 },
+  );
+  await page.getByLabel('Pause polling').uncheck();
+  await expect(page.getByText('Session expired.')).toBeVisible();
+  await expect(agent.list).toHaveCount(0);
+  await expect(agent.field).toHaveValue('');
+  await expect(agent.field).toBeDisabled();
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(agent.alex).toBeVisible();
+  await agent.guest.click();
+  await expect(agent.field).toBeEnabled();
+  await expect(agent.field).toHaveValue('');
+});
+
+test('a late send rejection and retry stay with the quoted reply across switches', async ({
+  page,
+  browserName,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    `/?view=http&identity=agent&format=alternate&room=send-${browserName}-${testInfo.repeatEachIndex}`,
+  );
+  const { alex, guest, rows, field, log, send } = inbox(page);
+  await expect(rows).toHaveCount(30);
+  await page.getByLabel('Pause polling').check();
+  await rows.last().getByRole('button', { name: 'Reply' }).click();
+  await page.getByLabel('Next send').selectOption('reject');
+  const rejected = await holdResponse(page, write);
+  await send('Answer for Alex');
+  await rejected.ready;
+  await expect(rows.last()).toContainText('Sending');
+  await field.fill('New note for Alex');
+  await guest.click();
+  await expect(log).toHaveText('No messages yet');
+  await field.fill('Guest only');
+  const failure = page.waitForResponse(write);
+  rejected.release();
+  expect((await failure).status()).toBe(503);
+  await expect(log).toHaveText('No messages yet');
+  await expect(field).toHaveValue('Guest only');
+  await alex.click();
+  const answer = rows.filter({ hasText: 'Answer for Alex' });
+  await expect(answer).toContainText('Send failed');
+  await expect(answer).toContainText('Central Station');
+  const accepted = await holdResponse(page, write);
+  await answer.getByRole('button', { name: 'Retry' }).click();
+  await accepted.ready;
+  await guest.click();
+  await expect(field).toHaveValue('Guest only');
+  await expect(log).toHaveText('No messages yet');
+  await alex.click();
+  await expect(answer).toContainText('Sending');
+  accepted.release();
+  await expect(answer).toContainText('Sent');
+  await expect(answer).toHaveCount(1);
+  await expect(answer).toContainText('Central Station');
+  await expect(field).toHaveValue('New note for Alex');
+  await guest.click();
+  await expect(log).toHaveText('No messages yet');
+  await expect(field).toHaveValue('Guest only');
+});
+
+test('a background event and older page restore the reading anchor and unread shortcut', async ({
+  page,
+  browserName,
+  request,
+}, testInfo) => {
+  const widgetId = `reading-${browserName}-${testInfo.repeatEachIndex}`;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?view=http&identity=agent&room=' + widgetId);
+  const { alex, guest, rows, log, field } = inbox(page);
+  await expect(rows).toHaveCount(30);
+  const pause = page.getByLabel('Pause polling');
+  await pause.check();
+  const older = await holdResponse(page, /\/dialogs\/a\/messages\?.*before=/);
+  await log.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await older.ready;
+  await log.evaluate(
+    (node) =>
+      new Promise<void>((done) => {
+        node.addEventListener('scroll', () => done(), { once: true });
+        node.scrollTop = 218;
+      }),
+  );
+  const reading = await anchor(log);
+  const session = await request.post(api + '/session', {
+    headers: { authorization: 'Bearer demo-visitor' },
+    data: { widgetId },
+  });
+  const headers = { authorization: 'Bearer ' + (await session.json()).token };
+  const arrival = await request.post(api + '/dialogs/a/messages', {
+    headers,
+    data: { clientId: 'incoming', text: 'Pickup changed' },
+  });
+  expect(arrival.ok()).toBe(true);
+  const incoming = await holdResponse(page, events);
+  await pause.uncheck();
+  await incoming.ready;
+  await guest.click();
+  await expect(log).toHaveText('No messages yet');
+  await field.fill('Only for Guest');
+  await expect(alex).toHaveAccessibleName(/1 unread message/);
+  const delivered = page.waitForResponse(events);
+  const loaded = page.waitForResponse(/\/dialogs\/a\/messages\?.*before=/);
+  incoming.release();
+  older.release();
+  await Promise.all(
+    [delivered, loaded].map(async (response) => (await response).finished()),
+  );
+  await expect(log).toHaveText('No messages yet');
+  await expect(field).toHaveValue('Only for Guest');
+  await alex.click();
+  await expect(rows).toHaveCount(61);
+  await expect(rows.last()).toContainText('Pickup changed');
+  await expectAnchor(log, reading);
+  await expect(alex).toHaveAccessibleName(/1 unread message/);
+  const jump = page.getByRole('button', { name: 'New messages' });
+  await expect(jump).toBeVisible();
+  await jump.click();
+  await expect(alex).not.toHaveAccessibleName(/unread/);
+  await guest.click();
+  await expect(field).toHaveValue('Only for Guest');
+  await expect(log).toHaveText('No messages yet');
+});
+
+test('Back focuses search when a wide filter hides the active card on resize', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?view=http&identity=agent&room=focus-' + browserName);
+  const { search, alex, back, field } = inbox(page);
+  await expect(alex).toHaveAttribute('aria-current', 'true');
+  await search.fill('Guest');
+  await field.fill('Preserved at 320px');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await back.click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('Guest');
+  await search.press('Escape');
+  await alex.press('Enter');
+  await expect(back).toBeFocused();
+  await expect(field).toHaveValue('Preserved at 320px');
 });

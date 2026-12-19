@@ -129,7 +129,7 @@ it('retries a custom upload and a rejected POST without borrowing the next draft
     .mockResolvedValue({ ...picture, url });
   const send = vi
     .fn<SupportAdapter['send']>()
-    .mockRejectedValueOnce(transient)
+    .mockRejectedValueOnce({ ...transient, rejected: true })
     .mockResolvedValue({ ...reply, attachment: picture });
   const client = clientWithFiles({ send });
   await client.connect();

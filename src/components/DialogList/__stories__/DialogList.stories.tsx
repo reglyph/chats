@@ -53,6 +53,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const Loading: Story = { args: { items: [], loading: true } };
+export const Empty: Story = { args: { items: [] } };
+export const NoMatches: Story = { args: { items: [], filtered: true } };
 
 export const FilterAndSelect: Story = {
   render: (args) => <Inbox {...args} />,

@@ -18,7 +18,10 @@ import {
   type MessageAnchor,
   type Quote,
 } from '@reglyph/chats';
-import { ChatClient } from '../../integration/reference/client';
+import {
+  ChatClient,
+  type Conversation,
+} from '../../integration/reference/client';
 import type { Upload } from '../../integration/reference/files';
 import {
   createHttpAdapter,
@@ -35,6 +38,13 @@ import './http.css';
 
 const query = new URLSearchParams(location.search);
 const widgetId = query.get('room') || 'store';
+const disconnected: Conversation = {
+  dialogId: '',
+  rows: [],
+  draft: '',
+  loading: false,
+  unreadCount: 0,
+};
 type UploadMode = 'adapter' | 'custom' | 'off';
 
 // Example host policy: send a generic filename instead of the local name.
@@ -288,7 +298,11 @@ function ConnectedChat({
   const editor = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const navigation = useRef(0);
-  const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const session = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const summaries = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot);
+  const inboxExpired = summaries.error?.scope === 'session';
+  // The list can detect expiry first. Hide the thread before effect cleanup.
+  const state = inboxExpired ? disconnected : session;
   const { rows, dialogId, error, loading, readError, updateError, olderError } =
     state;
   const [atEnd, setAtEnd] = useState(false);
@@ -315,8 +329,6 @@ function ConnectedChat({
     [rows, identity, contact, picture],
   );
   const [visible, setVisible] = useState(!document.hidden);
-  const summaries = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot);
-  const inboxExpired = summaries.error?.scope === 'session';
   const summary = summaries.items.find((item) => item.id === dialogId);
   const unreadCount =
     (agent || widget) && summary && !summaries.error && !paused
@@ -438,6 +450,12 @@ function ConnectedChat({
   }, [client, rows, atEnd, connected, shown, readError, widget]);
 
   const denied = error?.scope === 'dialog';
+  const saved = anchors.get(dialogId);
+  // A poll can finish while this conversation's list is unmounted.
+  const initialAnchor =
+    saved && state.unreadCount > 0
+      ? { ...saved, hasNewMessages: true as const }
+      : saved;
   const latestError = updateError || readError;
   const theme = dark ? 'dark' : 'light';
   const conversation = (
@@ -502,14 +520,14 @@ function ConnectedChat({
           className="skip-history"
           type="button"
           onClick={() => editor.current?.focus()}
-          disabled={loading || !!error}
+          disabled={loading || !!error || expired}
         >
           Skip to message input
         </button>
         <MessageList
           ref={list}
           key={dialogId}
-          initialAnchor={anchors.get(dialogId)}
+          initialAnchor={initialAnchor}
           onAnchorChange={(anchor) => {
             if (anchor) anchors.set(dialogId, anchor);
             else anchors.delete(dialogId);
@@ -633,6 +651,7 @@ function ConnectedChat({
           </div>
         )}
         <ChatInput
+          key={'composer-' + dialogId}
           ref={editor}
           replyTo={displayQuote(state.replyTo, identity, contact)}
           onClearReply={() => client.setReply()}
@@ -662,7 +681,7 @@ function ConnectedChat({
           }
           onRemoveAttachment={() => client.removeAttachment()}
           value={state.draft}
-          disabled={loading || !!error}
+          disabled={loading || !!error || expired}
           maxLength={4000}
           onValueChange={(text) => client.setDraft(text)}
           onSend={(payload) => client.commit(payload)}

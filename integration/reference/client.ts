@@ -538,7 +538,8 @@ export class ChatClient {
     if (
       !dialog ||
       !row ||
-      row.message.delivery !== 'failed' ||
+      (row.message.delivery !== 'failed' &&
+        row.message.delivery !== 'unknown') ||
       !row.message.retryable
     )
       return;
@@ -592,7 +593,8 @@ export class ChatClient {
       });
     } catch (cause) {
       this.failed(dialog, cause, (error) => {
-        const failed = safe || error.rejected;
+        // Idempotency makes a retry safe, but cannot prove a write failed.
+        const rejected = error.rejected === true;
         // A preview or a revoked quote can change while this POST is pending.
         const current = dialog.state.rows.find(
           (item) => item.request === row.request,
@@ -620,8 +622,8 @@ export class ChatClient {
                 ? { ...attachment, url: undefined }
                 : attachment,
             type: 'outgoing',
-            delivery: failed ? 'failed' : 'unknown',
-            retryable: Boolean(failed && error.retryable && !rejectedPart),
+            delivery: rejected ? 'failed' : 'unknown',
+            retryable: (safe || rejected) && error.retryable && !rejectedPart,
           },
         });
       });

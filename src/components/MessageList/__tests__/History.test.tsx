@@ -85,6 +85,28 @@ it('limits retry to a retryable failure and keeps actions around a custom body',
   expect(check).toHaveBeenCalledWith('local');
 });
 
+it('requires explicit retry permission for an unconfirmed send', () => {
+  const retry = vi.fn();
+  const check = vi.fn();
+  const uncertain = { ...pending, delivery: 'unknown' } as const;
+  const view = (retryable?: boolean) => (
+    <MessageList
+      messages={[{ ...uncertain, retryable }]}
+      onRetry={retry}
+      onCheckHistory={check}
+    />
+  );
+  const { rerender } = render(view());
+  expect(screen.queryByText('Retry')).toBeNull();
+  rerender(view(false));
+  expect(screen.queryByText('Retry')).toBeNull();
+  rerender(view(true));
+  expect(screen.getByText('Confirmation pending')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(retry).toHaveBeenCalledExactlyOnceWith(pending.id);
+  expect(check).not.toHaveBeenCalled();
+});
+
 it('groups across page joins using the host day, keeping the previous row and one avatar', () => {
   const dayKey = (iso: string) => iso.slice(0, 10);
   const props = {

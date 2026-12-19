@@ -38,6 +38,8 @@ for (const format of ['standard', 'alternate']) {
       await page.getByLabel('Next send').selectOption('drop');
       await visitor.send(question);
       await expect(visitor.retry).toBeVisible();
+      await expect(visitor.rows.last()).toContainText('Confirmation pending');
+      await expect(visitor.rows.last()).not.toContainText('Send failed');
       await visitor.field.fill('Keep this draft');
       await expect(visitor.retry).toHaveCSS('display', 'block');
       await expect(

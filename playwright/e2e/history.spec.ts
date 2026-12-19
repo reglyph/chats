@@ -1,31 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test';
-
-function anchor(log: Locator) {
-  return log.evaluate((node) => {
-    const top = node.getBoundingClientRect().top;
-    const row = Array.from(
-      node.querySelectorAll<HTMLElement>('[data-message-id]'),
-    ).find((element) => element.getBoundingClientRect().bottom > top)!;
-    return {
-      id: row.dataset.messageId,
-      offset: row.getBoundingClientRect().top - top,
-    };
-  });
-}
-
-async function expectAnchor(
-  log: Locator,
-  expected: Awaited<ReturnType<typeof anchor>>,
-) {
-  await expect
-    .poll(async () => {
-      const current = await anchor(log);
-      return current.id === expected.id
-        ? Math.abs(current.offset - expected.offset)
-        : Infinity;
-    })
-    .toBeLessThanOrEqual(2);
-}
+import { expect, test } from '@playwright/test';
+import { anchor, expectAnchor } from './chat';
 
 test('joins three pages and retains the reading position through late media and new messages', async ({
   page,

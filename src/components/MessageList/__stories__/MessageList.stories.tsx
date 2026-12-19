@@ -74,6 +74,37 @@ function HistoryExample() {
 
 export const Recovery: Story = { render: () => <HistoryExample /> };
 
+function UnconfirmedExample() {
+  const [confirmed, setConfirmed] = useState(false);
+  return (
+    <MessageList
+      aria-label="Order updates"
+      style={{ maxWidth: 320 }}
+      messages={[
+        {
+          ...meta.args.messages[2],
+          type: 'outgoing',
+          delivery: confirmed ? 'sent' : 'unknown',
+          retryable: false,
+          replyTo: { state: 'unavailable', id: 'deleted' },
+        },
+      ]}
+      onCheckHistory={() => setConfirmed(true)}
+    />
+  );
+}
+
+export const UnconfirmedReply: Story = {
+  render: () => <UnconfirmedExample />,
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText('Original message unavailable');
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Check history' }),
+    );
+    await canvas.findByText('Sent');
+  },
+};
+
 const image = {
   id: 'preview',
   kind: 'image',

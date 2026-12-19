@@ -74,7 +74,7 @@ export interface MessageListProps extends Omit<
   loadingOlder?: boolean;
   olderError?: React.ReactNode;
   onLoadOlder?: () => void;
-  /** Reports the failed row key. Set retryable to false for permanent rejections. */
+  /** Reports the row key. For unknown outcomes, only set retryable: true for idempotent writes. */
   onRetry?: (id: string) => void;
   /** Resolve an uncertain send without posting it again. */
   onCheckHistory?: (id: string) => void;

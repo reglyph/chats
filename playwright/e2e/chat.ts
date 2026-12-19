@@ -1,4 +1,9 @@
-import { expect, type Page, type Request } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from '@playwright/test';
 
 export const api = 'http://127.0.0.1:4192';
 export const events = /\/dialogs\/a\/events\?/;
@@ -87,4 +92,31 @@ export async function checkCookieIsolation(page: Page) {
     expect(cookies.length).toBeGreaterThan(0);
     expect((await Promise.all(cookies)).filter(Boolean)).toEqual([]);
   };
+}
+
+export function anchor(log: Locator) {
+  return log.evaluate((node) => {
+    const top = node.getBoundingClientRect().top;
+    const row = Array.from(
+      node.querySelectorAll<HTMLElement>('[data-message-id]'),
+    ).find((element) => element.getBoundingClientRect().bottom > top)!;
+    return {
+      id: row.dataset.messageId,
+      offset: row.getBoundingClientRect().top - top,
+    };
+  });
+}
+
+export async function expectAnchor(
+  log: Locator,
+  expected: Awaited<ReturnType<typeof anchor>>,
+) {
+  await expect
+    .poll(async () => {
+      const current = await anchor(log);
+      return current.id === expected.id
+        ? Math.abs(current.offset - expected.offset)
+        : Infinity;
+    })
+    .toBeLessThanOrEqual(2);
 }

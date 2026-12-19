@@ -102,7 +102,7 @@ function timeline(
   };
 }
 
-export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
+const History = React.forwardRef<HTMLDivElement, MessageListProps>(
   (props, ref) => {
     const {
       messages,
@@ -231,6 +231,9 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
 
     function row(message: ChatMessage, first: boolean) {
       const { id, type, author, text, createdAt, delivery } = message;
+      const canRetry =
+        (delivery === 'failed' && message.retryable !== false) ||
+        (delivery === 'unknown' && message.retryable === true);
       const reply = replyButton(message);
       const time = type !== 'system' && (
         <Message.Time dateTime={createdAt}>
@@ -266,7 +269,7 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
               {reply}
             </Message.Meta>
           )}
-          {delivery === 'failed' && message.retryable !== false && onRetry && (
+          {canRetry && onRetry && (
             <button
               type="button"
               className={messageList('action')}
@@ -435,4 +438,6 @@ export const MessageList = React.forwardRef<HTMLDivElement, MessageListProps>(
   },
 );
 
+// Draft edits in the parent do not invalidate stable messages and renderers.
+export const MessageList = React.memo(History);
 MessageList.displayName = 'MessageList';

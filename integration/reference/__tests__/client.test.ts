@@ -103,7 +103,7 @@ it('retries the original snapshot once and keeps two identical sends separate', 
   payload.text = 'changed';
   await Promise.resolve();
   const [row] = client.getSnapshot().rows;
-  expect(row.message.delivery).toBe('failed');
+  expect(row.message).toMatchObject({ delivery: 'unknown', retryable: true });
   client.setDraft('New draft');
   client.retry(row.message.id);
   client.retry(row.message.id);
@@ -121,6 +121,31 @@ it('retries the original snapshot once and keeps two identical sends separate', 
     1, 2,
   ]);
 });
+
+it.each([true, false])(
+  'allows retry after an explicit rejection with idempotentSend=%s',
+  async (idempotentSend) => {
+    const send = vi
+      .fn<SupportAdapter['send']>()
+      .mockRejectedValueOnce({
+        scope: 'operation',
+        code: 'SEND_REJECTED',
+        rejected: true,
+        retryable: true,
+      })
+      .mockImplementationOnce(async ({ clientId }) => record(1, { clientId }));
+    const client = setup({ idempotentSend, send });
+    await client.connect();
+    client.commit({ text: 'Hello' });
+    await Promise.resolve();
+    const [{ message }] = client.getSnapshot().rows;
+    expect(message).toMatchObject({ delivery: 'failed', retryable: true });
+    client.retry(message.id);
+    await Promise.resolve();
+    expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+    expect(client.getSnapshot().rows[0].message.delivery).toBe('sent');
+  },
+);
 
 it('requires confirmation for an ambiguous non-idempotent send and accepts a history check', async () => {
   const send = vi.fn<SupportAdapter['send']>().mockRejectedValue(new Error());

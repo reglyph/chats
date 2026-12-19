@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { Avatar } from '../../Avatar/index.js';
 import { AvatarGroup } from '../../AvatarGroup/index.js';
 import { ChatContainer } from '../../ChatContainer/index.js';
@@ -74,6 +74,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Minimized: Story = { args: { unreadCount: 2 } };
+export const PreserveDraft: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const launcher = canvas.getByRole('button', { name: 'Open support' });
+    await userEvent.click(launcher);
+    await expect(canvas.getByRole('dialog')).toHaveFocus();
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, 'Pickup at six');
+    await userEvent.keyboard('{Escape}');
+    await expect(launcher).toHaveFocus();
+    await userEvent.click(launcher);
+    await expect(canvas.getByRole('textbox')).toHaveValue('Pickup at six');
+  },
+};
 export const Open: Story = {
   args: { open: true, theme: 'dark', accent: 'red' },
 };
