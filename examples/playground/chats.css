@@ -1,20 +1,42 @@
+.demo.chats-demo:not([hidden]) {
+  --height: clamp(660px, calc(100dvh - 242px), 790px);
+  grid-template-columns: minmax(0, 1fr) 282px;
+}
+.chats-demo .inspector {
+  padding-inline: 20px;
+}
+.chats-demo .controls {
+  gap: 16px;
+  padding-block: 18px;
+}
+.chats-demo .switches {
+  gap: 12px;
+  padding-top: 16px;
+}
 .canvas.chats-canvas {
-  height: clamp(640px, calc(100dvh - 242px), 790px);
-  padding: clamp(12px, 2vw, 28px);
+  container-type: inline-size;
+  padding: 14px;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
-.chats-canvas[hidden] {
-  display: none;
-}
-.chats-canvas .messenger,
-.messenger .chat-detail {
+.chats-demo [data-rg-theme='light'] {
   --rg-surface: #fff;
   --rg-surface-muted: #f4f4f4;
   --rg-text: #191919;
   --rg-text-muted: #767676;
   --rg-border: #dedede;
+}
+.chats-demo [data-rg-accent='pink'] {
   --rg-accent: #f05270;
   --rg-on-accent: white;
+}
+.chats-canvas .messenger,
+.messenger .chat-detail {
+  --chats-highlight: color-mix(
+    in srgb,
+    var(--rg-accent) 11%,
+    var(--rg-surface)
+  );
+  --chats-ink: color-mix(in srgb, var(--rg-accent) 62%, var(--rg-text));
   --rg-font-family-sans: var(--sans);
   --rg-dialog-avatar-size: 50px;
   --rg-message-max-width: 77%;
@@ -23,18 +45,17 @@
   --rg-message-gap: 8px;
   --rg-scrollbar-width: 4px;
   --rg-scrollbar-thumb: var(--rg-accent);
-  --rg-scrollbar-track: #f4f4f4;
-  color-scheme: light;
+  --rg-scrollbar-track: var(--rg-surface-muted);
 }
 .chats-canvas .messenger {
   width: min(100%, 964px);
-  padding: 18px;
+  padding: 16px;
   border-radius: 12px;
   flex-direction: row;
   gap: 20px;
 }
 .messenger .rg-chat-sidebar {
-  flex: 0 0 42%;
+  flex: 0 0 38%;
   border: 0;
 }
 .messenger .rg-search {
@@ -45,7 +66,7 @@
   background-color: var(--rg-accent);
   font-size: 26px;
   font-weight: 400;
-  color: white;
+  color: var(--rg-on-accent);
 }
 .messenger .portrait-photo {
   width: 100%;
@@ -60,7 +81,7 @@
   border-radius: 9px;
 }
 .messenger .rg-dialog-card_active {
-  background-color: #fff5f7;
+  background-color: var(--chats-highlight);
 }
 .messenger .rg-dialog-card__title {
   font-size: 16px;
@@ -77,14 +98,14 @@
   width: 12px;
   height: 12px;
   background-color: var(--rg-accent);
-  border: 2px solid white;
+  border: 2px solid var(--rg-surface);
   border-radius: 50%;
 }
 .messenger .rg-dialog-card__badge svg,
 .messenger [data-presence='online'],
 .messenger .rg-chat-header__heading svg {
   vertical-align: middle;
-  color: var(--rg-accent);
+  color: var(--chats-ink);
 }
 .messenger [aria-label='Pinned'] svg {
   fill: currentColor;
@@ -129,8 +150,8 @@
 .messenger .thread-options:hover,
 .messenger .thread-menu button:hover,
 .messenger .chats-back:hover {
-  color: #b51c40;
-  background: #ffeef2;
+  color: var(--chats-ink);
+  background: var(--chats-highlight);
 }
 .messenger .rg-message-list {
   padding-inline: 0 10px;
@@ -157,7 +178,7 @@
 }
 .messenger .shared-group strong {
   font-weight: 550;
-  color: var(--rg-accent);
+  color: var(--chats-ink);
 }
 .messenger .shared-group > div {
   width: fit-content;
@@ -210,6 +231,14 @@
   padding-inline: 0;
   font-size: 16px;
 }
+.messenger
+  .rg-chat-input:has(.rg-chat-input__send:enabled)
+  .rg-chat-input__field {
+  padding-inline-start: 10px;
+}
+.messenger .rg-chat-input:not(.rg-chat-input_files) .rg-chat-input__field {
+  padding-inline-end: 10px;
+}
 .messenger .rg-chat-input__picker {
   order: 3;
 }
@@ -232,7 +261,29 @@
 .messenger .rg-chat-input__error {
   order: 4;
 }
-@container (max-width: 700px) {
+@container (max-width: 1000px) {
+  .demo.chats-demo:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chats-demo .live-editor {
+    grid-row: 3;
+  }
+  .chats-demo .inspector {
+    min-height: 0;
+  }
+  .chats-demo .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .chats-demo .switches {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    border: 0;
+    padding: 0;
+  }
+}
+@container (max-width: 650px) {
   .canvas.chats-canvas {
     height: clamp(465px, calc(100dvh - 274px), 680px);
     padding: 6px;
@@ -263,5 +314,15 @@
   }
   .messenger .rg-dialog-card {
     padding-inline: 6px 12px;
+  }
+}
+@container (max-width: 560px) {
+  .chats-demo .controls {
+    display: flex;
+    align-items: stretch;
+  }
+  .chats-demo .switches {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
   }
 }

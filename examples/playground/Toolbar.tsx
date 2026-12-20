@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { chatAccents, type ChatAccent, type ChatTheme } from '@reglyph/chats';
 import { Icon } from './Icon';
 
@@ -13,9 +14,15 @@ interface ToolbarProps {
   appearance: Appearance;
   onChange: (next: Appearance) => void;
   onReset: () => void;
+  children?: ReactNode;
 }
 
-export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
+export function Toolbar({
+  appearance,
+  onChange,
+  onReset,
+  children,
+}: ToolbarProps) {
   const { theme, accent, radius, timestamps, receipts } = appearance;
   return (
     <div className="inspector">
@@ -103,6 +110,7 @@ export function Toolbar({ appearance, onChange, onReset }: ToolbarProps) {
               onChange={() => onChange({ ...appearance, receipts: !receipts })}
             />
           </label>
+          {children}
         </div>
       </div>
       <a

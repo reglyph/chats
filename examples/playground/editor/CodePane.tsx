@@ -90,7 +90,9 @@ export function CodePane({ file, initial, onEdit }: PaneProps) {
           <span className="instructions">
             {label === 'JSX'
               ? 'Edit the JSX to update the chat.'
-              : 'Edit the sample messages.'}
+              : file === 'chats.json'
+                ? 'Edit contacts and their messages.'
+                : 'Edit the sample messages.'}
           </span>
           <span className="leave" id={hint}>
             Esc then Tab to leave the editor

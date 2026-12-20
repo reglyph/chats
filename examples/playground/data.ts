@@ -40,5 +40,7 @@ export const shop = {
       'It’s out for delivery! Expect it between 4 and 6 pm today.',
       11,
     ),
+    row('desk', 'outgoing', 'Could you leave it at the front desk?', 9),
+    row('note', 'incoming', 'Of course. I’ve added a note for the driver.', 7),
   ],
 };

@@ -53,8 +53,7 @@
   color: var(--sl-color-accent-high);
 }
 
-.rg-example-controls button:focus-visible,
-.rg-example-profile input:focus-visible {
+.rg-example-controls button:focus-visible {
   outline: 2px solid var(--sl-color-text-accent);
   outline-offset: 2px;
 }
@@ -103,6 +102,7 @@
 
 .rg-example-profile input {
   min-width: 0;
+  outline: none;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--rg-border);
   border-radius: 0.5rem;

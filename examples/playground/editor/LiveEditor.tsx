@@ -9,11 +9,10 @@ interface EditorProps {
   apply: (file: FileName, source: string) => void;
 }
 
-const tabs: FileName[] = ['Chat.jsx', 'messages.json'];
-
 export default function LiveEditor({ files, apply }: EditorProps) {
+  const tabs = Object.keys(files) as FileName[];
   const contents = useRef({ ...files });
-  const [active, setActive] = useState<FileName>('Chat.jsx');
+  const [active, setActive] = useState(tabs[0]);
   const [errors, setErrors] = useState<Partial<Example>>({});
   const valid = !tabs.some((file) => errors[file]);
   const [revision, setRevision] = useState(0);
@@ -42,13 +41,13 @@ export default function LiveEditor({ files, apply }: EditorProps) {
   );
 
   function restore() {
-    for (const file of tabs) edit(file, files[file]);
+    for (const file of tabs) edit(file, files[file]!);
     setRevision((value) => value + 1);
   }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(contents.current[active]);
+      await navigator.clipboard.writeText(contents.current[active]!);
       setFeedback('Copied');
     } catch {
       setFeedback('Select the code and copy it manually.');
@@ -115,7 +114,7 @@ export default function LiveEditor({ files, apply }: EditorProps) {
       </div>
       {tabs.map((file) => (
         <div hidden={file !== active} key={file + revision}>
-          <CodePane file={file} initial={files[file]} onEdit={edit} />
+          <CodePane file={file} initial={files[file]!} onEdit={edit} />
         </div>
       ))}
       {errors[active] && (

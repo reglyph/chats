@@ -12,6 +12,8 @@ test('switches conversations without losing drafts or files', async ({
   const danila = chats.getByRole('button', { name: /Danila P\./ });
   const kristina = chats.getByRole('button', { name: /Kristina S\./ });
   await expect(log.getByText('How about next weekend?')).toBeVisible();
+  await expect(log.getByText('Julia Satira', { exact: true })).toBeVisible();
+  await expect(chats.getByRole('button', { name: /Julia S\./ })).toBeVisible();
   await expect(danila).toHaveAttribute('aria-current', 'true');
   await expect(danila.getByLabel('Seen')).toBeVisible();
   await expect(danila.locator('time')).toHaveAttribute(
@@ -29,6 +31,9 @@ test('switches conversations without losing drafts or files', async ({
     buffer: Buffer.from('10 AM'),
   });
   await search.fill('Kristina');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveCSS('outline-style', 'none');
+  await expect(search).toHaveCSS('box-shadow', 'none');
   await expect(danila).toHaveCount(0);
   await expect(kristina.getByLabel('2 unread messages')).toBeVisible();
   await kristina.click();
@@ -58,6 +63,140 @@ test('switches conversations without losing drafts or files', async ({
   await expect(danila.getByLabel('Saved locally')).toBeVisible();
   await expect(log.locator('[data-animation="fade"]')).toHaveCount(1);
   await expect(page.locator('[aria-modal=true]')).toHaveCount(0);
+  await chats.getByRole('button', { name: /Julia S\./ }).click();
+  await expect(chats.locator('.rg-chat-header:visible')).toContainText(
+    'Julia Satira',
+  );
+  await expect(log.locator('[data-message-id]')).toHaveCount(7);
+});
+
+test('every contact has a distinct history and a matching preview', async ({
+  page,
+}) => {
+  await page.goto('/?view=chats');
+  const chats = page.getByRole('region', { name: 'Chats preview' });
+  const cards = chats.locator('.rg-dialog-card');
+  await expect(cards).toHaveCount(12);
+  const firstLines = new Set<string>();
+  for (const card of await cards.all()) {
+    await card.click();
+    const log = chats.getByRole('log');
+    const rows = log.locator('[data-message-id]');
+    const count = await rows.count();
+    expect(count).toBeGreaterThanOrEqual(5);
+    expect(count).toBeLessThanOrEqual(10);
+    firstLines.add(await rows.first().locator('.rg-message__body').innerText());
+    await expect(card.locator('.rg-dialog-card__preview')).toHaveText(
+      await rows.last().locator('.rg-message__body').innerText(),
+    );
+    const times = await log
+      .locator('time')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('datetime')),
+      );
+    expect(times).toEqual([...times].sort());
+  }
+  expect(firstLines.size).toBe(12);
+});
+
+test('customizes the inbox and conversation independently of other previews', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1360, height: 940 });
+  await page.goto('/?view=chats');
+  const demo = page.getByRole('region', { name: 'Chats', exact: true });
+  const chats = demo.getByRole('region', { name: 'Chats preview' });
+  const input = chats.getByRole('textbox');
+  const bubble = chats.locator('.rg-message_type_outgoing').last();
+  await input.fill('My draft');
+  await demo.getByRole('button', { name: 'Dark', exact: true }).click();
+  await demo.getByRole('button', { name: 'Blue', exact: true }).click();
+  await demo.getByRole('slider').press('End');
+  await expect(demo.getByRole('slider')).toHaveCSS('outline-style', 'none');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(123, 170, 255)');
+  await expect(bubble).toHaveCSS('border-top-left-radius', '24px');
+  await expect(chats.locator('[data-rg-theme=dark]')).toHaveCount(2);
+  await chats.locator('.rg-chat-header__heading').click();
+  if (info.project.name === 'chromium')
+    await page.screenshot({ path: info.outputPath('chats-dark.png') });
+  for (const name of [
+    'Timestamps',
+    'Read receipts',
+    'Avatars',
+    'Message previews',
+    'Typing indicator',
+    'Scrollbar',
+    'Attachments',
+    'Disable input',
+  ]) {
+    await demo.getByRole('switch', { name, exact: true }).click();
+  }
+  await expect(
+    chats.locator(
+      'time, .chat-receipt, .portrait, .rg-chat-scrollbar__overlay, .rg-typing-indicator, input[type=file]',
+    ),
+  ).toHaveCount(0);
+  await expect(chats.locator('.rg-dialog-card__preview').first()).toBeEmpty();
+  await expect(input).toBeDisabled();
+  await page.getByRole('button', { name: 'Direct chat', exact: true }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Direct chat', exact: true })
+      .getByRole('button', { name: 'Light' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Chats', exact: true }).click();
+  await expect(input).toBeDisabled();
+  await demo.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(input).toBeEnabled();
+  await expect(input).toHaveValue('My draft');
+  await expect(bubble).toHaveCSS('border-top-left-radius', '8px');
+  await expect(
+    chats.getByRole('button', { name: 'Attach file' }),
+  ).toBeVisible();
+  await expect(chats.locator('.rg-typing-indicator')).toContainText('Danila');
+});
+
+test('edits chats.json, keeps the last valid preview and restores the sample', async ({
+  page,
+}) => {
+  await page.goto('/?view=chats');
+  const demo = page.getByRole('region', { name: 'Chats', exact: true });
+  const preview = demo.getByRole('region', { name: 'Chats preview' });
+  const editor = demo.getByRole('textbox', { name: 'JSON editor' });
+  const edit = async (json: string) => {
+    await editor.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(json);
+  };
+  const contact = {
+    id: 'danila',
+    name: 'Taylor Bell',
+    online: true,
+    typing: true,
+    messages: [
+      { type: 'incoming', text: 'Same table?', minutesAgo: 1 },
+      { type: 'outgoing', text: 'Lunch at noon?', minutesAgo: 6 },
+    ],
+  };
+  await preview.getByRole('textbox').fill('Spare draft');
+  await edit(JSON.stringify([contact]));
+  await expect(preview.locator('.rg-dialog-card')).toHaveCount(1);
+  await expect(preview.locator('.rg-dialog-card__preview')).toHaveText(
+    'Same table?',
+  );
+  await expect(preview.locator('.rg-typing-indicator')).toContainText(
+    'Taylor is typing',
+  );
+  await expect(preview.getByRole('textbox')).toHaveValue('Spare draft');
+  await edit(JSON.stringify([contact, contact]));
+  await expect(demo.getByRole('alert')).toContainText('unique string id');
+  await expect(preview.getByText('Taylor Bell')).toBeVisible();
+  await edit('[{');
+  await expect(demo.getByRole('alert')).toContainText('JSON syntax');
+  await demo.getByRole('button', { name: 'Restore example' }).click();
+  await expect(demo.getByRole('alert')).toHaveCount(0);
+  await expect(preview.locator('.rg-dialog-card')).toHaveCount(12);
+  await expect(preview.getByRole('textbox')).toHaveValue('Spare draft');
 });
 
 test('opens the conversation and returns to search on a narrow screen', async ({
@@ -100,6 +239,11 @@ test('applies the selected clock, date labels, animation and disabled state', as
   if (info.project.name === 'chromium')
     await page.screenshot({ path: info.outputPath('chats-preferences.png') });
   await options.getByLabel('Time zone').selectOption('Asia/Tokyo');
+  await options.getByLabel('Time zone').focus();
+  await expect(options.getByLabel('Time zone')).toHaveCSS(
+    'outline-style',
+    'none',
+  );
   await options.getByLabel('Day separators').selectOption('off');
   await options.getByLabel('New messages').selectOption('slide');
   await options.getByRole('button', { name: 'Done' }).click();
@@ -112,8 +256,9 @@ test('applies the selected clock, date labels, animation and disabled state', as
   await expect(panel.locator('.rg-separator')).toHaveCount(0);
   const input = panel.getByRole('textbox');
   await input.fill('Check settings');
+  await expect(input).toBeFocused();
   await expect(input).toHaveCSS('outline-style', 'none');
-  await expect(input).not.toHaveCSS('box-shadow', 'none');
+  await expect(input).toHaveCSS('box-shadow', 'none');
   await input.press('Enter');
   const last = panel.locator('[data-message-id]').last();
   await expect(last).toHaveAttribute('data-animation', 'slide');

@@ -326,7 +326,8 @@ test('custom CSS works by keyboard inside a host form without package styles', a
   await log.focus();
   await page.keyboard.press('Tab');
   await expect(field).toBeFocused();
-  await expect(field).toHaveCSS('outline-style', 'solid');
+  await expect(field).toHaveCSS('outline-style', 'none');
+  await expect(field).toHaveCSS('box-shadow', 'none');
   await field.fill('One');
   await field.press('Enter');
   await expect(log).toContainText('One');

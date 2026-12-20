@@ -15,10 +15,14 @@ npm run dev
 ```
 
 Open the URL printed by Vite. Choose **Chats** to search the inbox, pin
-or mute conversations and try separate drafts. Use **Support**, **Direct chat**
-or **Compare** to customize the theme, accent, bubble radius, timestamps and
-read receipts independently for each chat. **Reset** restores the selected
-chat’s appearance. Switching modes preserves both drafts and messages.
+or mute conversations and try separate drafts. Edit `chats.json` below the
+preview to change contacts and their histories. Each message uses `minutesAgo`
+relative to the time you opened the example.
+
+Use **Customize** in **Chats**, **Support**, **Direct chat** or **Compare** to
+change the theme, accent, bubble radius, timestamps and read receipts. In
+**Chats**, the controls apply to all conversations in that inbox. **Reset**
+restores the selected appearance. Switching modes preserves drafts and messages.
 
 Open **Chat settings** next to the Playground heading to try time zones,
 day labels and message animations. In React, set `timeZone`, `dateSeparators`
@@ -135,7 +139,7 @@ and keeps your draft and sent messages. Reloading clears all changes.
 
 - [Conversation](https://github.com/reglyph/chats/blob/develop/examples/playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
 - [Demo](https://github.com/reglyph/chats/blob/develop/examples/playground/Demo.tsx) replaces message content with an [order card](https://github.com/reglyph/chats/blob/develop/examples/playground/OrderCard.tsx) while keeping time and status.
-- [Custom CSS](https://github.com/reglyph/chats/blob/develop/examples/playground/unstyled.tsx) uses only [host styles](https://github.com/reglyph/chats/blob/develop/examples/playground/custom.css) and keeps keyboard focus visible.
+- [Custom CSS](https://github.com/reglyph/chats/blob/develop/examples/playground/unstyled.tsx) uses only [host styles](https://github.com/reglyph/chats/blob/develop/examples/playground/custom.css) and shows a keyboard focus ring on the send button.
 
 ## React usage
 

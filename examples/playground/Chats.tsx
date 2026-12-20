@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Avatar,
   ChatContainer,
@@ -17,8 +24,41 @@ import {
   type SendPayload,
 } from '@reglyph/chats';
 import { Icon } from './Icon';
-import { conversations, type Contact, type Entry } from './chatsData';
+import {
+  files,
+  messageHistory,
+  readChats,
+  type Contact,
+  type Entry,
+} from './chatsData';
+import { Toolbar, type Appearance } from './Toolbar';
+import type { FileName } from './editor/example';
 import './chats.css';
+
+const LiveEditor = lazy(() => import('./editor/LiveEditor'));
+
+const switches = {
+  avatars: 'Avatars',
+  previews: 'Message previews',
+  typing: 'Typing indicator',
+  scrollbar: 'Scrollbar',
+  attachments: 'Attachments',
+  disabled: 'Disable input',
+} as const;
+type Config = Appearance & Record<keyof typeof switches, boolean>;
+const defaults: Config = {
+  theme: 'light',
+  accent: 'pink',
+  radius: 8,
+  timestamps: true,
+  receipts: true,
+  avatars: true,
+  previews: true,
+  typing: true,
+  scrollbar: true,
+  attachments: true,
+  disabled: false,
+};
 
 function Portrait({ person }: { person: Contact }) {
   const index = person.photo;
@@ -125,20 +165,21 @@ function Actions({
 
 interface ThreadProps {
   person: Contact;
+  config: Config;
   hidden: boolean;
   back: () => void;
   update: (patch: Partial<Contact>) => void;
   send: (draft: SendPayload) => void;
 }
 
-function Thread({ person, hidden, back, update, send }: ThreadProps) {
+function Thread({ person, config, hidden, back, update, send }: ThreadProps) {
   const [draft, setDraft] = useState('');
-  const typing =
-    person.id === '0' &&
-    person.messages[person.messages.length - 1]?.id === 'answer';
   return (
     <ChatContainer
       className="chat-detail"
+      theme={config.theme}
+      accent={config.accent}
+      style={{ '--rg-radius-message': config.radius + 'px' }}
       aria-label={person.name}
       hidden={hidden}
     >
@@ -159,7 +200,7 @@ function Thread({ person, hidden, back, update, send }: ThreadProps) {
             >
               <Icon name="back" size={22} />
             </button>
-            <Portrait person={person} />
+            {config.avatars && <Portrait person={person} />}
           </>
         }
         subtitle={<span data-presence={person.status}>{person.status}</span>}
@@ -171,27 +212,33 @@ function Thread({ person, hidden, back, update, send }: ThreadProps) {
           const parts = (message as Entry).forwarded;
           return parts ? <Forwarded parts={parts} /> : defaultNode;
         }}
-        renderMeta={({ message, defaultNode }) =>
-          message.type === 'outgoing' ? (
+        renderMeta={({ message, defaultNode }) => {
+          if (message.type !== 'outgoing')
+            return config.timestamps ? defaultNode : null;
+          if (!config.timestamps && !config.receipts) return null;
+          return (
             <>
-              <MessageTime dateTime={message.createdAt} />
-              <Receipt seen={message.delivery === 'seen'} />
+              {config.timestamps && (
+                <MessageTime dateTime={message.createdAt} />
+              )}
+              {config.receipts && (
+                <Receipt seen={message.delivery === 'seen'} />
+              )}
             </>
-          ) : (
-            defaultNode
-          )
-        }
+          );
+        }}
       />
-      {typing && (
+      {config.typing && person.typing && (
         <TypingIndicator>
-          Danila is typing
+          {person.name.split(' ')[0]} is typing
           <span className="typing-dots" aria-hidden="true">
             ...
           </span>
         </TypingIndicator>
       )}
       <ChatInput
-        withAttachments
+        withAttachments={config.attachments}
+        disabled={config.disabled}
         value={draft}
         onValueChange={setDraft}
         placeholder="Type something..."
@@ -214,9 +261,16 @@ function Thread({ person, hidden, back, update, send }: ThreadProps) {
 }
 
 export default function Chats({ hidden }: { hidden: boolean }) {
-  const [people, setPeople] = useState(conversations);
-  const [active, setActive] = useState('0');
-  const [opened, setOpened] = useState(['0']);
+  const [config, setConfig] = useState(defaults);
+  const [now] = useState(Date.now);
+  const [people, setPeople] = useState(() =>
+    readChats(files['chats.json'], now),
+  );
+  const [selected, setSelected] = useState(people[0].id);
+  const [opened, setOpened] = useState<string[]>([]);
+  const active = people.some((person) => person.id === selected)
+    ? selected
+    : people[0].id;
   const [query, setQuery] = useState('');
   const [showList, setShowList] = useState(true);
   const root = useRef<HTMLElement>(null);
@@ -227,6 +281,29 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     [urls],
   );
 
+  const apply = useCallback(
+    (_: FileName, source: string) => {
+      const next = readChats(source, now);
+      setPeople((previous) =>
+        next.map((person) => {
+          const current = previous.find((p) => p.id === person.id);
+          const local = current?.messages.filter((m) =>
+            m.id.startsWith('local-'),
+          );
+          return local?.length
+            ? {
+                ...person,
+                typing: false,
+                unreadCount: 0,
+                ...messageHistory([...person.messages, ...local]),
+              }
+            : person;
+        }),
+      );
+    },
+    [now],
+  );
+
   function update(id: string, patch: Partial<Contact>) {
     setPeople((prev) =>
       prev.map((person) =>
@@ -235,8 +312,8 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     );
   }
   function open(id: string) {
-    setActive(id);
-    if (!opened.includes(id)) setOpened([...opened, id]);
+    setSelected(id);
+    if (!opened.includes(active)) setOpened([...opened, active]);
     update(id, { unreadCount: 0 });
     setShowList(false);
     requestAnimationFrame(() =>
@@ -263,16 +340,16 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     attachments?.forEach((file) => urls.add(file.url));
     const createdAt = new Date().toISOString();
     const message: Entry = {
-      id: crypto.randomUUID(),
+      id: 'local-' + crypto.randomUUID(),
       createdAt,
       type: 'outgoing',
       text,
       attachments,
     };
     update(person.id, {
-      updatedAt: createdAt,
-      preview: text.trim() || attachments?.map((file) => file.name).join(', '),
-      messages: [...person.messages, message],
+      typing: false,
+      unreadCount: 0,
+      ...messageHistory([...person.messages, message]),
     });
   }
   const term = query.trim().toLowerCase();
@@ -289,82 +366,122 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     );
 
   return (
-    <section
-      className="canvas chats-canvas"
-      hidden={hidden}
-      aria-label="Chats preview"
-    >
-      <ChatContainer
-        ref={root}
-        theme="light"
-        className="messenger"
-        data-pane={showList ? 'list' : 'chat'}
+    <section className="demo chats-demo" hidden={hidden} aria-label="Chats">
+      <div
+        className="canvas chats-canvas"
+        role="region"
+        aria-label="Chats preview"
       >
-        <ChatSidebar>
-          <Search value={query} onValueChange={setQuery} />
-          <DialogList
-            items={matches}
-            activeId={active}
-            onSelect={open}
-            filtered={!!term}
-            formatTime={formatTime}
-            renderCard={({ cardProps, item }) => {
-              const person = item as Contact;
-              const latest = person.messages[person.messages.length - 1];
-              return (
-                <DialogCard
-                  {...cardProps}
-                  receipt={
-                    latest.type === 'outgoing' ? (
-                      <Receipt seen={latest.delivery === 'seen'} />
-                    ) : null
-                  }
-                  className={person.muted ? 'muted' : undefined}
-                  avatar={<Portrait person={person} />}
-                  status={
-                    person.status === 'online' ? (
-                      <span
-                        className="online-dot"
-                        role="img"
-                        aria-label="Online"
-                      />
-                    ) : null
-                  }
-                  badge={
-                    person.pinned || person.muted ? (
-                      <>
-                        {person.pinned && (
-                          <span role="img" aria-label="Pinned">
-                            <Icon name="pin" />
-                          </span>
-                        )}
-                        {person.muted && (
-                          <span role="img" aria-label="Muted">
-                            <Icon name="mute" />
-                          </span>
-                        )}
-                      </>
-                    ) : null
-                  }
-                />
-              );
-            }}
-          />
-        </ChatSidebar>
-        {opened.map((id) => {
-          const person = people.find((item) => item.id === id)!;
-          return (
-            <Thread
-              key={id}
-              person={person}
-              hidden={id !== active}
-              back={back}
-              update={(patch) => update(id, patch)}
-              send={(draft) => send(person, draft)}
+        <ChatContainer
+          ref={root}
+          theme={config.theme}
+          accent={config.accent}
+          withScrollbar={config.scrollbar}
+          className="messenger"
+          data-pane={showList ? 'list' : 'chat'}
+        >
+          <ChatSidebar>
+            <Search value={query} onValueChange={setQuery} />
+            <DialogList
+              items={matches}
+              activeId={active}
+              onSelect={open}
+              filtered={!!term}
+              formatTime={formatTime}
+              renderCard={({ cardProps, item }) => {
+                const person = item as Contact;
+                const latest = person.messages[person.messages.length - 1];
+                return (
+                  <DialogCard
+                    {...cardProps}
+                    item={{
+                      ...item,
+                      updatedAt: config.timestamps ? item.updatedAt : undefined,
+                      preview: config.previews ? item.preview : undefined,
+                    }}
+                    receipt={
+                      config.receipts && latest?.type === 'outgoing' ? (
+                        <Receipt seen={latest.delivery === 'seen'} />
+                      ) : null
+                    }
+                    className={person.muted ? 'muted' : undefined}
+                    avatar={
+                      config.avatars ? <Portrait person={person} /> : null
+                    }
+                    status={
+                      person.status === 'online' ? (
+                        <span
+                          className="online-dot"
+                          role="img"
+                          aria-label="Online"
+                        />
+                      ) : null
+                    }
+                    badge={
+                      person.pinned || person.muted ? (
+                        <>
+                          {person.pinned && (
+                            <span role="img" aria-label="Pinned">
+                              <Icon name="pin" />
+                            </span>
+                          )}
+                          {person.muted && (
+                            <span role="img" aria-label="Muted">
+                              <Icon name="mute" />
+                            </span>
+                          )}
+                        </>
+                      ) : null
+                    }
+                  />
+                );
+              }}
             />
-          );
-        })}
-      </ChatContainer>
+          </ChatSidebar>
+          {people.map((person) => {
+            const { id } = person;
+            if (id !== active && !opened.includes(id)) return null;
+            return (
+              <Thread
+                key={id}
+                person={person}
+                config={config}
+                hidden={id !== active}
+                back={back}
+                update={(patch) => update(id, patch)}
+                send={(draft) => send(person, draft)}
+              />
+            );
+          })}
+        </ChatContainer>
+      </div>
+      <Suspense fallback={<div className="live-editor">Loading editor…</div>}>
+        <LiveEditor files={files} apply={apply} />
+      </Suspense>
+      <Toolbar
+        appearance={config}
+        onChange={(appearance) => setConfig({ ...config, ...appearance })}
+        onReset={() => setConfig(defaults)}
+      >
+        {(Object.keys(switches) as (keyof typeof switches)[]).map((key) => (
+          <label
+            key={key}
+            title={
+              key === 'attachments'
+                ? 'Turning attachments off clears unsent files in this inbox.'
+                : undefined
+            }
+          >
+            {switches[key]}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={config[key]}
+              onChange={() => setConfig({ ...config, [key]: !config[key] })}
+            />
+          </label>
+        ))}
+      </Toolbar>
     </section>
   );
 }

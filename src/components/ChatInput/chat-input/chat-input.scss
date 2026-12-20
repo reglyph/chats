@@ -62,8 +62,6 @@ $block: '.#{variables.$ns}chat-input';
     border-radius: var(--rg-radius-input, 8px);
     font: inherit;
 
-    @include focus.indicator;
-
     &:disabled {
       cursor: not-allowed;
     }
@@ -77,6 +75,7 @@ $block: '.#{variables.$ns}chat-input';
     field-sizing: content;
     padding: var(--rg-spacing-6, 12px) var(--rg-spacing-8, 16px);
     resize: none;
+    outline: none;
     background: var(--rg-surface-muted, #f3f4f6);
     color: inherit;
 
@@ -100,6 +99,8 @@ $block: '.#{variables.$ns}chat-input';
     justify-content: center;
     padding: var(--rg-spacing-4, 8px);
     cursor: pointer;
+
+    @include focus.indicator;
   }
 
   &__send {

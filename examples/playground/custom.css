@@ -57,6 +57,7 @@ body {
   inline-size: 100%;
   min-block-size: 5rem;
   resize: vertical;
+  outline: none;
   color: white;
   background: #101010;
 }
@@ -75,7 +76,7 @@ body {
   color: #b8b8b8;
   cursor: not-allowed;
 }
-.custom :focus-visible {
+.custom :focus-visible:not(textarea) {
   outline: 2px solid #ff3f42;
   outline-offset: 3px;
 }

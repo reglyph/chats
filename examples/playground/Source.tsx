@@ -7,6 +7,7 @@ const Highlighted = lazy(() => import('./editor/Highlighted'));
 const sources = import.meta.glob<string>(
   [
     './*.{ts,tsx,css}',
+    './chats.json',
     './editor/*.{ts,tsx,css}',
     '../api/filePolicy.mjs',
     '../../integration/reference/*.ts',

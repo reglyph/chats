@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { css } from '@codemirror/lang-css';
+import { json } from '@codemirror/lang-json';
 import { highlightCode } from '@lezer/highlight';
 import { jsx, syntax } from './syntax';
 
@@ -11,7 +12,11 @@ export default function Highlighted({
   text: string;
 }) {
   const tokens = useMemo(() => {
-    const language = file.endsWith('.css') ? css() : jsx;
+    const language = file.endsWith('.css')
+      ? css()
+      : file.endsWith('.json')
+        ? json()
+        : jsx;
     const tree = language.language.parser.parse(text);
     const parts: ReactNode[] = [];
     highlightCode(

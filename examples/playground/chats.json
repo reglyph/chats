@@ -1,0 +1,198 @@
+[
+  {
+    "id": "danila",
+    "name": "Danila Ponyatov",
+    "photo": 0,
+    "online": true,
+    "pinned": true,
+    "typing": true,
+    "messages": [
+      {"minutesAgo": 1514, "type": "incoming", "text": "Guess what I found in the garage."},
+      {"minutesAgo": 1512, "type": "outgoing", "text": "Please tell me it’s the neon green skates."},
+      {"minutesAgo": 1511, "type": "incoming", "text": "They still fit! I might ask Julia to come skating."},
+      {"minutesAgo": 1507, "type": "outgoing", "text": "The rink by the river just reopened."},
+      {"minutesAgo": 8, "type": "incoming", "text": "Hey, can I get a second opinion?"},
+      {
+        "minutesAgo": 7,
+        "type": "incoming",
+        "text": "Forwarded messages",
+        "forwarded": [
+          {
+            "name": "Danila Ponyatov",
+            "lines": [
+              "Want to go skating with me today?"
+            ]
+          },
+          {
+            "name": "Julia Satira",
+            "lines": [
+              "I’m stuck at the library. My final project is due tonight and the printer just ate six pages.",
+              "How about next weekend?"
+            ]
+          }
+        ]
+      },
+      {"minutesAgo": 6, "type": "incoming", "text": "So, do you think she just blew me off?"},
+      {"minutesAgo": 1, "type": "outgoing", "text": "She suggested next weekend. Ask her if Saturday works!"}
+    ]
+  },
+  {
+    "id": "eli",
+    "name": "Eli Brooks",
+    "photo": 1,
+    "messages": [
+      {"minutesAgo": 95, "type": "outgoing", "text": "Did your sourdough survive the move?"},
+      {"minutesAgo": 88, "type": "incoming", "text": "Barely. It spent two days in a coffee mug."},
+      {"minutesAgo": 87, "type": "incoming", "text": "I baked the first loaf this morning."},
+      {"minutesAgo": 80, "type": "outgoing", "text": "How’s the crust?"},
+      {"minutesAgo": 75, "type": "incoming", "text": "Cracked the second I took it out of the oven. Perfect."},
+      {"minutesAgo": 32, "type": "outgoing", "text": "Save me a slice?"},
+      {"minutesAgo": 26, "type": "incoming", "text": "Bring butter. I’ll put the kettle on."}
+    ]
+  },
+  {
+    "id": "julia",
+    "name": "Julia Satira",
+    "photo": 2,
+    "online": true,
+    "messages": [
+      {"minutesAgo": 180, "type": "incoming", "text": "Are you still on campus?"},
+      {"minutesAgo": 177, "type": "outgoing", "text": "Just leaving the workshop. What’s up?"},
+      {"minutesAgo": 173, "type": "incoming", "text": "The library printer is jammed and I need two copies of my portfolio."},
+      {"minutesAgo": 167, "type": "outgoing", "text": "Try the one in the architecture building, upstairs by the blue lockers."},
+      {"minutesAgo": 125, "type": "incoming", "text": "Found it! They even had the heavy paper."},
+      {"minutesAgo": 84, "type": "outgoing", "text": "Did you make the deadline?"},
+      {"minutesAgo": 51, "type": "incoming", "text": "Submitted with four minutes to spare 🙌"}
+    ]
+  },
+  {
+    "id": "mateo",
+    "name": "Mateo Silva",
+    "photo": 3,
+    "messages": [
+      {"minutesAgo": 480, "type": "incoming", "text": "I have a spare ticket for the jazz trio on Friday. Interested?"},
+      {"minutesAgo": 464, "type": "outgoing", "text": "The show at the old cinema?"},
+      {"minutesAgo": 460, "type": "incoming", "text": "That’s the one. They’re playing the soundtrack live."},
+      {"minutesAgo": 432, "type": "outgoing", "text": "Count me in. I can get there by seven."},
+      {"minutesAgo": 94, "type": "outgoing", "text": "Want to grab dinner first?"},
+      {"minutesAgo": 77, "type": "incoming", "text": "Let’s meet at the taco truck across the street."}
+    ]
+  },
+  {
+    "id": "kristina",
+    "name": "Kristina Smirnova",
+    "photo": 4,
+    "unreadCount": 2,
+    "messages": [
+      {"minutesAgo": 2982, "type": "outgoing", "text": "Did the film from our hike turn out?"},
+      {"minutesAgo": 2974, "type": "incoming", "text": "Picking it up tomorrow. I’m worried I left the lens cap on."},
+      {"minutesAgo": 1560, "type": "incoming", "text": "Good news. We have photos!"},
+      {"minutesAgo": 1537, "type": "outgoing", "text": "Even the one of the fox?"},
+      {"minutesAgo": 1529, "type": "incoming", "text": "You can see the tip of a tail if you zoom in."},
+      {"minutesAgo": 1508, "type": "outgoing", "text": "That counts. Which one’s your favorite?"},
+      {"minutesAgo": 116, "type": "incoming", "text": "The shot of you on the bridge, just as the fog lifted."},
+      {"minutesAgo": 114, "type": "incoming", "text": "I got an extra print for you."}
+    ]
+  },
+  {
+    "id": "leila",
+    "name": "Leila Haddad",
+    "photo": 5,
+    "muted": true,
+    "unreadCount": 5,
+    "messages": [
+      {"minutesAgo": 1772, "type": "incoming", "text": "What time does your train get in?"},
+      {"minutesAgo": 1767, "type": "outgoing", "text": "Six forty. I’ve got the big blue suitcase."},
+      {"minutesAgo": 1761, "type": "incoming", "text": "Perfect. I’ll pick you up at the station."},
+      {"minutesAgo": 1630, "type": "outgoing", "text": "We just passed the lake. About ten minutes away."},
+      {"minutesAgo": 1627, "type": "incoming", "text": "I’m here!"},
+      {"minutesAgo": 1622, "type": "incoming", "text": "The main entrance is closed for repairs."},
+      {"minutesAgo": 1618, "type": "incoming", "text": "Follow the signs for the east exit."},
+      {"minutesAgo": 1617, "type": "incoming", "text": "You’ll see a flower stand on your left."},
+      {"minutesAgo": 1616, "type": "incoming", "text": "I’m right behind it, in the yellow jacket."}
+    ]
+  },
+  {
+    "id": "jun",
+    "name": "Jun Park",
+    "photo": 6,
+    "messages": [
+      {"minutesAgo": 3190, "type": "outgoing", "text": "Do you still have my small screwdriver?"},
+      {"minutesAgo": 3175, "type": "incoming", "text": "The one with the red handle? It’s in my bike bag."},
+      {"minutesAgo": 3174, "type": "outgoing", "text": "Yes! My glasses are down to one arm."},
+      {"minutesAgo": 3092, "type": "incoming", "text": "I can swing by on my way to work."},
+      {"minutesAgo": 3087, "type": "outgoing", "text": "Thanks. Ring twice, the buzzer sticks."}
+    ]
+  },
+  {
+    "id": "nora",
+    "name": "Nora Patel",
+    "messages": [
+      {"minutesAgo": 4821, "type": "incoming", "text": "Book club moved to the little courtyard behind the shop."},
+      {"minutesAgo": 4806, "type": "outgoing", "text": "Have we picked the next book?"},
+      {"minutesAgo": 4797, "type": "incoming", "text": "We’re voting on Thursday. Bring a wild card."},
+      {"minutesAgo": 4620, "type": "outgoing", "text": "I found a detective novel told entirely through hotel reviews."},
+      {"minutesAgo": 4612, "type": "incoming", "text": "That sounds ridiculous."},
+      {"minutesAgo": 4611, "type": "incoming", "text": "Please bring it."}
+    ]
+  },
+  {
+    "id": "sofia",
+    "name": "Sofia Costa",
+    "photo": 7,
+    "messages": [
+      {"minutesAgo": 7292, "type": "outgoing", "text": "Is the balcony still getting sun in the afternoon?"},
+      {"minutesAgo": 7288, "type": "incoming", "text": "From about two until sunset. Why?"},
+      {"minutesAgo": 7285, "type": "outgoing", "text": "My tomato seedlings have taken over the kitchen. Want a few?"},
+      {"minutesAgo": 7204, "type": "incoming", "text": "Yes! I can take three."},
+      {"minutesAgo": 7203, "type": "incoming", "text": "Are they the tiny yellow ones you grew last summer?"},
+      {"minutesAgo": 7180, "type": "outgoing", "text": "Two yellow and one mystery plant. I lost the label."},
+      {"minutesAgo": 5995, "type": "incoming", "text": "I found three pots at the market."},
+      {"minutesAgo": 5987, "type": "outgoing", "text": "I’ll drop them off on Saturday."}
+    ]
+  },
+  {
+    "id": "arjun",
+    "name": "Arjun Rao",
+    "photo": 8,
+    "messages": [
+      {"minutesAgo": 7805, "type": "incoming", "text": "Can you listen to the opening minute of the new episode?"},
+      {"minutesAgo": 7796, "type": "outgoing", "text": "I can hear a little clicking underneath the intro."},
+      {"minutesAgo": 7794, "type": "incoming", "text": "At the start or when the music fades?"},
+      {"minutesAgo": 7792, "type": "outgoing", "text": "Right after you say “welcome back”."},
+      {"minutesAgo": 7789, "type": "outgoing", "text": "Actually, is that your dog walking across the floor?"},
+      {"minutesAgo": 7781, "type": "incoming", "text": "Mystery solved. His nails hit the wood every time I say “walk”."},
+      {"minutesAgo": 7664, "type": "outgoing", "text": "He deserves a production credit."},
+      {"minutesAgo": 7430, "type": "incoming", "text": "Added him to the credits as sound designer."}
+    ]
+  },
+  {
+    "id": "kate",
+    "name": "Kate Wilson",
+    "messages": [
+      {"minutesAgo": 10000, "type": "incoming", "text": "The kiln is cool enough to open."},
+      {"minutesAgo": 9981, "type": "outgoing", "text": "How many mugs made it?"},
+      {"minutesAgo": 9976, "type": "incoming", "text": "All twelve, but the green glaze turned blue."},
+      {"minutesAgo": 9973, "type": "outgoing", "text": "Ocean blue or toothpaste blue?"},
+      {"minutesAgo": 9971, "type": "incoming", "text": "Somewhere in between."},
+      {"minutesAgo": 9969, "type": "outgoing", "text": "I want the wonky one with the big handle."},
+      {"minutesAgo": 8829, "type": "incoming", "text": "I set it aside for you."}
+    ]
+  },
+  {
+    "id": "alex",
+    "name": "Alex Morgan",
+    "messages": [
+      {"minutesAgo": 10800, "type": "outgoing", "text": "Are we still doing the charity relay?"},
+      {"minutesAgo": 10789, "type": "incoming", "text": "Yes, and I finally found a fourth runner."},
+      {"minutesAgo": 10775, "type": "outgoing", "text": "Who did you rope in?"},
+      {"minutesAgo": 10774, "type": "incoming", "text": "My dad. He’s been training in secret."},
+      {"minutesAgo": 10772, "type": "incoming", "text": "He wants the uphill section."},
+      {"minutesAgo": 10770, "type": "outgoing", "text": "He can absolutely have it."},
+      {"minutesAgo": 10458, "type": "incoming", "text": "Can you pick up the bibs on Friday?"},
+      {"minutesAgo": 10440, "type": "outgoing", "text": "Sure. Send me the team name."},
+      {"minutesAgo": 10433, "type": "incoming", "text": "The Scenic Route"},
+      {"minutesAgo": 10431, "type": "outgoing", "text": "That’s a very generous way to describe our pace."}
+    ]
+  }
+]

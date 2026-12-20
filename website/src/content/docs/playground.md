@@ -13,6 +13,39 @@ On a narrow screen, **Back to chats** returns to the list.
 
 <iframe title="Reglyph Chats live editor" src="/demos/playground/" width="100%" height="840"></iframe>
 
+## Customize the inbox
+
+Open [Chats](/demos/playground/?view=chats) and use **Customize** to change the
+theme, accent color and bubble radius across the inbox. Toggle avatars, previews,
+timestamps, receipts, the typing indicator, the scrollbar or attachments.
+Turning off **Attachments** clears unsent files in this inbox. Try
+**Disable input** to see how an unavailable composer looks. **Reset** restores
+these settings without changing the conversation.
+
+Edit `chats.json` to change the contacts or their histories. Each contact needs
+a unique `id`, a `name` and a `messages` array. Use `photo` from 0 to 8 or omit
+it for initials. The list preview comes from the newest message. A smaller
+`minutesAgo` places a message closer to the time you opened the example.
+
+```json
+[
+  {
+    "id": "lee",
+    "name": "Lee Tan",
+    "online": true,
+    "pinned": true,
+    "messages": [
+      { "minutesAgo": 8, "type": "outgoing", "text": "Lunch at noon?" },
+      { "minutesAgo": 2, "type": "incoming", "text": "Same table?" }
+    ]
+  }
+]
+```
+
+Keep a contact's ID to preserve its draft while editing. If the JSON is
+incomplete, the last valid preview stays visible. **Restore example** brings
+back the original contacts and histories.
+
 ## Edit a conversation
 
 - Open **Chat settings** beside the Playground heading to change the time

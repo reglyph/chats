@@ -28,8 +28,6 @@ $block: '.#{variables.$ns}search';
     border: 1px solid transparent;
     border-radius: var(--rg-radius-input, 8px);
     font: inherit;
-
-    @include focus.indicator;
   }
 
   &__field {
@@ -38,6 +36,7 @@ $block: '.#{variables.$ns}search';
     min-inline-size: 0;
     padding: var(--rg-spacing-4, 8px) var(--rg-spacing-6, 12px);
     appearance: none;
+    outline: none;
     text-overflow: ellipsis;
     color: var(--rg-text, #191d28);
     background: var(--rg-surface-muted, #f3f4f6);
@@ -85,6 +84,8 @@ $block: '.#{variables.$ns}search';
     padding: 0;
     background: transparent;
     cursor: pointer;
+
+    @include focus.indicator;
 
     &:hover {
       color: var(--rg-text, #191d28);

@@ -66,8 +66,11 @@ body::before {
 .wrap :where(button, input):disabled {
   cursor: not-allowed;
 }
+.wrap :where(input, select) {
+  outline: none;
+}
 .wrap
-  :where(a, button, select, input, pre):focus-visible:not(
+  :where(a, button, pre):focus-visible:not(
     :where(.rg-chat-container *, .rg-support-widget *)
   ) {
   outline: 2px solid var(--brand);

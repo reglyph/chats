@@ -34,8 +34,9 @@ For example, use the following rules with `<ChatContainer className="orders">`.
 | `--rg-danger`        | `#b42338` | `#ff98a7` | Input errors                      |
 | `--rg-border`        | `#d7dbe3` | `#424856` | Dividers                          |
 
-Chat controls use an inset shadow for keyboard focus and a system outline
-in forced colors mode. Customize the indicator with `:focus-visible`.
+The message and search fields keep their resting appearance during input.
+Buttons use an inset shadow for keyboard focus and a system outline in
+forced colors mode. Use `:focus-visible` to add your own field indicator.
 
 ## Layout
 

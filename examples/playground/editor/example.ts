@@ -38,8 +38,8 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
   };
 }
 
-export type Example = ReturnType<typeof example>;
-export type FileName = keyof Example;
+export type FileName = keyof ReturnType<typeof example> | 'chats.json';
+export type Example = Partial<Record<FileName, string>>;
 
 function parseMessages(source: string): ChatMessage[] {
   if (source.length > 65536)
