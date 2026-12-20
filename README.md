@@ -19,13 +19,21 @@ or mute conversations and try separate drafts. Edit `chats.json` below the
 preview to change contacts and their histories. Each message uses `minutesAgo`
 relative to the time you opened the example.
 
+Open **Performance** (`?view=performance`) to generate 1 to 3,000 local
+messages. Switch **Virtualization** while scrolling and watch **Rows in DOM**.
+**Measure both modes** mounts the same history twice at the current reading
+position and reports one timing per mode, including layout. Local sends and
+your draft survive changes to the generated sample. The development build
+includes React's extra checks. Use `npm run test:performance` after building
+for repeatable production measurements.
+
 Use **Customize** in **Chats**, **Support**, **Direct chat** or **Compare** to
 change the theme, accent, bubble radius, timestamps and read receipts. In
 **Chats**, the controls apply to all conversations in that inbox. **Reset**
 restores the selected appearance. Switching modes preserves drafts and messages.
 
 Open **Chat settings** next to the Playground heading to try time zones,
-day labels and message animations. In React, set `timeZone`, `dateSeparators`
+day labels and message animations. In React, set `locale`, `timeZone`, `dateSeparators`
 and `messageAnimation` on [ChatContainer or ChatProvider](src/components/ChatContainer/README.md#time-zone-and-message-display).
 The default clock uses the client’s time zone.
 
@@ -57,7 +65,7 @@ service on port 4193. Run `npm run test:landing` here while the site is up.
 The site consumes the output of `npm run build:landing` from
 `examples/playground/dist-landing/`. Rebuild it with `npm run playground`
 in the landing repository after changing the chat source. On other site
-origins the static build exposes Support, Direct chat, Chats and Compare.
+origins the static build exposes Support, Direct chat, Chats, Compare and Performance.
 The separate `npm run dev` and `npm run demo` commands here still work.
 
 ### Exchange messages over HTTP
@@ -196,6 +204,17 @@ next to a support launcher and a host field. The order chat supplies its own
 header, order card, send button and asynchronous file handler. The billing
 chat keeps the defaults. Run `npm run test:package -- 19.1.0` after building
 to exercise this setup in a clean project.
+
+For [long conversations](src/components/MessageList/README.md#long-conversations),
+reuse unchanged row objects and consider `<MessageList virtualize messages={rows} />` when
+off-screen rows can be unmounted. After `npm run build`, run
+`npm run test:performance` with Playwright Chromium installed. It reports
+production medians for 3,000 messages and 1,000 dialogs, checks renderer
+calls, scroll measurements and the size of the virtualized DOM. It also
+measures input latency with 500 messages, 20 arrivals and 30 edits. Each
+mode reports the 95th percentile from input to the next animation frame
+for three runs after warm-up. Compare timings on the same machine. CI
+checks the counts independent of CPU speed.
 
 For an inbox, filter loaded `DialogSummary` values with `Search` and pass
 them to `DialogList` inside `ChatSidebar`. Keep the active ID separate from

@@ -1,5 +1,6 @@
 import {
   lazy,
+  memo,
   Suspense,
   useCallback,
   useEffect,
@@ -22,6 +23,7 @@ import {
   createLocalAttachment,
   useDialogTime,
   type SendPayload,
+  type DialogCardRenderProps,
 } from '@reglyph/chats';
 import { Icon } from './Icon';
 import {
@@ -172,8 +174,70 @@ interface ThreadProps {
   send: (draft: SendPayload) => void;
 }
 
-function Thread({ person, config, hidden, back, update, send }: ThreadProps) {
+function ThreadComposer({
+  config,
+  send,
+  editor,
+}: Pick<ThreadProps, 'config' | 'send'> & {
+  editor: React.Ref<HTMLTextAreaElement>;
+}) {
   const [draft, setDraft] = useState('');
+  return (
+    <ChatInput
+      ref={editor}
+      withAttachments={config.attachments}
+      disabled={config.disabled}
+      value={draft}
+      onValueChange={setDraft}
+      placeholder="Type something..."
+      onSend={(payload) => {
+        send(payload);
+        setDraft('');
+      }}
+      renderSendButton={({ buttonProps, defaultNode }) =>
+        buttonProps.disabled ? (
+          <button {...buttonProps}>
+            <Icon name="pencil" size={20} />
+          </button>
+        ) : (
+          defaultNode
+        )
+      }
+    />
+  );
+}
+
+const ThreadHistory = memo(function ThreadHistory({
+  messages,
+  config,
+}: {
+  messages: Contact['messages'];
+  config: Config;
+}) {
+  return (
+    <MessageList
+      messages={messages}
+      renderMessage={({ message, defaultNode }) => {
+        const parts = (message as Entry).forwarded;
+        return parts ? <Forwarded parts={parts} /> : defaultNode;
+      }}
+      renderMeta={({ message, defaultNode }) => {
+        if (message.type !== 'outgoing')
+          return config.timestamps ? defaultNode : null;
+        if (!config.timestamps && !config.receipts) return null;
+        return (
+          <>
+            {config.timestamps && <MessageTime dateTime={message.createdAt} />}
+            {config.receipts && <Receipt seen={message.delivery === 'seen'} />}
+          </>
+        );
+      }}
+    />
+  );
+});
+
+function Thread({ person, config, hidden, back, update, send }: ThreadProps) {
+  const editor = useRef<HTMLTextAreaElement>(null);
   return (
     <ChatContainer
       className="chat-detail"
@@ -206,28 +270,15 @@ function Thread({ person, config, hidden, back, update, send }: ThreadProps) {
         subtitle={<span data-presence={person.status}>{person.status}</span>}
         actions={<Actions person={person} update={update} />}
       />
-      <MessageList
-        messages={person.messages}
-        renderMessage={({ message, defaultNode }) => {
-          const parts = (message as Entry).forwarded;
-          return parts ? <Forwarded parts={parts} /> : defaultNode;
-        }}
-        renderMeta={({ message, defaultNode }) => {
-          if (message.type !== 'outgoing')
-            return config.timestamps ? defaultNode : null;
-          if (!config.timestamps && !config.receipts) return null;
-          return (
-            <>
-              {config.timestamps && (
-                <MessageTime dateTime={message.createdAt} />
-              )}
-              {config.receipts && (
-                <Receipt seen={message.delivery === 'seen'} />
-              )}
-            </>
-          );
-        }}
-      />
+      <button
+        className="skip-history"
+        type="button"
+        disabled={config.disabled}
+        onClick={() => editor.current?.focus()}
+      >
+        Skip to message input
+      </button>
+      <ThreadHistory messages={person.messages} config={config} />
       {config.typing && person.typing && (
         <TypingIndicator>
           {person.name.split(' ')[0]} is typing
@@ -236,26 +287,7 @@ function Thread({ person, config, hidden, back, update, send }: ThreadProps) {
           </span>
         </TypingIndicator>
       )}
-      <ChatInput
-        withAttachments={config.attachments}
-        disabled={config.disabled}
-        value={draft}
-        onValueChange={setDraft}
-        placeholder="Type something..."
-        onSend={(payload) => {
-          send(payload);
-          setDraft('');
-        }}
-        renderSendButton={({ buttonProps, defaultNode }) =>
-          buttonProps.disabled ? (
-            <button {...buttonProps}>
-              <Icon name="pencil" size={20} />
-            </button>
-          ) : (
-            defaultNode
-          )
-        }
-      />
+      <ThreadComposer config={config} send={send} editor={editor} />
     </ChatContainer>
   );
 }
@@ -304,26 +336,76 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     [now],
   );
 
-  function update(id: string, patch: Partial<Contact>) {
+  const update = useCallback((id: string, patch: Partial<Contact>) => {
     setPeople((prev) =>
       prev.map((person) =>
         person.id === id ? { ...person, ...patch } : person,
       ),
     );
-  }
-  function open(id: string) {
-    setSelected(id);
-    if (!opened.includes(active)) setOpened([...opened, active]);
-    update(id, { unreadCount: 0 });
-    setShowList(false);
-    requestAnimationFrame(() =>
-      root.current
-        ?.querySelector<HTMLButtonElement>(
-          '.chat-detail:not([hidden]) .chats-back',
-        )
-        ?.focus({ preventScroll: true }),
-    );
-  }
+  }, []);
+  const open = useCallback(
+    (id: string) => {
+      setSelected(id);
+      setOpened((current) =>
+        current.includes(active) ? current : [...current, active],
+      );
+      update(id, { unreadCount: 0 });
+      setShowList(false);
+      requestAnimationFrame(() =>
+        root.current
+          ?.querySelector<HTMLButtonElement>(
+            '.chat-detail:not([hidden]) .chats-back',
+          )
+          ?.focus({ preventScroll: true }),
+      );
+    },
+    [active, update],
+  );
+  const renderCard = useCallback(
+    ({ cardProps, item }: DialogCardRenderProps) => {
+      const person = item as Contact;
+      const latest = person.messages[person.messages.length - 1];
+      return (
+        <DialogCard
+          {...cardProps}
+          item={{
+            ...item,
+            updatedAt: config.timestamps ? item.updatedAt : undefined,
+            preview: config.previews ? item.preview : undefined,
+          }}
+          receipt={
+            config.receipts && latest?.type === 'outgoing' ? (
+              <Receipt seen={latest.delivery === 'seen'} />
+            ) : null
+          }
+          className={person.muted ? 'muted' : undefined}
+          avatar={config.avatars ? <Portrait person={person} /> : null}
+          status={
+            person.status === 'online' ? (
+              <span className="online-dot" role="img" aria-label="Online" />
+            ) : null
+          }
+          badge={
+            person.pinned || person.muted ? (
+              <>
+                {person.pinned && (
+                  <span role="img" aria-label="Pinned">
+                    <Icon name="pin" />
+                  </span>
+                )}
+                {person.muted && (
+                  <span role="img" aria-label="Muted">
+                    <Icon name="mute" />
+                  </span>
+                )}
+              </>
+            ) : null
+          }
+        />
+      );
+    },
+    [config],
+  );
   function back() {
     setShowList(true);
     requestAnimationFrame(() => {
@@ -388,54 +470,7 @@ export default function Chats({ hidden }: { hidden: boolean }) {
               onSelect={open}
               filtered={!!term}
               formatTime={formatTime}
-              renderCard={({ cardProps, item }) => {
-                const person = item as Contact;
-                const latest = person.messages[person.messages.length - 1];
-                return (
-                  <DialogCard
-                    {...cardProps}
-                    item={{
-                      ...item,
-                      updatedAt: config.timestamps ? item.updatedAt : undefined,
-                      preview: config.previews ? item.preview : undefined,
-                    }}
-                    receipt={
-                      config.receipts && latest?.type === 'outgoing' ? (
-                        <Receipt seen={latest.delivery === 'seen'} />
-                      ) : null
-                    }
-                    className={person.muted ? 'muted' : undefined}
-                    avatar={
-                      config.avatars ? <Portrait person={person} /> : null
-                    }
-                    status={
-                      person.status === 'online' ? (
-                        <span
-                          className="online-dot"
-                          role="img"
-                          aria-label="Online"
-                        />
-                      ) : null
-                    }
-                    badge={
-                      person.pinned || person.muted ? (
-                        <>
-                          {person.pinned && (
-                            <span role="img" aria-label="Pinned">
-                              <Icon name="pin" />
-                            </span>
-                          )}
-                          {person.muted && (
-                            <span role="img" aria-label="Muted">
-                              <Icon name="mute" />
-                            </span>
-                          )}
-                        </>
-                      ) : null
-                    }
-                  />
-                );
-              }}
+              renderCard={renderCard}
             />
           </ChatSidebar>
           {people.map((person) => {

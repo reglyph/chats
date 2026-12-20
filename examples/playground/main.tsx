@@ -10,6 +10,7 @@ import './playground.css';
 
 const HttpDemo = lazy(() => import('./HttpDemo'));
 const Chats = lazy(() => import('./Chats'));
+const Performance = lazy(() => import('./Performance'));
 const onLanding = import.meta.env.MODE === 'landing';
 // The public site must never connect to a visitor's loopback interface.
 const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
@@ -19,10 +20,17 @@ const views = [
   { id: 'direct', label: 'Direct chat', icon: 'chat' },
   { id: 'chats', label: 'Chats', icon: 'inbox' },
   { id: 'compare', label: 'Compare', icon: 'split' },
+  { id: 'performance', label: 'Performance', icon: 'performance' },
   { id: 'http', label: 'HTTP', icon: 'network' },
 ] as const;
 
 type View = (typeof views)[number]['id'];
+
+const sources: Partial<Record<View, string>> = {
+  chats: 'Chats.tsx',
+  performance: 'Performance.tsx',
+  http: 'HttpDemo.tsx',
+};
 
 export function Playground() {
   const [view, setView] = useState<View>(() => {
@@ -34,6 +42,9 @@ export function Playground() {
   });
   const [settings, setSettings] = useState<ChatSettings>({});
   const [visitedChats, setVisitedChats] = useState(view === 'chats');
+  const [visitedPerformance, setVisitedPerformance] = useState(
+    view === 'performance',
+  );
   const [started, setStarted] = useState(view === 'http');
 
   return (
@@ -78,16 +89,7 @@ export function Playground() {
             <span>GitHub</span>
             <Icon name="external" size={14} />
           </a>
-          <Source
-            key={view}
-            initial={
-              view === 'chats'
-                ? 'Chats.tsx'
-                : view === 'http'
-                  ? 'HttpDemo.tsx'
-                  : 'Conversation.tsx'
-            }
-          />
+          <Source key={view} initial={sources[view] ?? 'Conversation.tsx'} />
         </div>
       </header>
       <main className="wrap">
@@ -107,6 +109,7 @@ export function Playground() {
                   onClick={() => {
                     if (id === 'http') setStarted(true);
                     if (id === 'chats') setVisitedChats(true);
+                    if (id === 'performance') setVisitedPerformance(true);
                     setView(id);
                   }}
                 >
@@ -127,6 +130,17 @@ export function Playground() {
                 }
               >
                 <Chats hidden={view !== 'chats'} />
+              </Suspense>
+            )}
+            {visitedPerformance && (
+              <Suspense
+                fallback={
+                  view === 'performance' && (
+                    <p role="status">Preparing messages…</p>
+                  )
+                }
+              >
+                <Performance hidden={view !== 'performance'} />
               </Suspense>
             )}
             {started && (

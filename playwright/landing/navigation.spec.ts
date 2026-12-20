@@ -82,6 +82,20 @@ test('the landing serves the current Chats sample and its controls', async ({
   await expect(source.locator('pre')).toHaveText(sample);
 });
 
+test('the nested performance demo loads its own assets and a bounded history', async ({
+  page,
+}) => {
+  await page.goto('/playground?view=performance');
+  const demo = page.getByRole('region', { name: 'Performance', exact: true });
+  const rows = demo.locator('[data-message-id]');
+  await expect(demo.getByRole('progressbar')).toHaveAttribute('max', '3000');
+  await expect(demo.getByText(/^#3000 ·/)).toBeInViewport();
+  expect(await rows.count()).toBeLessThan(200);
+  await demo.getByRole('button', { name: '100', exact: true }).click();
+  await expect(demo.getByRole('progressbar')).toHaveAttribute('max', '100');
+  await expect(demo.getByText(/^#100 ·/)).toBeInViewport();
+});
+
 test('a deep link opens both HTTP clients under the same base path', async ({
   page,
   context,

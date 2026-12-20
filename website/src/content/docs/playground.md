@@ -13,6 +13,16 @@ On a narrow screen, **Back to chats** returns to the list.
 
 <iframe title="Reglyph Chats live editor" src="/demos/playground/" width="100%" height="840"></iframe>
 
+## Compare long histories
+
+Open [Performance](/demos/playground/?view=performance) to try a local chat
+with up to 3,000 generated messages. Pick a preset or enter a count and
+press **Generate**. Switch **Virtualization** as you scroll to see how many
+messages are mounted. **Measure both modes** times one list mount and layout
+in each mode at the same reading position. Switching tabs frees the hidden
+rows and restores your reading position on return. Your own messages and
+draft stay in the preview when you change the sample size.
+
 ## Customize the inbox
 
 Open [Chats](/demos/playground/?view=chats) and use **Customize** to change the

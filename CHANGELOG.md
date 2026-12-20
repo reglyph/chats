@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Chat components and performance
+
+- Fixed retry and history actions under captionless albums, ambiguous file
+  drops and errors hidden outside the attachment tray. The single-file
+  picker rejects batches and shows its actual limit.
+- `ChatInput.onSend` accepts a boolean, void or a Promise of either. Returning
+  or resolving `false` keeps the draft. Wrap callbacks that previously returned
+  unrelated values to match the stricter TypeScript contract.
+- Reused unchanged rows, date formatting and dialog cards. Added opt-in
+  `MessageList virtualize`, faster scroll anchor lookup and a production
+  benchmark. Fixed scroll and announcement races around incoming messages.
+- Added `locale` to chat settings. Improved keyboard focus, nested Escape
+  handling and support for `hidden` and `--rg-*` list styles.
+- Split the ESM distribution into modules so consumers can drop unused
+  components. Import through the same public package entry points.
+
 ### Chat settings and playground
 
 - Added `ChatProvider` and panel overrides for `timeZone`, `dateSeparators`

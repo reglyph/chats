@@ -29,6 +29,20 @@
   --rg-accent: #f05270;
   --rg-on-accent: white;
 }
+.messenger .skip-history {
+  position: absolute;
+  z-index: 2;
+  padding: 8px 12px;
+  background: var(--rg-accent);
+  color: var(--rg-on-accent);
+  font: inherit;
+}
+.messenger .skip-history:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
 .chats-canvas .messenger,
 .messenger .chat-detail {
   --chats-highlight: color-mix(

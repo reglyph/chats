@@ -53,6 +53,20 @@ If you show your own receipt, check for duplicate status text. To replace
 just the bubble content, use [renderBody](/components/message-list/)
 so the list can still render the timestamp and actions.
 
+## Check send callbacks
+
+[ChatInput](/components/chat-input/) now waits for an asynchronous `onSend`.
+Return or resolve `false` to keep the draft. Return `true` or nothing to
+accept it. If a callback returns a message ID or API response, wrap the
+call and return the acceptance decision explicitly.
+
+## Try long histories
+
+[MessageList](/components/message-list/) keeps all rows mounted by default.
+Pass immutable messages and reuse unchanged rows. If you enable `virtualize`,
+keep persistent row state in your app and test keyboard navigation. Browser
+search and screen readers can only reach the mounted rows.
+
 ## Verify the migration
 
 Check both themes, try a failed send and load an older page. In the

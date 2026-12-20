@@ -1,4 +1,6 @@
 const paths = {
+  performance:
+    'M3 19a10 10 0 1 1 18 0H3ZM12 14l5-6M6 14H5m14 0h-1M8 9 7 8m5-2v1',
   inbox:
     'M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7l-4 3V5Zm6 13h8l4 3V8',
   back: 'm14 5-7 7 7 7',

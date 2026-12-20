@@ -31,7 +31,8 @@ npm run preview
 
 The preview test uses Chromium from the root Playwright installation.
 It switches example variants, checks local times after hydration and opens
-the HTTP tab and both deep links in the static playground.
+the HTTP tab and both HTTP deep links. It also checks that the static
+Performance demo loads 3,000 messages with a bounded number of mounted rows.
 
 Use the preview to test search. Pagefind indexes the final HTML during the
 build. The output in `website/dist/` is a static site intended for the root

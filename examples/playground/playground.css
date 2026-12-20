@@ -749,7 +749,7 @@ body::before {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 925px) {
+@media (max-width: 995px) {
   .playground-title {
     justify-content: space-between;
   }
@@ -854,9 +854,15 @@ body::before {
     font-size: 11px;
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 800px) {
   .views button svg {
     display: none;
+  }
+}
+@media (max-width: 560px) {
+  .views:has(:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 405px) {
@@ -864,13 +870,13 @@ body::before {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
-  .views:has(:nth-child(5)) {
+  .views:has(:nth-child(5):last-child) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .views:has(:nth-child(5)) button {
+  .views:has(:nth-child(5):last-child) button {
     grid-column: span 2;
   }
-  .views:has(:nth-child(5)) button:nth-child(-n + 2) {
+  .views:has(:nth-child(5):last-child) button:nth-child(-n + 2) {
     grid-column: span 3;
   }
   .order svg {

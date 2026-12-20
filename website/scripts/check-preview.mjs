@@ -53,8 +53,12 @@ try {
     await page.goto('/demos/playground/?view=http&' + query);
     await setup.waitFor();
   }
+  await page.goto('/demos/playground/?view=performance');
+  const demo = page.getByRole('region', { name: 'Performance', exact: true });
+  await demo.getByText(/^#3000 ·/).waitFor();
+  assert((await demo.locator('[data-message-id]').count()) < 200);
   assert.deepEqual(errors, []);
-  console.log(`Checked ${count} example variants and the static HTTP demo.`);
+  console.log(`Checked ${count} example variants, HTTP setup and Performance.`);
 } finally {
   await browser?.close();
   await server.close();

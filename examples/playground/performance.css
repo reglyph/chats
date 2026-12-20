@@ -1,0 +1,132 @@
+.perf-demo .canvas {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.perf-demo .controls {
+  justify-content: space-evenly;
+}
+.perf-demo .caption span,
+.perf-benchmark dt {
+  color: var(--dim);
+  font: 12px var(--mono);
+}
+.perf-entry,
+.perf-presets,
+.perf-benchmark dl {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.perf-entry input {
+  cursor: text;
+  min-width: 0;
+  padding-inline: 12px;
+  background: #191919;
+  border: 1px solid #444;
+  color: white;
+  font: 14px var(--mono);
+}
+.perf-entry button,
+.perf-benchmark button {
+  min-height: 38px;
+  font: 500 13px var(--mono);
+  background: #f6f6f6;
+  color: #080808;
+}
+.perf-entry button:hover,
+.perf-benchmark button:hover {
+  background: var(--brand);
+}
+.perf-presets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.perf-presets button {
+  border: 1px solid var(--line);
+  padding-block: 7px;
+  font: 12px var(--mono);
+  color: #ccc;
+}
+.perf-presets button:is(:hover, [aria-pressed='true']) {
+  color: white;
+  background: #292929;
+  border-color: #555;
+}
+.perf-demo input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.perf-rows strong {
+  color: white;
+  font-size: 15px;
+}
+.perf-rows progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--brand);
+}
+.perf-benchmark {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.perf-benchmark dl {
+  margin: 0 0 16px;
+}
+.perf-benchmark dd {
+  margin: 4px 0 0;
+  font: 500 17px var(--mono);
+}
+.perf-benchmark button {
+  width: 100%;
+}
+.perf-benchmark p {
+  margin: 10px 0 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .perf-demo .controls {
+    gap: 18px;
+  }
+  .perf-demo .inspector {
+    grid-row: 1;
+  }
+  .perf-demo .perf-benchmark {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 18px;
+  }
+  .perf-benchmark .caption,
+  .perf-benchmark p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .perf-benchmark dl {
+    margin: 0;
+  }
+}
+@media (max-width: 560px) {
+  .perf-demo .inspector-head {
+    display: none;
+  }
+  .perf-demo .controls {
+    padding-block: 14px;
+  }
+  .perf-demo .caption {
+    margin-bottom: 6px;
+  }
+  .perf-demo .perf-benchmark {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .perf-demo .controls,
+  .perf-demo .switches {
+    gap: 10px;
+  }
+  .perf-demo .switches,
+  .perf-demo .perf-benchmark {
+    padding-top: 12px;
+  }
+}
