@@ -12,6 +12,7 @@ export interface ChatProviderProps extends ChatSettings {
 
 /** Scope formatting and presentation to one subtree, without global state. */
 export function ChatProvider({
+  locale,
   timeZone,
   dateSeparators,
   messageAnimation,
@@ -19,16 +20,26 @@ export function ChatProvider({
 }: ChatProviderProps) {
   const parent = React.useContext(Settings);
   const clock = React.useMemo(() => {
-    if (timeZone === undefined || timeZone === parent.clock.zone)
+    const zone = timeZone ?? parent.clock.zone;
+    let language = parent.clock.locale;
+    if (locale) {
+      try {
+        language = Intl.getCanonicalLocales(locale)[0] ?? language;
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+      }
+    }
+    if (zone === parent.clock.zone && language === parent.clock.locale)
       return parent.clock;
-    if (timeZone === 'default') return defaults.clock;
+    if (zone === 'default' && language === defaults.clock.locale)
+      return defaults.clock;
     try {
-      return createClock(timeZone);
+      return createClock(zone, language);
     } catch (error) {
-      if (error instanceof RangeError) return defaults.clock;
+      if (error instanceof RangeError) return createClock('default', language);
       throw error;
     }
-  }, [timeZone, parent.clock]);
+  }, [timeZone, locale, parent.clock]);
   const settings = React.useMemo(
     () => ({
       clock,

@@ -151,6 +151,64 @@ it('groups across page joins using the host day, keeping the previous row and on
   expect(screen.getByText('Notice')).toBeVisible();
 });
 
+it('announces the first server arrival ahead of a local failed send', () => {
+  const { container, rerender } = render(<MessageList messages={[pending]} />);
+  rerender(<MessageList messages={[first, pending]} />);
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+    first.text,
+  );
+  expect(container.querySelector('[data-message-id=m1]')).toHaveAttribute(
+    'data-animation',
+    'fade',
+  );
+});
+
+it('respects an upward scroll that races with an incoming message', () => {
+  const { rerender } = render(<MessageList messages={[first]} />);
+  const log = screen.getByRole('log');
+  let height = 800;
+  Object.defineProperties(log, {
+    scrollHeight: { get: () => height },
+    clientHeight: { value: 300 },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  log.scrollTop = 260;
+  height += 50;
+  rerender(<MessageList messages={[first, { ...first, id: 'new' }]} />);
+  expect(log.scrollTop).toBe(260);
+  expect(screen.getByRole('button', { name: 'New messages' })).toBeVisible();
+});
+
+it('bounds row measurements during scroll and reuses the visible anchor', () => {
+  const messages = Array.from({ length: 256 }, (_, i) => ({
+    ...first,
+    id: String(i),
+  }));
+  const save = vi.fn();
+  render(<MessageList messages={messages} onAnchorChange={save} />);
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 256 * 50 },
+    clientHeight: { value: 300 },
+  });
+  let reads = 0;
+  log.querySelectorAll<HTMLElement>('[data-message-id]').forEach((row, i) => {
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => {
+      reads++;
+      return new DOMRect(0, i * 50 - log.scrollTop, 60, 50);
+    });
+  });
+  log.scrollTop = 12012;
+  fireEvent.scroll(log);
+  expect(save).toHaveBeenLastCalledWith({ id: '240', offset: -12 });
+  expect(reads).toBeLessThan(12);
+  reads = 0;
+  log.scrollTop += 3;
+  fireEvent.scroll(log);
+  expect(reads).toBe(1);
+});
+
 it('announces new arrivals before a failed row without replaying older pages or receipts', () => {
   const { container, rerender } = render(
     <MessageList messages={[first, pending]} />,

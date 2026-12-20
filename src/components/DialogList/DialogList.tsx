@@ -34,7 +34,36 @@ function moveFocus(event: React.KeyboardEvent<HTMLUListElement>) {
   actions[next]?.focus();
 }
 
-export const DialogList = React.forwardRef<HTMLUListElement, DialogListProps>(
+type RowProps = Pick<
+  DialogListProps,
+  'onSelect' | 'renderCard' | 'formatTime' | 'formatUnread'
+> & {
+  item: DialogListProps['items'][number];
+  active: boolean;
+};
+
+const DialogRow = React.memo(function DialogRow({
+  renderCard,
+  ...cardProps
+}: RowProps) {
+  const { item, active, onSelect } = cardProps;
+  const defaultNode = <DialogCard {...cardProps} />;
+  return (
+    <li data-dialog-id={item.id}>
+      {renderCard
+        ? renderCard({
+            item,
+            active,
+            onSelect: () => onSelect(item.id),
+            cardProps,
+            defaultNode,
+          })
+        : defaultNode}
+    </li>
+  );
+});
+
+const List = React.forwardRef<HTMLUListElement, DialogListProps>(
   (
     {
       items,
@@ -107,33 +136,21 @@ export const DialogList = React.forwardRef<HTMLUListElement, DialogListProps>(
             {renderState ? renderState(status) : status.defaultNode}
           </li>
         )}
-        {items.map((item) => {
-          const active = item.id === activeId;
-          const cardProps = {
-            item,
-            active,
-            onSelect,
-            formatTime,
-            formatUnread,
-          };
-          const defaultNode = <DialogCard {...cardProps} />;
-          return (
-            <li key={item.id} data-dialog-id={item.id}>
-              {renderCard
-                ? renderCard({
-                    item,
-                    active,
-                    onSelect: () => onSelect(item.id),
-                    cardProps,
-                    defaultNode,
-                  })
-                : defaultNode}
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <DialogRow
+            key={item.id}
+            item={item}
+            active={item.id === activeId}
+            onSelect={onSelect}
+            formatTime={formatTime}
+            formatUnread={formatUnread}
+            renderCard={renderCard}
+          />
+        ))}
       </ul>
     );
   },
 );
 
+export const DialogList = React.memo(List);
 DialogList.displayName = 'DialogList';

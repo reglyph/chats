@@ -10,6 +10,7 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
       theme,
       accent,
       withScrollbar,
+      locale,
       timeZone,
       dateSeparators,
       messageAnimation,
@@ -22,6 +23,7 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
     const inherited = React.useContext(ScrollbarEnabled);
     return (
       <ChatProvider
+        locale={locale}
         timeZone={timeZone}
         dateSeparators={dateSeparators}
         messageAnimation={messageAnimation}

@@ -80,6 +80,8 @@ jobs:
       - run: npm exec --no -- playwright install --with-deps chromium
       - run: npm run build
       - run: npm run test:package -- ${{ matrix.react }}
+      - if: matrix.react == '18.3.1'
+        run: npm run test:performance
       - if: matrix.react == '19.1.0'
         run: npm run test:package -- --legacy
 

@@ -1,6 +1,165 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { MessageList } from '../index';
 
+test('windowed history handles scrollbar jumps, focus, prepend and append', async ({
+  mount,
+  page,
+}) => {
+  const messages = Array.from({ length: 1024 }, (_, i) => ({
+    id: String(i),
+    createdAt: '2026-03-04T20:30:00Z',
+    type: 'incoming' as const,
+    text: 'Message ' + i + ' ' + 'content '.repeat(i % 9),
+  }));
+  const view = (rows: typeof messages) => (
+    <MessageList
+      virtualize
+      messages={rows}
+      style={{ width: 320, height: 400 }}
+      onReply={() => {}}
+      messageAnimation={false}
+    />
+  );
+  const component = await mount(view(messages));
+  const log = page.getByRole('log');
+  const row = (id: number) => log.locator('[data-message-id="' + id + '"]');
+  await expect(row(1023)).toBeInViewport();
+  await expect(row(0)).toHaveCount(0);
+  await log.evaluate((el) => {
+    el.scrollTop = el.scrollHeight / 2;
+  });
+  await expect
+    .poll(() =>
+      log.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll('[data-message-id]')).some(
+          (node) => {
+            const box = node.getBoundingClientRect();
+            return box.bottom > top && box.top < bottom;
+          },
+        );
+      }),
+    )
+    .toBe(true);
+  await log.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect(row(0)).toBeInViewport();
+  const reply = row(0).getByRole('button', { name: 'Reply' });
+  await reply.focus();
+  const older = Array.from({ length: 17 }, (_, i) => ({
+    ...messages[i],
+    id: 'older' + i,
+  }));
+  await component.update(view([...older, ...messages]));
+  await expect(row(0)).toBeInViewport();
+  await expect(reply).toBeFocused();
+  await log.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(row(1023)).toBeInViewport();
+  await expect(reply).toBeFocused();
+  await log.focus();
+  await expect(row(0)).toHaveCount(0);
+  await component.update(
+    view([...older, ...messages, { ...messages[0], id: '1024' }]),
+  );
+  await expect(row(1024)).toBeInViewport();
+  expect(await log.locator('[data-message-id]').count()).toBeLessThan(200);
+});
+
+test('windowed history restores a saved anchor away from the latest page', async ({
+  mount,
+  page,
+}) => {
+  const messages = Array.from({ length: 500 }, (_, i) => ({
+    id: String(i),
+    createdAt: '2026-03-04T20:30:00Z',
+    text: 'Hi',
+    type: i % 2 ? ('incoming' as const) : ('outgoing' as const),
+  }));
+  await mount(
+    <MessageList
+      virtualize
+      messages={messages}
+      initialAnchor={{ id: '145', offset: -8 }}
+      style={{ width: 320, height: 400 }}
+    />,
+  );
+  const target = page.locator('[data-message-id="145"]');
+  await expect(target).toBeInViewport();
+  await expect
+    .poll(() =>
+      target.evaluate((node) =>
+        Math.abs(
+          node.getBoundingClientRect().top -
+            node.closest('[role=log]')!.getBoundingClientRect().top +
+            8,
+        ),
+      ),
+    )
+    .toBeLessThan(1);
+  await expect(page.locator('[data-message-id="499"]')).not.toBeInViewport();
+});
+
+test('captionless albums leave recovery controls clickable at 320px', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route('**/photo.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"/>',
+    }),
+  );
+  const events: string[] = [];
+  const attachments = ['a', 'b'].map((id) => ({
+    id,
+    kind: 'image' as const,
+    name: id,
+    size: 123,
+    url: '/photo.svg',
+  }));
+  const log = await mount(
+    <MessageList
+      labels={{
+        failed: 'Could not send all the photos in this album',
+        unknown: 'The service has not confirmed delivery yet',
+        retry: 'Try sending all the photos in this album again',
+        check: 'Check the conversation history for this message',
+      }}
+      messages={(['failed', 'unknown'] as const).map((delivery) => ({
+        id: delivery,
+        type: 'outgoing',
+        createdAt: '2026-03-04T20:30:00Z',
+        text: '',
+        attachments,
+        delivery,
+      }))}
+      onRetry={(id) => events.push(id)}
+      onCheckHistory={(id) => events.push(id)}
+    />,
+  );
+  await expect(log.locator('img')).toHaveCount(4);
+  const retry = log.getByRole('button', { name: /Try sending/ });
+  const check = log.getByRole('button', { name: /Check the conversation/ });
+  await retry.click();
+  await check.click();
+  await retry.press('Enter');
+  await check.press('Enter');
+  await expect
+    .poll(() => events)
+    .toEqual(['failed', 'unknown', 'failed', 'unknown']);
+  await expect
+    .poll(() =>
+      page
+        .getByRole('log')
+        .evaluate((node) => node.scrollWidth - node.clientWidth),
+    )
+    .toBe(0);
+});
+
 test('MessageList reserves image space and keeps reply and file controls usable at 320px', async ({
   mount,
   page,

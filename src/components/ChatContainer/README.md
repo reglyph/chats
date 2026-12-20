@@ -25,6 +25,7 @@ lists with `ChatProvider`. A nested panel inherits omitted settings.
 import { ChatContainer, ChatProvider, MessageList } from '@reglyph/chats';
 
 <ChatProvider
+  locale="ru-RU"
   timeZone="Europe/Moscow"
   dateSeparators="relative"
   messageAnimation="slide"
@@ -45,6 +46,11 @@ Server-rendered chats use calendar dates and fall back to UTC when no zone
 is specified. After hydration, the browser applies local time and relative
 headings. Pass an explicit zone to keep the same clock on both sides.
 
+`locale` sets the language and date format for times, calendar headings and
+tooltips. Invalid language tags fall back to the inherited locale. Supply
+translations for actions and relative headings through each component's
+`labels` prop.
+
 For an inbox, call `const formatTime = useDialogTime()` inside your component
 and pass `formatTime` to `DialogList`. It shows the time for today's chats
 and the date for other days in the provider's time zone.
@@ -58,7 +64,9 @@ can override both settings.
 
 Use `ChatPopup` for a nonmodal menu or photo preview. Keep its anchor mounted
 so Escape can restore focus. The popup closes on Escape or when the user
-clicks or focuses outside it.
+clicks or focuses outside it. A nested control can consume Escape first.
+For example, pressing Escape in a search field clears its text before a
+second press closes the popup.
 
 ```tsx
 import { useState, type ReactNode } from 'react';
@@ -107,6 +115,7 @@ The ref and native attributes go to `<section>`. Import `chatAccents` for the li
 | Prop               | Type                          | Default      | Description                                                                                      |
 | ------------------ | ----------------------------- | ------------ | ------------------------------------------------------------------------------------------------ |
 | `children`         | `ReactNode`                   | —            | Chat parts in display order.                                                                     |
+| `locale`           | `string`                      | `"en-GB"`    | BCP 47 language tag for the clock, dates and tooltips.                                           |
 | `timeZone`         | `string`                      | `"default"`  | IANA zone such as `"Asia/Tokyo"`, or the client clock.                                           |
 | `dateSeparators`   | `DateSeparators`              | `"relative"` | Use `"relative"`, `"date"` or `false`.                                                           |
 | `messageAnimation` | `MessageAnimation`            | `"fade"`     | Use `"fade"`, `"slide"`, `"scale"` or `false`.                                                   |

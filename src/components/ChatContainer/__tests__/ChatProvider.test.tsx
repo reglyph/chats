@@ -14,6 +14,57 @@ function row(id: string, createdAt: string): ChatMessage {
   return { id, createdAt, text: id, type: 'incoming' };
 }
 
+it('inherits a localized date and tooltip across providers and SSR', () => {
+  const iso = '2026-03-08T22:15:23Z';
+  const view = (
+    <ChatProvider locale="fr-FR">
+      <ChatContainer
+        locale="invalid!"
+        timeZone="Europe/Paris"
+        dateSeparators="date"
+      >
+        <MessageList messages={[row('a', iso)]} />
+      </ChatContainer>
+    </ChatProvider>
+  );
+  expect(
+    renderToString(
+      <ChatProvider locale="fr-FR">
+        <MessageTime dateTime={iso} />
+      </ChatProvider>,
+    ),
+  ).toContain('8 mars 2026');
+  const { container } = render(view);
+  expect(container.querySelector('.rg-separator')).toHaveTextContent(
+    '8 mars 2026',
+  );
+  expect(container.querySelector('time')?.title).toMatch(
+    /8 mars 2026.+23:15:23/,
+  );
+});
+
+it('keeps relative days Gregorian when localized dates use a different calendar', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-03-09T04:15:00Z'));
+  const { container } = render(
+    <ChatContainer locale="ar-SA" timeZone="America/New_York">
+      <MessageList
+        messages={[
+          row('a', '2026-03-08T05:10:00Z'),
+          row('b', '2026-03-09T04:01:00Z'),
+        ]}
+        labels={{ today: 'اليوم', yesterday: 'أمس' }}
+      />
+    </ChatContainer>,
+  );
+  expect(
+    Array.from(
+      container.querySelectorAll('.rg-separator'),
+      (node) => node.textContent,
+    ),
+  ).toEqual(['أمس', 'اليوم']);
+});
+
 it('groups by the chosen calendar day across a short DST day and shares the clock with dialog cards', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-03-09T04:15:00Z'));

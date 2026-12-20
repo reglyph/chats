@@ -13,7 +13,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
-import { preview } from 'vite';
+import { build as viteBuild, preview } from 'vite';
+import { gzipSync } from 'node:zlib';
 
 const root = resolve(import.meta.dirname, '../..');
 const { packages } = JSON.parse(readFileSync(join(root, 'package-lock.json')));
@@ -64,12 +65,6 @@ function pack(directory) {
   assert.deepEqual(archive.bundled, [], 'No bundled npm dependencies');
   const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json')));
   assert.deepEqual(Object.keys(dependencies), ['@bem-react/classname']);
-  const ui = readFileSync(join(root, 'dist/chats.js'), 'utf8');
-  assert.doesNotMatch(
-    ui,
-    /\b(fetch|ChatClient|createHttpAdapter)\b/,
-    'Keep the transport out of the UI bundle',
-  );
   for (const name of [
     'chats.js',
     'index.d.ts',
@@ -80,6 +75,13 @@ function pack(directory) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
   for (const file of paths) {
+    if (file.endsWith('.js') && file !== 'dist/widget.js') {
+      assert.doesNotMatch(
+        readFileSync(join(root, file), 'utf8'),
+        /\b(fetch|ChatClient|createHttpAdapter)\b/,
+        'Keep the transport out of ' + file,
+      );
+    }
     assert.match(
       file,
       /^(package\.json|README\.md|LICENSE|dist\/.+\.(js|css|d\.ts))$/,
@@ -90,6 +92,39 @@ function pack(directory) {
     );
   }
   return 'file:../' + archive.filename;
+}
+
+async function checkTreeShaking(dir) {
+  const entry = join(dir, 'avatar-only.js');
+  writeFileSync(
+    entry,
+    "import { Avatar } from '@reglyph/chats'; globalThis.Example = Avatar;",
+  );
+  const result = await viteBuild({
+    root: dir,
+    configFile: false,
+    logLevel: 'error',
+    build: {
+      write: false,
+      rollupOptions: {
+        input: entry,
+        external: [/^react(?:-dom)?(?:\/|$)/, '@bem-react/classname'],
+      },
+    },
+  });
+  const chunks = result.output.filter((file) => file.type === 'chunk');
+  const code = chunks.map((file) => file.code).join('\n');
+  assert.match(code, /Example/);
+  assert.doesNotMatch(
+    code,
+    /Load older messages|Drop files here|Search conversations/,
+  );
+  const bytes = gzipSync(code).length;
+  assert(
+    bytes < 2048,
+    'Avatar-only import exceeds 2 KiB gzip, check unused code elimination',
+  );
+  console.log('Avatar only (minified, gzip, external peers):', bytes, 'bytes');
 }
 
 function install(dir, version, library) {
@@ -395,6 +430,7 @@ try {
     const dir = join(workspace, version);
     console.log('Checking', library, 'with React', version);
     install(dir, version, library);
+    if (!legacy) await checkTreeShaking(dir);
     build(dir);
     await checkBrowser(dir);
     console.log('Passed with React', version);

@@ -19,6 +19,27 @@ import { MessageList } from '@reglyph/chats';
 
 Pass a new array in chronological order when data changes. Keep each `id` stable across retries and confirmations. To restore the reading position, save `onAnchorChange` per conversation and pass it back as `initialAnchor` on remount.
 
+## Long conversations
+
+Keep unchanged message objects, label objects and callbacks stable. Replace
+only the rows that change, for example the outgoing row that received a
+receipt. Treat the message and nested attachments as immutable.
+Keep draft state in the composer so typing does not recreate list callbacks.
+
+The default list keeps all loaded messages in the DOM. To bound the number
+of rendered messages in a long log, try
+`<MessageList virtualize messages={messages} />` inside a panel with a fixed
+height. It renders nearby pages, the tail and focused content. A saved
+`initialAnchor` keeps its page available. Each page contains up to 32 rows
+and starts a new author group. Heights are estimated until a page is seen.
+Browsers without IntersectionObserver render all pages after mount.
+
+Unmounted rows cannot be found by browser search, screen readers or DOM
+queries. Keep the default for full-history navigation and direct links to
+arbitrary rows. Store persistent state for custom row controls in the host.
+With many reply actions, add a keyboard shortcut before the log to focus
+the composer, as in [Chats](../../../examples/playground/Chats.tsx).
+
 ## Dates and animation
 
 Choose a clock on [ChatContainer or ChatProvider](../ChatContainer/README.md#time-zone-and-message-display).
@@ -120,6 +141,7 @@ The ref and native attributes go to the scrollable `<div role="log">`. Give each
 | Prop            | Type                         | Default                     | Description                                                                                       |
 | --------------- | ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
 | `messages`      | `readonly ChatMessage[]`     | **Required**                | Each row needs `id`, `type`, `text` and an ISO `createdAt` with a time zone.                      |
+| `virtualize`    | `boolean`                    | `false`                     | Mount [nearby pages](#long-conversations) in long histories.                                      |
 | `withScrollbar` | `boolean`                    | Inherited, otherwise `true` | Show the [overlay scrollbar](../ChatScrollbar/README.md) on hover. Hiding it preserves scrolling. |
 | `labels`        | `Partial<MessageListLabels>` | English                     | Overrides actions, delivery and fallback text.                                                    |
 | `loading`       | `boolean`                    | `false`                     | Shows the initial loader.                                                                         |

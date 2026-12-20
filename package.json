@@ -44,6 +44,7 @@
     "build:ui": "vite build && tsc -p tsconfig.build.json && sass styles/styles.scss dist/styles.css --no-source-map --style=compressed",
     "build:widget": "vite build --config vite.widget.config.ts",
     "test:package": "node scripts/package/test.mjs",
+    "test:performance": "node scripts/performance/test.mjs",
     "test:e2e": "playwright test --config=playwright/e2e.config.ts",
     "test:landing": "playwright test --config=playwright/landing.config.ts",
     "test:widget": "playwright test --config=playwright/widget.config.ts",

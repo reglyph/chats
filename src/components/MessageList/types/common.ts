@@ -79,6 +79,8 @@ export interface MessageListProps extends Omit<
   'children' | 'dangerouslySetInnerHTML'
 > {
   messages: readonly ChatMessage[];
+  /** Mount pages near the viewport. Off-screen rows are absent from find-in-page and the accessibility tree. */
+  virtualize?: boolean;
   dateSeparators?: DateSeparators;
   messageAnimation?: MessageAnimation;
   labels?: Partial<MessageListLabels>;

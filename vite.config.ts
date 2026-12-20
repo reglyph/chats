@@ -15,6 +15,11 @@ export default defineConfig({
     },
     rollupOptions: {
       external: [/^react(?:-dom)?(?:\/|$)/, '@bem-react/classname'],
+      output: {
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: ({ isEntry }) => (isEntry ? 'chats.js' : '[name].js'),
+      },
     },
   },
   test: {

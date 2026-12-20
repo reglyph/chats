@@ -62,6 +62,57 @@ it('skips unchanged history on parent edits and observes renderer changes in Str
   expect(screen.getAllByText('Updated')).toHaveLength(500);
 });
 
+it('reuses calendar keys across prepends but invalidates them for a new formatter', () => {
+  const second = { ...entry, id: 'second' };
+  const dayKey = vi.fn((date: string) => date.slice(0, 10));
+  const { rerender } = render(
+    <MessageList messages={[second]} dayKey={dayKey} />,
+  );
+  rerender(<MessageList messages={[entry, second]} dayKey={dayKey} />);
+  expect(dayKey).toHaveBeenCalledTimes(2);
+  const next = vi.fn(() => 'next');
+  rerender(<MessageList messages={[entry, second]} dayKey={next} />);
+  expect(next).toHaveBeenCalledTimes(2);
+});
+
+it('updates inline body renderers without formatting timestamps again', () => {
+  const messages = [entry];
+  const formatTime = vi.fn(() => '12:34');
+  const view = (content: string) => (
+    <MessageList
+      messages={messages}
+      formatTime={formatTime}
+      renderBody={() => content}
+    />
+  );
+  const { rerender } = render(view('Before'));
+  rerender(view('After'));
+  expect(screen.getByText('After')).toBeVisible();
+  expect(formatTime).toHaveBeenCalledOnce();
+});
+
+it('renders only the changed receipt or appended body, including in an existing group', () => {
+  const rows: ChatMessage[] = Array.from({ length: 250 }, (_, i) => ({
+    ...entry,
+    id: String(i),
+    type: 'outgoing',
+    delivery: 'sent',
+  }));
+  const body = vi.fn(() => null);
+  const show = (messages: ChatMessage[]) => (
+    <MessageList messages={messages} renderBody={body} />
+  );
+  const { rerender } = render(show(rows));
+  body.mockClear();
+  const changed = rows.slice();
+  changed[13] = { ...entry, id: '13', type: 'outgoing', delivery: 'seen' };
+  rerender(show(changed));
+  expect(body).toHaveBeenCalledTimes(1);
+  body.mockClear();
+  rerender(show([...changed, { ...entry, id: 'last', type: 'outgoing' }]));
+  expect(body).toHaveBeenCalledTimes(1);
+});
+
 it('only passes current rows to a replacement renderer after a deletion', () => {
   const second = { ...entry, id: '2', text: 'Order shipped' };
   const { rerender } = render(<MessageList messages={[entry, second]} />);
@@ -95,7 +146,10 @@ it('keeps stable rows on prepend and can wrap or replace the entire message', ()
     />,
   );
   const row = screen.getByRole('article').parentElement;
-  const localTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(entry.createdAt));
+  const localTime = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(entry.createdAt));
   expect(screen.getByText(localTime)).toBeInTheDocument();
   rerender(
     <MessageList

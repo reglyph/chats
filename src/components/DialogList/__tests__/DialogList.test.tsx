@@ -9,6 +9,21 @@ const items = [
   { id: 'b', title: 'Guest', unreadCount: 0 },
 ];
 
+it('rerenders only the two cards whose selection changed', () => {
+  const many = Array.from({ length: 100 }, (_, i) => ({
+    ...items[0],
+    id: String(i),
+  }));
+  const renderCard = vi.fn(() => null);
+  const props = { items: many, onSelect: vi.fn(), renderCard };
+  const { rerender } = render(<DialogList {...props} activeId="1" />);
+  renderCard.mockClear();
+  rerender(<DialogList {...props} activeId="1" />);
+  expect(renderCard).not.toHaveBeenCalled();
+  rerender(<DialogList {...props} activeId="2" />);
+  expect(renderCard).toHaveBeenCalledTimes(2);
+});
+
 it('keeps focus and selection by ID when the host reorders or filters rows', () => {
   const ref = createRef<HTMLUListElement>();
   const onSelect = vi.fn();

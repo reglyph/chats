@@ -8,6 +8,7 @@ $block: '.#{variables.$ns}message-list';
   padding-inline: var(--rg-spacing-8, 16px);
   overflow-anchor: none;
 
+  &__page + &__page,
   &__group + &__group {
     margin-block-start: var(--rg-group-gap, 16px);
   }
