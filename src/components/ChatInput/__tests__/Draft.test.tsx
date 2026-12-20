@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ChatContainer } from '../../ChatContainer/index.js';
@@ -43,6 +43,89 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
 }
 
 describe('ChatInput drafts', () => {
+  it('waits for acceptance, keeps rejected files and prevents duplicate sends', async () => {
+    let finish!: (ok: boolean) => void;
+    const onSend = vi
+      .fn<ChatInputProps['onSend']>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<boolean>((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(true);
+    const { field, send } = setup({ withAttachments: true, onSend });
+    const files = [new File(['hello'], 'a.txt')];
+    fireEvent.paste(field, { clipboardData: { files } });
+    fireEvent.click(send);
+    expect(send).toBeDisabled();
+    expect(field).toHaveAttribute('readonly');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onSend).toHaveBeenCalledOnce();
+    await act(async () => finish(false));
+    expect(screen.getByText('a.txt')).toBeVisible();
+    await act(async () => {
+      fireEvent.click(send);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not send');
+    expect(send).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(send);
+    });
+    expect(onSend).toHaveBeenLastCalledWith(expect.objectContaining({ files }));
+    expect(screen.queryByText('a.txt')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('refuses ambiguous drops and skips a CSS-hidden composer', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const input = {
+      withAttachments: true,
+      value: '',
+      onValueChange: vi.fn(),
+      onSend: vi.fn(),
+    };
+    const view = (display: string) => (
+      <ChatContainer>
+        <div style={{ display }}>
+          <ChatInput {...input} onFilesSelect={first} />
+        </div>
+        <div>History</div>
+        <ChatInput {...input} onFilesSelect={second} />
+      </ChatContainer>
+    );
+    const { rerender } = render(view('block'));
+    const target = screen.getByText('History');
+    const files = [new File(['a'], 'a.txt')];
+    const dataTransfer = { files, types: ['Files'] };
+    fireEvent.drop(target, { dataTransfer });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+    rerender(view('none'));
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledExactlyOnceWith(files);
+  });
+
+  it('advertises a single selection and rejects a multi-file paste without discarding files', () => {
+    const onFileSelect = vi.fn();
+    const { field } = setup({ withAttachments: true, onFileSelect });
+    const file = new File(['a'], 'a.txt');
+    expect(
+      screen.getByRole('button', { name: 'Attach file' }),
+    ).toHaveAccessibleDescription(/1 file/);
+    fireEvent.paste(field, { clipboardData: { files: [file, file] } });
+    expect(onFileSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('up to 1 file');
+    fireEvent.paste(field, { clipboardData: { files: [file] } });
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(file);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('opts into local files with one flag and appends dropped and pasted files in order', () => {
     const { field, send, props, container, rerender } = setup({
       withAttachments: true,

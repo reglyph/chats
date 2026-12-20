@@ -2,6 +2,29 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { Search } from '../index.js';
+import { Popup } from '../../utils/Popup.js';
+
+it('clears the search before dismissing its popup and restoring focus', () => {
+  const { container } = render(<button type="button">Open</button>);
+  const anchor = container.querySelector('button')!;
+  const dismiss = vi.fn();
+  const change = vi.fn();
+  const view = (value: string) => (
+    <Popup anchor={anchor} dismiss={dismiss}>
+      <Search value={value} onValueChange={change} />
+    </Popup>
+  );
+  const { rerender } = render(view('Alex'));
+  const input = screen.getByRole('searchbox');
+  input.focus();
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(change).toHaveBeenCalledWith('');
+  expect(dismiss).not.toHaveBeenCalled();
+  rerender(view(''));
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(dismiss).toHaveBeenCalledOnce();
+  expect(anchor).toHaveFocus();
+});
 
 it('provides a controlled search field and a clear action that restores focus', () => {
   const ref = createRef<HTMLInputElement>();

@@ -190,7 +190,8 @@ export function AttachmentPreview({
     >
       <div
         id={id}
-        role={failed ? 'alert' : 'status'}
+        tabIndex={failed && multiple ? -1 : undefined}
+        role={failed ? (multiple ? undefined : 'alert') : 'status'}
         className={chatInput('attachment')}
       >
         {render ? render({ attachment, defaultNode }) : defaultNode}

@@ -25,6 +25,7 @@ export const defaultLabels: Required<ChatInputLabels> = {
   replaceFile: 'Replace file',
   fileLimits: ({ accept, maxBytes, maxFiles }) => {
     const types = accept.map((type) => fileTypes.get(type) ?? type);
+    if (maxFiles === 1) return `1 file · ${limit(maxBytes)}`;
     if (maxFiles) return `Up to ${maxFiles} files · ${limit(maxBytes)} each`;
     return `${types.join(', ')} · Up to ${limit(maxBytes)}`;
   },
@@ -34,6 +35,7 @@ export const defaultLabels: Required<ChatInputLabels> = {
   removeAttachment: 'Remove attachment',
   dropFiles: 'Drop files here',
   caption: 'Add a caption…',
+  sendFailed: 'Could not send. Try again.',
   tooManyFiles: (maximum) =>
     `Select up to ${maximum} ${maximum === 1 ? 'file' : 'files'} per message.`,
   invalidFile: (file, policy) =>

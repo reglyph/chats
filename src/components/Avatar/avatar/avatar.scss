@@ -15,6 +15,10 @@ $block: '.#{variables.$ns}avatar';
   color: var(--rg-text, #191d28);
   font: 600 13px/1 var(--rg-font-family-sans, system-ui, sans-serif);
 
+  &[hidden] {
+    display: none;
+  }
+
   &_variant_circle {
     border-radius: 50%;
   }

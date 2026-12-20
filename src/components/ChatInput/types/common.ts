@@ -41,6 +41,7 @@ export interface ChatInputLabels {
   removeAttachment: string;
   dropFiles?: string;
   caption?: string;
+  sendFailed?: string;
   tooManyFiles?: (maximum: number) => string;
   invalidFile?: (file: File, policy: FilePolicy) => string;
 }
@@ -51,8 +52,8 @@ export interface ChatInputProps extends Omit<
 > {
   value: string;
   onValueChange: (value: string) => void;
-  /** Return false synchronously to keep files in the built-in picker. */
-  onSend: (payload: SendPayload) => void;
+  /** Return or resolve false to keep the draft. A pending promise locks the composer. */
+  onSend: (payload: SendPayload) => boolean | void | Promise<boolean | void>;
   error?: string;
   sendLabel?: string;
   labels?: Partial<ChatInputLabels>;

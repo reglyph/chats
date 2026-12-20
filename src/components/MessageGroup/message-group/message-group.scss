@@ -8,6 +8,10 @@ $block: '.#{variables.$ns}message-group';
   gap: var(--rg-spacing-4, 8px);
   min-inline-size: 0;
 
+  &[hidden] {
+    display: none;
+  }
+
   &_type_outgoing {
     flex-direction: row-reverse;
   }

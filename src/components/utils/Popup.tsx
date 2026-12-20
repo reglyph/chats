@@ -55,14 +55,6 @@ export function Popup({
       const path = event.composedPath();
       if (!path.includes(node) && !path.includes(anchor)) close.current();
     }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented)
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      close.current();
-      anchor.focus({ preventScroll: true });
-    }
     position();
     node.focus({ preventScroll: true });
     const resize =
@@ -72,14 +64,12 @@ export function Popup({
     doc.addEventListener('scroll', position, true);
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside, true);
-    doc.addEventListener('keydown', escape, true);
     return () => {
       if (resize) resize.disconnect();
       win.removeEventListener('resize', position);
       doc.removeEventListener('scroll', position, true);
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('focusin', outside, true);
-      doc.removeEventListener('keydown', escape, true);
       node.hidePopover?.();
     };
   }, [anchor, placement]);
@@ -90,6 +80,19 @@ export function Popup({
       ref={panel}
       tabIndex={-1}
       role="dialog"
+      onKeyDown={(event) => {
+        props.onKeyDown?.(event);
+        if (
+          event.key !== 'Escape' ||
+          event.nativeEvent.isComposing ||
+          event.defaultPrevented
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+        anchor.focus({ preventScroll: true });
+      }}
       style={{
         ...props.style,
         position: 'fixed',

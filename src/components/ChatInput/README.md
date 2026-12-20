@@ -24,6 +24,14 @@ export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
 
 Enter sends. Shift+Enter adds a line. Clear the draft only after your app accepts it.
 
+Return `true` or nothing from `onSend` to accept a draft and clear the built-in
+selection. Return `false` to keep it. The composer also accepts a Promise of
+either result. While it waits, text is read-only and another send is disabled.
+A rejected Promise keeps the files and shows `labels.sendFailed`. The app
+still owns the text, quote and controlled uploads. Use `key={dialogId}` when
+switching conversations. If your callback returns an unrelated value, wrap
+it in a block and explicitly return the acceptance decision.
+
 ## Pick several files
 
 Set `withAttachments` to enable the paperclip, file drops and clipboard images.
@@ -43,9 +51,19 @@ The built-in picker keeps the selection in memory and passes the original
 ```
 
 By default the built-in picker accepts up to 10 nonempty files of up to
-10 MiB each. Override `filePolicy` for your service. Return `false` synchronously
-to keep a rejected selection. Use the controlled props below for asynchronous
-uploads. Remount the composer with `key={dialogId}` when switching conversations.
+10 MiB each. A custom `filePolicy` replaces those defaults. Omitting `maxFiles`
+in a custom policy removes the batch count limit. A drop on the surrounding
+panel goes to the only visible, enabled composer with a picker. If several
+qualify, drop on the intended composer directly.
+
+| Selection mode                    | Validation                                                                                                                   | Sent with the draft            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `withAttachments` alone           | The composer checks count, nonzero size, type and maximum bytes. Select a failed file's name in the alert to reach its card. | Original `files`               |
+| `onFilesSelect` and `attachments` | The composer limits the total count. Your app validates each file, handles upload and reports failures.                      | Ready `attachmentIds` in order |
+| `onFileSelect` and `attachment`   | One replacement file at a time. Pasting or dropping several shows an error. Your app validates the file and uploads it.      | Ready `attachmentId`           |
+
+For either controlled picker, pass `withAttachments` or an explicit policy.
+Check the file again on your server before accepting an upload.
 
 For a local message, import `createLocalAttachment` from `@reglyph/chats`
 and set `attachments: files.map(createLocalAttachment)`. Your app owns the
@@ -113,16 +131,16 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 
 ### Composer
 
-| Prop            | Type                             | Default             | Description                                                                                                  |
-| --------------- | -------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `value`         | `string`                         | **Required**        | Current draft text.                                                                                          |
-| `onValueChange` | `(value: string) => void`        | **Required**        | Receives the edited draft.                                                                                   |
-| `onSend`        | `(payload: SendPayload) => void` | **Required**        | Receives `text`, optional `replyToId` and either `files`, `attachmentIds` or `attachmentId` for attachments. |
-| `error`         | `string`                         | —                   | Shows an alert and marks the field invalid.                                                                  |
-| `sendLabel`     | `string`                         | `"Send"`            | Accessible name of the send button.                                                                          |
-| `labels`        | `Partial<ChatInputLabels>`       | English             | Overrides reply, file and status text.                                                                       |
-| `placeholder`   | `string`                         | `"Type a message…"` | Empty field hint.                                                                                            |
-| `aria-label`    | `string`                         | `"Message"`         | Accessible name of the editor.                                                                               |
+| Prop            | Type                       | Default             | Description                                                            |
+| --------------- | -------------------------- | ------------------- | ---------------------------------------------------------------------- |
+| `value`         | `string`                   | **Required**        | Current draft text.                                                    |
+| `onValueChange` | `(value: string) => void`  | **Required**        | Receives the edited draft.                                             |
+| `onSend`        | `ChatInputProps['onSend']` | **Required**        | Receives `SendPayload`. Return a boolean, void or a Promise of either. |
+| `error`         | `string`                   | —                   | Shows an alert and marks the field invalid.                            |
+| `sendLabel`     | `string`                   | `"Send"`            | Accessible name of the send button.                                    |
+| `labels`        | `Partial<ChatInputLabels>` | English             | Overrides reply, file and status text.                                 |
+| `placeholder`   | `string`                   | `"Type a message…"` | Empty field hint.                                                      |
+| `aria-label`    | `string`                   | `"Message"`         | Accessible name of the editor.                                         |
 
 ### Replies
 

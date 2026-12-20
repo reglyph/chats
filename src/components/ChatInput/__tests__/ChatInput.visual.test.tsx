@@ -1,6 +1,42 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { ChatInput, type SendPayload } from '../index';
 
+test('a failed file outside the tray remains visible next to the field', async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const input = await mount(
+    <ChatInput
+      value=""
+      onValueChange={() => {}}
+      onSend={() => {}}
+      withAttachments
+    />,
+  );
+  await input.locator('input[type=file]').setInputFiles(
+    ['a', 'b', 'c'].map((name) => ({
+      name: name + '.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(name === 'c' ? '' : 'ok'),
+    })),
+  );
+  const error = input.getByRole('alert');
+  await expect(error).toBeInViewport();
+  await expect(error).toContainText('c.txt');
+  await expect(input.getByRole('textbox')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(input.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await error.getByRole('button', { name: 'c.txt' }).click();
+  const remove = input.getByRole('button', { name: 'Remove attachment c.txt' });
+  await expect(remove).toBeInViewport();
+  await remove.click();
+  await expect(error).toHaveCount(0);
+  await expect(input.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
 test('ChatInput supports keyboard file selection and replacement at 320px', async ({
   mount,
   page,

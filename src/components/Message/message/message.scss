@@ -16,6 +16,10 @@ $block: '.#{variables.$ns}message';
   line-height: var(--rg-line-height-body, 1.25);
   overflow-wrap: anywhere;
 
+  &[hidden] {
+    display: none;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     &__preview,
     &__reply,
@@ -223,7 +227,8 @@ $block: '.#{variables.$ns}message';
     padding-inline-start: 5px;
   }
 
-  &:has(> &__media_album + &__body:empty) {
+  // Keep the footer in flow when recovery actions follow the metadata.
+  &:has(> &__media_album + &__body:empty):not(:has(> button)) {
     position: relative;
     padding: 3px;
     border-radius: var(--rg-radius-message, 8px);
@@ -404,6 +409,10 @@ $block: '.#{variables.$ns}message';
     position: relative;
     inset-block-start: var(--rg-spacing-2, 4px);
     inset-inline-start: var(--rg-spacing-2, 4px);
+
+    &:has(+ button) {
+      inset: auto;
+    }
   }
 
   &_type_incoming &__meta {

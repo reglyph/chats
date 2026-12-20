@@ -85,6 +85,10 @@ $block: '.#{variables.$ns}chat-input';
       opacity: 1;
     }
 
+    &:focus-visible {
+      border-color: var(--rg-text-muted, #596170);
+    }
+
     &[aria-invalid='true'] {
       border-color: var(--rg-danger, #b42338);
     }
@@ -322,6 +326,20 @@ $block: '.#{variables.$ns}chat-input';
     flex: none;
     object-fit: cover;
     border-radius: var(--rg-radius-input, 8px);
+  }
+
+  &__locate {
+    max-inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+
+    @include focus.indicator;
   }
 
   &__error {

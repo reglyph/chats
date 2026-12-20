@@ -13,6 +13,10 @@ $block: '.#{variables.$ns}loader';
   text-align: center;
   overflow-wrap: anywhere;
 
+  &[hidden] {
+    display: none;
+  }
+
   &_compact {
     padding-block: var(--rg-spacing-2, 4px);
   }

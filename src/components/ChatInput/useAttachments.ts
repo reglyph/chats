@@ -16,6 +16,34 @@ const defaults: FilePolicy = {
   maxBytes: 10 * 1024 * 1024,
 };
 
+function visible(target: HTMLElement) {
+  if (target.closest('[hidden], [inert]')) return false;
+  if (target.checkVisibility)
+    return target.checkVisibility({ visibilityProperty: true });
+  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+  }
+  return true;
+}
+
+// Only an unambiguous active composer may receive a drop outside its own field.
+function dropTarget(panel: HTMLElement) {
+  let active: HTMLElement | undefined;
+  for (const candidate of panel.querySelectorAll<HTMLElement>(
+    '[data-rg-drop-target]',
+  )) {
+    if (
+      candidate.closest('.' + chatContainer()) !== panel ||
+      !visible(candidate)
+    )
+      continue;
+    if (active) return;
+    active = candidate;
+  }
+  return active;
+}
+
 function accepted(file: File, { accept, maxBytes }: FilePolicy) {
   return (
     file.size > 0 &&
@@ -75,7 +103,9 @@ export function useAttachments(
     policy?.accept.length &&
     policy.maxBytes > 0 &&
     (policy.maxFiles === undefined || policy.maxFiles > 0)
-      ? policy
+      ? !multiple && policy.maxFiles
+        ? { ...policy, maxFiles: 1 }
+        : policy
       : undefined;
   const drafts = !enabled
     ? []
@@ -123,6 +153,10 @@ export function useAttachments(
 
   function select(files: File[]) {
     if (!picker || locked || !files.length) return;
+    if (!multiple && files.length > 1) {
+      setError(labels.tooManyFiles(1));
+      return;
+    }
     if (
       multiple &&
       picker.maxFiles &&
@@ -144,21 +178,27 @@ export function useAttachments(
     select(Array.from(event.dataTransfer.files));
   }
 
+  const receive = React.useRef(drop);
+  const allowDrop = !!picker && !locked;
+  React.useEffect(() => {
+    receive.current = drop;
+  });
+
   // Let React run the host's field handlers before handling files in the composer.
   React.useEffect(() => {
     const input = root.current;
-    if (!input || !picker || locked) return;
+    if (!input || !allowDrop) return;
     const panel = '.' + chatContainer();
     const container = input.closest<HTMLElement>(panel) ?? input;
     const accepts = (event: DragEvent) => {
       const target = event.target;
-      if (!(target instanceof Element) || input.closest('[hidden], [inert]'))
-        return false;
-      if (input.contains(target)) return true;
+      if (!(target instanceof Element)) return false;
+      if (input.contains(target)) return visible(input);
       return (
         target.closest(panel) === container &&
         !target.closest('.' + chatInput()) &&
-        !target.closest('.' + chatSidebar())
+        !target.closest('.' + chatSidebar()) &&
+        dropTarget(container) === input
       );
     };
     const over = (event: DragEvent) => {
@@ -181,7 +221,7 @@ export function useAttachments(
     };
     const onDrop = (event: DragEvent) => {
       if (input.contains(event.target as Node)) return;
-      if (accepts(event)) drop(event);
+      if (accepts(event)) receive.current(event);
       else setDragging(false);
     };
     container.addEventListener('dragover', over);
@@ -192,7 +232,7 @@ export function useAttachments(
       container.removeEventListener('dragleave', leave);
       container.removeEventListener('drop', onDrop);
     };
-  });
+  }, [root, allowDrop]);
 
   return {
     picker,
@@ -204,8 +244,7 @@ export function useAttachments(
     dragging: !!picker && !locked && dragging,
     error: overLimit ? labels.tooManyFiles(maximum) : picker && error,
     drop(event: React.DragEvent<HTMLDivElement>) {
-      if (!picker || locked || event.currentTarget.closest('[hidden], [inert]'))
-        return;
+      if (!picker || locked || !visible(event.currentTarget)) return;
       drop(event.nativeEvent);
     },
     paste(event: React.ClipboardEvent) {
@@ -229,7 +268,8 @@ export function useAttachments(
           }
         : undefined,
     sent() {
-      if (builtIn) setLocal([]);
+      if (builtIn && local.length)
+        setLocal((current) => (current === local ? [] : current));
       setError('');
     },
   };

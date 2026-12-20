@@ -13,6 +13,10 @@ $block: '.#{variables.$ns}separator';
   text-align: center;
   overflow-wrap: anywhere;
 
+  &[hidden] {
+    display: none;
+  }
+
   &::before,
   &::after {
     content: '';

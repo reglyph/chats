@@ -59,6 +59,10 @@ $block: '.#{variables.$ns}search';
       opacity: 1;
     }
 
+    &:focus-visible {
+      border-color: var(--rg-text-muted, #596170);
+    }
+
     &[aria-invalid='true'] {
       border-color: var(--rg-danger, #b42338);
     }

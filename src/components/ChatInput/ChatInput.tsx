@@ -56,7 +56,11 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     React.useImperativeHandle(ref, () => field.current!, []);
 
     const labels = { ...defaultLabels, ...overrides };
-    const locked = Boolean(disabled || readOnly);
+    const [submission, setSubmission] = React.useState<
+      'idle' | 'pending' | 'failed'
+    >('idle');
+    const pending = submission === 'pending';
+    const locked = Boolean(disabled || readOnly || pending);
     const files = useAttachments(
       {
         withAttachments,
@@ -71,7 +75,34 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       locked,
       root,
     );
-    const error = hostError || files.error;
+    const failure = files.drafts.find((draft) => draft.state === 'failed');
+    function showFailure() {
+      if (!failure) return;
+      const preview = root.current?.ownerDocument.getElementById(
+        fileId + '-' + files.drafts.indexOf(failure),
+      );
+      preview?.parentElement?.scrollIntoView?.({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+      preview?.focus({ preventScroll: true });
+    }
+    const error =
+      hostError ||
+      files.error ||
+      (submission === 'failed' && labels.sendFailed) ||
+      (files.drafts.length > 1 && failure && (
+        <>
+          <button
+            type="button"
+            className={chatInput('locate')}
+            onClick={showFailure}
+          >
+            <bdi>{failure.name}</bdi>
+          </button>{' '}
+          · {failure.error}
+        </>
+      ));
     const canSend =
       !locked &&
       replyTo?.state !== 'unavailable' &&
@@ -88,12 +119,28 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     function send() {
       if (!canSend || composing.current) return;
       field.current?.focus({ preventScroll: true });
-      const accepted: unknown = onSend({
+      const accepted = onSend({
         text: value,
         ...(replyTo && { replyToId: replyTo.id }),
         ...files.payload,
       });
-      if (accepted !== false) files.sent();
+      if (
+        accepted &&
+        typeof accepted === 'object' &&
+        typeof accepted.then === 'function'
+      ) {
+        setSubmission('pending');
+        void accepted.then(
+          (result) => {
+            if (result !== false) files.sent();
+            setSubmission('idle');
+          },
+          () => setSubmission('failed'),
+        );
+      } else {
+        if (accepted !== false) files.sent();
+        setSubmission('idle');
+      }
     }
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -136,6 +183,8 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       <div
         ref={root}
         hidden={rest.hidden}
+        data-rg-drop-target={files.picker && !locked ? '' : undefined}
+        aria-busy={pending || undefined}
         className={chatInput({ files: Boolean(files.picker), disabled })}
         onPaste={files.paste}
         onDrop={files.drop}
@@ -210,8 +259,8 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           className={chatInput('field', className)}
           value={value}
           disabled={disabled}
-          readOnly={readOnly}
-          aria-invalid={error ? true : invalid}
+          readOnly={readOnly || pending}
+          aria-invalid={error || failure ? true : invalid}
           aria-describedby={
             [
               describedBy,
@@ -224,7 +273,8 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           }
           onChange={(event) => {
             onChange?.(event);
-            if (!event.defaultPrevented && !disabled && !readOnly) {
+            if (!event.defaultPrevented && !locked) {
+              if (submission === 'failed') setSubmission('idle');
               onValueChange(event.currentTarget.value);
             }
           }}

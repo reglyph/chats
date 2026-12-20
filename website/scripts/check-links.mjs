@@ -23,7 +23,17 @@ for (const file of files) {
     file.startsWith('components/') ||
     file === 'guides/attachments/index.html'
   ) {
-    const tables = doc.querySelectorAll('main .sl-markdown-content table');
+    // Usage guides can include comparison tables before the API reference.
+    const tables = [];
+    let inReference = false;
+    for (const node of doc.querySelectorAll(
+      'main .sl-markdown-content :is(h2, table)',
+    )) {
+      if (node.tagName === 'H2') inReference = node.id === 'api-reference';
+      else if (inReference) tables.push(node);
+      else if (!node.tHead?.rows.length || !node.tBodies[0]?.rows.length)
+        throw new Error('Empty guide table in ' + file);
+    }
     const source = doc.querySelector('.example-footer pre')?.textContent;
     if (
       doc.querySelectorAll('h2#api-reference').length !== 1 ||
