@@ -1,0 +1,70 @@
+---
+title: React quick start
+description: Build a local chat with a controlled draft and an append-only message list.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo';
+
+Try sending the draft below. This preview starts with a sample order
+conversation and keeps new messages in memory.
+
+<ComponentDemo name="ChatContainer" client:visible />
+
+## Create a conversation
+
+[Install the package](/getting-started/installation/) in a React app.
+Save this minimal version as `Chat.tsx` and render `<Chat />`. It starts
+with an empty history.
+If your framework distinguishes server and client components, render this
+example on the client.
+
+```tsx title="Chat.tsx"
+import { useState } from 'react';
+import {
+  ChatContainer,
+  ChatHeader,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
+import '@reglyph/chats/styles.css';
+
+export function Chat() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+
+  return (
+    <ChatContainer aria-label="Support" style={{ height: 480 }}>
+      <ChatHeader heading="Support" />
+      <MessageList aria-label="Support history" messages={messages} />
+      <ChatInput
+        value={draft}
+        onValueChange={setDraft}
+        onSend={({ text }) => {
+          const createdAt = new Date().toISOString();
+          setMessages((rows) => [
+            ...rows,
+            { id: String(rows.length), type: 'outgoing', createdAt, text },
+          ]);
+          setDraft('');
+        }}
+      />
+    </ChatContainer>
+  );
+}
+```
+
+The container gives the conversation a fixed height. The list takes the
+remaining space between the header and the composer. The array length
+works as a local ID here because the example only appends rows. Use
+[stable IDs](/guides/message-history/) when you load older pages or retry sends.
+
+## Check the interaction
+
+1. In your app, type a line, press **Shift + Enter**, then type a second line.
+2. Press **Enter**. Both lines appear in one bubble and the draft clears.
+3. Reload the page. The conversation starts empty because it lives in React state.
+
+When you add a backend, clear the field as soon as your queue accepts the
+message. A slow confirmation should leave the next draft untouched.
+See [error handling](/guides/error-handling/) for failures and retries.

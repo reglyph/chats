@@ -1,16 +1,24 @@
 # Status
 
-Display a host-supplied presence value alongside a name. The component
-renders a span and forwards native attributes and its ref. When `status`
-is absent, it renders nothing.
+Pairs a presence indicator with an accessible text label.
+
+## Usage
 
 ```tsx
 import { Status } from '@reglyph/chats';
 
-<Status status="dnd" label="In a meeting" compact />;
+<Status status="dnd" label="In a meeting" />;
 ```
 
-The defaults for `online`, `offline` and `dnd` are “Online”, “Offline” and
-“Do not disturb”. `compact` visually hides the text while keeping the
-accessible label. Replace the decorative shape with `indicator` or pass
-`null` to show only the label. The host supplies presence updates.
+Use `compact` beside an avatar to hide the text visually. Without a status the component renders nothing.
+
+## API Reference
+
+The ref and native attributes go to the outer `<span>`.
+
+| Prop        | Type                             | Default     | Description                                              |
+| ----------- | -------------------------------- | ----------- | -------------------------------------------------------- |
+| `status`    | `"online" \| "offline" \| "dnd"` | —           | Current presence supplied by your app.                   |
+| `label`     | `string`                         | Status text | Overrides “Online”, “Offline” or “Do not disturb”.       |
+| `indicator` | `ReactNode`                      | Status icon | Replaces the decorative icon. Pass `null` for text only. |
+| `compact`   | `boolean`                        | `false`     | Keeps the label available to screen readers.             |

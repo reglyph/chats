@@ -1,0 +1,98 @@
+@import '@fontsource-variable/manrope/index.css';
+
+:root {
+  --sl-font: 'Manrope Variable', var(--sl-font-system);
+  --sl-color-accent-low: #123d36;
+  --sl-color-accent: #1ab698;
+  --sl-color-accent-high: #73e5c4;
+  --sl-color-black: #101515;
+  --sl-color-gray-6: #1b2222;
+  --sl-color-gray-5: #303b3b;
+  --sl-color-gray-2: #c1ccca;
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-shade: var(--sl-color-hairline);
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-bg-sidebar: var(--sl-color-bg);
+  --sl-line-height: 1.7;
+  --sl-sidebar-width: 17.5rem;
+  --sl-content-width: 48rem;
+}
+:root[data-theme='light'] {
+  --sl-color-black: #ffffff;
+  --sl-color-white: #12201f;
+  --sl-color-gray-2: #465452;
+  --sl-color-gray-5: #d6dfdd;
+  --sl-color-gray-6: #f1f5f4;
+  --sl-color-accent-low: #dbf6ed;
+  --sl-color-accent: #05745e;
+  --sl-color-accent-high: #05745e;
+  --sl-color-hairline: #e1e9e7;
+}
+:root[data-has-hero] {
+  --sl-content-width: 69rem;
+}
+[data-has-hero] .sl-container {
+  margin-inline: auto;
+}
+[data-has-hero] .main-frame .content-panel {
+  padding-inline: clamp(1.2rem, 5vw, 4rem);
+}
+[data-has-hero] footer {
+  display: none;
+}
+header.header {
+  box-shadow: 0 1px 0 var(--sl-color-hairline);
+  border: 0;
+}
+site-search button[data-open-modal] {
+  border-radius: 0.65rem;
+  font-weight: 530;
+}
+.sidebar-content a {
+  font-weight: 500;
+  border-radius: 0.45rem;
+  padding-block: 0.32rem;
+}
+.sidebar-content a[aria-current='page'] {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+  font-weight: 750;
+}
+.content-panel h1,
+.sl-markdown-content :is(h2, h3) {
+  letter-spacing: -0.035em;
+  font-weight: 770;
+}
+.sl-markdown-content a {
+  text-underline-offset: 0.18em;
+}
+.sl-markdown-content iframe {
+  width: 100%;
+  display: block;
+  background: white;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.85rem;
+}
+.sl-markdown-content iframe[src='/demos/widget/'] {
+  height: 18rem;
+}
+.sl-markdown-content iframe[src='/demos/playground/unstyled.html'] {
+  height: 43rem;
+}
+.sl-markdown-content iframe[src='/demos/playground/'] {
+  height: 52.5rem;
+}
+:root:has(iframe[src='/demos/playground/']) {
+  --sl-content-width: 74rem;
+}
+.sl-markdown-content .expressive-code pre {
+  border-radius: 0.75rem;
+}
+@media (min-width: 59rem) {
+  .header .title-wrapper {
+    min-width: max-content;
+  }
+  .header .title-wrapper + div {
+    justify-content: center;
+  }
+}

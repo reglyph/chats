@@ -1,0 +1,36 @@
+---
+const { siteTitle, siteTitleHref, entry } = Astro.locals.starlightRoute;
+---
+<a class="wordmark" href={siteTitleHref} translate="no">
+  <img src="/spark.svg" width="34" height="34" alt="" />
+  {siteTitle}
+</a>
+<nav class="quick-links" aria-label="Quick links">
+  <a href="/getting-started/introduction/" aria-current={entry.id && entry.id !== 'playground' ? 'true' : undefined}>Docs</a>
+  <a href="/playground/" aria-current={entry.id === 'playground' ? 'page' : undefined}>Playground</a>
+</nav>
+
+<style>
+  .wordmark, .quick-links {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .wordmark {
+    gap: .55rem;
+    color: var(--sl-color-white);
+    font-size: 1.17rem;
+    font-weight: 800;
+    letter-spacing: -.045em;
+    text-decoration: none;
+  }
+  .quick-links {
+    margin-inline: 2rem 1rem;
+    gap: 1.4rem;
+    font-size: .88rem;
+    font-weight: 650;
+  }
+  .quick-links a { color: var(--sl-color-text); text-decoration: none; }
+  .quick-links a:hover, .quick-links a[aria-current] { color: var(--sl-color-text-accent); }
+  @media (max-width: 59rem) { .quick-links { display: none; } }
+</style>

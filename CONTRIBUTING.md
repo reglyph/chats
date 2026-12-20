@@ -54,6 +54,10 @@ Start with [Image](src/components/Image). Keep rendering, public types,
 the BEM helper and Sass together. Add the public exports through
 `src/components/index.ts`, styles through `src/components/_index.scss`,
 a README, stories and tests next to the implementation.
+Keep the README short. Start with one sentence and a `## Usage` example using
+public imports. Always include `## API Reference` with a table of props,
+types, defaults and descriptions. Mark required props as **Required** and
+document compound parts separately.
 Use explicit `.js` paths for relative imports and re-exports in the library.
 The emitted declarations must work with both bundler and NodeNext resolution.
 

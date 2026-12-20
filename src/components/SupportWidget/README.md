@@ -1,62 +1,57 @@
 # SupportWidget
 
-Control a nonmodal React support panel with `open` and `onOpenChange`.
-The launcher requests a change. The parent decides whether to apply it.
-The component owns focus and placement. Your application supplies the
-conversation, unread count and transport.
+Opens a nonmodal React support panel and keeps its conversation mounted while minimized.
+
+## Usage
 
 ```tsx
 import { useState, type ReactNode } from 'react';
 import { SupportWidget } from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
 
-export function Help({
-  children,
-  count,
-}: {
-  children: ReactNode;
-  count: number;
-}) {
+export function Help({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <SupportWidget
-      open={open}
-      onOpenChange={setOpen}
-      unreadCount={count}
-      theme="dark"
-      accent="mint"
-      renderLauncher={({ buttonProps, open }) => (
-        <button {...buttonProps}>{open ? 'Minimize' : 'Get help'}</button>
-      )}
-      labels={{ open: 'Get help', minimize: 'Minimize' }}
-    >
+    <SupportWidget open={open} onOpenChange={setOpen}>
       {children}
     </SupportWidget>
   );
 }
 ```
 
-Pass a [ChatContainer](../ChatContainer/README.md) with a header, message
-list and editor. It inherits the widget’s preset unless overridden.
-The widget defaults to the light theme, a fixed position and zero unread
-messages. Set `embedded` to position it inside a positioned ancestor.
-Set `--rg-widget-width`, `--rg-widget-height`, `--rg-widget-inset` or
-`--rg-widget-z-index` through the root `style`. The ref targets that div.
+Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape closes the panel and restores launcher focus. Keep receiving updates while minimized.
 
-- Opening focuses the panel. Escape inside the widget requests dismissal
-  unless canceled or composing. Closing returns focus to the launcher if
-  the user has not already moved to another host control.
-- Preserve `buttonProps` including the ref, type, accessible label, expanded
-  state, target and click handler. The default launcher shows up to “99+”
-  while its accessible name includes the full count. Override `labels` to
-  translate the panel, launcher and unread description.
-- Closing hides the panel and keeps its children mounted. Keep receiving
-  updates while minimized. Mark a conversation read only when the panel,
-  page and latest message are visible. Clear all session data on sign-out.
-- The React components use scoped classes in the host DOM. Check host rules
-  that target every button or input. The standalone script is a separate
-  lifecycle prototype.
+## Custom launcher
 
-Try the [connected example](../../../examples/playground/WidgetPreview.tsx)
-next to a host form or the [archive consumer](../../../scripts/package/consumer.tsx)
-next to an independent inbox.
+Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.
+
+```tsx
+<SupportWidget
+  open={open}
+  onOpenChange={setOpen}
+  unreadCount={unread}
+  renderLauncher={({ buttonProps, open }) => (
+    <button {...buttonProps}>
+      {open ? 'Minimize support' : 'Open support'}
+    </button>
+  )}
+>
+  {conversation}
+</SupportWidget>
+```
+
+## API Reference
+
+The ref and native attributes go to the outer `<div>`. The [connected example](../../../examples/playground/WidgetPreview.tsx) shows the widget next to a host form.
+
+| Prop             | Type                                        | Default      | Description                                                      |
+| ---------------- | ------------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `open`           | `boolean`                                   | **Required** | Controls panel visibility.                                       |
+| `onOpenChange`   | `(open: boolean) => void`                   | **Required** | Requests a change from the launcher or Escape.                   |
+| `children`       | `ReactNode`                                 | —            | Conversation displayed in the panel.                             |
+| `unreadCount`    | `number`                                    | `0`          | Shows a badge while minimized, capped visually at 99+.           |
+| `embedded`       | `boolean`                                   | `false`      | Positions the widget inside the nearest positioned ancestor.     |
+| `theme`          | `"light" \| "dark"`                         | `"light"`    | Theme inherited by the conversation.                             |
+| `accent`         | `ChatAccent`                                | Theme colors | A color preset shared with ChatContainer.                        |
+| `style`          | `ChatContainerProps["style"]`               | —            | Overrides dimensions and `--rg-widget-*` tokens.                 |
+| `labels`         | `Partial<SupportWidgetLabels>`              | English      | Overrides launcher, panel and unread text.                       |
+| `renderLauncher` | `(props: LauncherRenderProps) => ReactNode` | Button       | Receives `buttonProps`, `open`, `unreadCount` and `defaultNode`. |

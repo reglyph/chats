@@ -1,8 +1,8 @@
 # DialogCard
 
-A conversation preview is a native button with `type="button"`. Its ref
-points to that button. The required `item` has an ID, title and unread count.
-Optional fields supply an avatar URL, presence, preview and ISO update time.
+A conversation button with a last-message preview, presence and unread count.
+
+## Usage
 
 ```tsx
 import { DialogCard } from '@reglyph/chats';
@@ -11,13 +11,35 @@ import { DialogCard } from '@reglyph/chats';
   item={{ id: 'a', title: 'Alex', preview: 'Pickup at six', unreadCount: 2 }}
   active={activeId === 'a'}
   onSelect={select}
-  formatUnread={(count) => `Unread replies (${count})`}
 />;
 ```
 
-`active` sets `aria-current`. A positive count gets an accessible name.
-The default time uses the supplied timestamp’s HH:mm. Pass `formatTime`
-for local time. `error` replaces the preview. Override `avatar`, `status`
-or `badge` with noninteractive content. Use `onClick` and `preventDefault()`
-to cancel selection. For a link, replace the whole card through
-[DialogList](../DialogList/README.md).
+Keep the contents non-interactive. To use a link instead of a button, provide `renderCard` on [DialogList](../DialogList/README.md).
+
+## API Reference
+
+The ref and native attributes go to `<button type="button">`. Call `preventDefault()` in `onClick` to cancel selection.
+
+| Prop           | Type                         | Default       | Description                                  |
+| -------------- | ---------------------------- | ------------- | -------------------------------------------- |
+| `item`         | `DialogSummary`              | **Required**  | Conversation data shown on the card.         |
+| `active`       | `boolean`                    | `false`       | Highlights the card and sets `aria-current`. |
+| `onSelect`     | `(id: string) => void`       | —             | Receives the selected conversation ID.       |
+| `avatar`       | `ReactNode`                  | Avatar        | Replaces the photo or initials.              |
+| `status`       | `ReactNode`                  | Item status   | Replaces the presence indicator.             |
+| `badge`        | `ReactNode`                  | —             | Extra label next to the title.               |
+| `error`        | `ReactNode`                  | —             | Replaces the last-message preview.           |
+| `formatTime`   | `(iso: string) => ReactNode` | HH:mm         | Formats the update time.                     |
+| `formatUnread` | `(count: number) => string`  | English label | Names the unread count for screen readers.   |
+
+### DialogSummary
+
+| Prop          | Type                             | Default      | Description                              |
+| ------------- | -------------------------------- | ------------ | ---------------------------------------- |
+| `id`          | `string`                         | **Required** | Stable conversation key.                 |
+| `title`       | `string`                         | **Required** | Visible conversation name.               |
+| `unreadCount` | `number`                         | **Required** | A positive value shows the unread count. |
+| `preview`     | `string`                         | —            | Last message or a file description.      |
+| `updatedAt`   | `string`                         | —            | ISO timestamp with a time zone.          |
+| `avatarUrl`   | `string`                         | —            | Photo URL.                               |
+| `status`      | `"online" \| "offline" \| "dnd"` | —            | Current presence.                        |

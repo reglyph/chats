@@ -1,0 +1,70 @@
+---
+title: CSS variables
+description: Look up light and dark color values, typography, spacing and component sizing defaults.
+---
+
+Apply overrides to the element with `data-rg-theme`. A class on [ChatContainer](/components/chat-container/) works well for a reusable preset. Defining the same variables only on an ancestor such as `:root` lets the container's own values take precedence.
+
+For example, use the following rules with `<ChatContainer className="orders">`.
+
+```css title="orders.css"
+.orders {
+  --rg-accent: #046452;
+  --rg-on-accent: #fff;
+  --rg-radius-message: 14px;
+  --rg-message-max-width: 72%;
+}
+
+.orders[data-rg-theme='dark'] {
+  --rg-accent: #80e9c2;
+  --rg-on-accent: #0e2d25;
+}
+```
+
+## Colors
+
+| Variable             | Light     | Dark      | Used for                          |
+| -------------------- | --------- | --------- | --------------------------------- |
+| `--rg-surface`       | `#fff`    | `#15171d` | Chat background                   |
+| `--rg-surface-muted` | `#f3f4f6` | `#242833` | Incoming messages and input field |
+| `--rg-text`          | `#191d28` | `#f3f4f8` | Primary text                      |
+| `--rg-text-muted`    | `#596170` | `#b6bfce` | Captions and placeholder text     |
+| `--rg-accent`        | `#3755cf` | `#a9bbff` | Outgoing messages and send button |
+| `--rg-on-accent`     | `#fff`    | `#101831` | Text and icons on the accent      |
+| `--rg-danger`        | `#b42338` | `#ff98a7` | Input errors                      |
+| `--rg-border`        | `#d7dbe3` | `#424856` | Dividers                          |
+
+The focus outline uses `--rg-focus-ring`, which defaults to `var(--rg-accent)`.
+
+## Layout
+
+| Variable                 | Default               | Effect                                      |
+| ------------------------ | --------------------- | ------------------------------------------- |
+| `--rg-spacing-base`      | `2px`                 | Multiplier for spacing values               |
+| `--rg-message-gap`       | `var(--rg-spacing-4)` | Gap within a group, initially 8px           |
+| `--rg-group-gap`         | `var(--rg-spacing-8)` | Gap between groups, initially 16px          |
+| `--rg-message-max-width` | `80%`                 | Maximum bubble width                        |
+| `--rg-radius-message`    | `8px`                 | Bubble corner radius                        |
+| `--rg-radius-input`      | `8px`                 | Input and send button corners               |
+| `--rg-icon-size`         | `20px`                | Built-in send icon                          |
+| `--rg-avatar-size`       | `40px`                | Avatar size when the `size` prop is omitted |
+| `--rg-media-width`       | `240px`               | Reserved width for unsized media            |
+| `--rg-media-ratio`       | `4 / 3`               | Reserved aspect ratio for unsized media     |
+| `--rg-scrollbar-width`   | `thin`                | Native scrollbar width                      |
+| `--rg-scrollbar-thumb`   | `var(--rg-accent)`    | Scrollbar thumb color                       |
+| `--rg-scrollbar-track`   | `transparent`         | Scrollbar track color                       |
+
+`--rg-spacing-0` through `--rg-spacing-10` multiply the base by their numeric suffix. `--rg-spacing-half` uses half the base. Adjust the two gap variables directly if you want to change message spacing while keeping the rest of the layout intact.
+
+## Typography
+
+| Variable                     | Default                            |
+| ---------------------------- | ---------------------------------- |
+| `--rg-font-family-sans`      | `'Manrope', system-ui, sans-serif` |
+| `--rg-font-family-monospace` | `ui-monospace, monospace`          |
+| `--rg-font-size-body`        | `14px`                             |
+| `--rg-line-height-body`      | `1.25`                             |
+| `--rg-font-size-caption`     | `12px`                             |
+| `--rg-line-height-caption`   | `1.33`                             |
+
+The package loads no fonts. Supply Manrope in your app or set `--rg-font-family-sans` to your own stack. To change only the header, set `--rg-text-header-font-family`.

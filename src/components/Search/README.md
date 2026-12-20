@@ -1,23 +1,38 @@
 # Search
 
-The host controls `value` and filters its own data. The ref, class name,
-style and native input attributes apply to the search field.
+A controlled search field with a clear button and Escape shortcut.
+
+## Usage
 
 ```tsx
+import { useState } from 'react';
 import { Search } from '@reglyph/chats';
 
-<Search
-  aria-label="Find a customer"
-  placeholder="Customer name"
-  value={query}
-  onValueChange={setQuery}
-  clearLabel="Clear customer name"
-/>;
+export function CustomerSearch() {
+  const [query, setQuery] = useState('');
+  return (
+    <Search
+      value={query}
+      onValueChange={setQuery}
+      placeholder="Find a customer"
+    />
+  );
+}
 ```
 
-The default accessible name is “Search conversations” when no label or
-placeholder is supplied. Clear returns focus to the field. Escape clears a
-nonempty editable query and leaves an IME composition alone. A canceled
-`onChange` or `onKeyDown` suppresses the built-in action. `readOnly` and
-`disabled` hide Clear. `error` adds an alert and preserves existing input
-descriptions. Replace the decorative `icon` or `clearIcon` with a React node.
+Use the query to filter your own data. Clear and Escape return an empty string and keep focus in the field.
+
+## API Reference
+
+The ref and native input attributes go to `<input type="search">`. A disabled or read-only field hides the clear button.
+
+| Prop            | Type                      | Default                  | Description                                                   |
+| --------------- | ------------------------- | ------------------------ | ------------------------------------------------------------- |
+| `value`         | `string`                  | **Required**             | Current query.                                                |
+| `onValueChange` | `(value: string) => void` | **Required**             | Receives edits and clears.                                    |
+| `placeholder`   | `string`                  | `"Search"`               | Empty field hint. Defaults to your label if set.              |
+| `aria-label`    | `string`                  | `"Search conversations"` | Accessible name when no placeholder or external label is set. |
+| `error`         | `string`                  | —                        | Shows an alert and marks the field invalid.                   |
+| `clearLabel`    | `string`                  | `"Clear search"`         | Accessible name of the clear button.                          |
+| `icon`          | `ReactNode`               | Magnifier                | Leading icon. Pass `null` to hide it.                         |
+| `clearIcon`     | `ReactNode`               | Cross                    | Content of the clear button.                                  |

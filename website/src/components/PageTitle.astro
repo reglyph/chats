@@ -1,0 +1,18 @@
+---
+import DefaultTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const { entry, pagination } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+---
+
+{entry.id.startsWith('components/') || entry.id === 'guides/attachments' ? (
+  <div class="component-heading">
+    <DefaultTitle />
+    <nav aria-label="Page navigation">
+      <a class="jump" href="#api-reference">API Reference <Icon name="down-arrow" size="1.15rem" /></a>
+      {prev && <a rel="prev" href={prev.href} title={prev.label} aria-label={`Previous, ${prev.label}`}><Icon name="left-arrow" size="1.15rem" /></a>}
+      {next && <a rel="next" href={next.href} title={next.label} aria-label={`Next, ${next.label}`}><Icon name="right-arrow" size="1.15rem" /></a>}
+    </nav>
+  </div>
+) : <DefaultTitle />}

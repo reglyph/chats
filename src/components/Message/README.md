@@ -1,35 +1,57 @@
 # Message
 
-Compose a bubble from the parts your app needs. The host chooses the language, time zone and delivery label.
+Builds a single message from a sender, body, timestamp and delivery status.
 
-```jsx
+## Usage
+
+```tsx
 import { Message } from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
 
-export function Reply({ author, text, sentAt, localTime, status }) {
-  return (
-    <Message type="incoming">
-      <Message.Sender name={author} />
-      <Message.Body>{text}</Message.Body>
-      <Message.Meta>
-        <Message.Time dateTime={sentAt}>{localTime}</Message.Time>
-        {status}
-      </Message.Meta>
-    </Message>
-  );
-}
+<Message type="incoming">
+  <Message.Sender name="Ari" />
+  <Message.Body>Can I pick up my order?</Message.Body>
+  <Message.Meta>
+    <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>
+  </Message.Meta>
+</Message>;
 ```
 
-## Parts
+Use `type="system"` for centered notices. To render a conversation from data, use [MessageList](../MessageList/README.md).
 
-| Component        | Element | Usage                                                                                       |
-| ---------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `Message`        | `div`   | Set `type` to `incoming`, `outgoing` or `system`.                                           |
-| `Message.Sender` | `span`  | Pass the author's display name as `name`.                                                   |
-| `Message.Body`   | `div`   | Supply plain text or custom React content. Text preserves line breaks and wraps long words. |
-| `Message.Meta`   | `div`   | Place time and status after the body. They move to the next line if space runs out.         |
-| `Message.Time`   | `time`  | Supply an ISO 8601 `dateTime` and the formatted time as children.                           |
+## API Reference
 
-Each part accepts native attributes, a ref, `className` and `style`. The same parts are available as `MessageSender`, `MessageBody`, `MessageMeta` and `MessageTime`. The sender and body use `dir="auto"` by default.
+Each part forwards its ref and native attributes. The parts also have named exports, such as `MessageBody`.
 
-Use a system message for a centered separator, such as `<Message type="system">Today</Message>`. Incoming and outgoing bubbles follow the surrounding text direction. Set `--rg-message-max-width` and `--rg-radius-message` on a parent to customize their width and corners.
+### Message
+
+| Prop       | Type                                   | Default      | Description                                    |
+| ---------- | -------------------------------------- | ------------ | ---------------------------------------------- |
+| `type`     | `"incoming" \| "outgoing" \| "system"` | **Required** | Controls alignment and bubble appearance.      |
+| `children` | `ReactNode`                            | —            | Text or message parts inside the root `<div>`. |
+
+### Message.Sender
+
+| Prop   | Type                       | Default      | Description                              |
+| ------ | -------------------------- | ------------ | ---------------------------------------- |
+| `name` | `string`                   | **Required** | Author’s display name inside a `<span>`. |
+| `dir`  | `"auto" \| "ltr" \| "rtl"` | `"auto"`     | Text direction for the name.             |
+
+### Message.Body
+
+| Prop       | Type                       | Default  | Description                              |
+| ---------- | -------------------------- | -------- | ---------------------------------------- |
+| `children` | `ReactNode`                | —        | Text or custom content inside a `<div>`. |
+| `dir`      | `"auto" \| "ltr" \| "rtl"` | `"auto"` | Text direction for the content.          |
+
+### Message.Meta
+
+| Prop       | Type        | Default | Description                                               |
+| ---------- | ----------- | ------- | --------------------------------------------------------- |
+| `children` | `ReactNode` | —       | Time, delivery status or actions in the metadata `<div>`. |
+
+### Message.Time
+
+| Prop       | Type        | Default      | Description                             |
+| ---------- | ----------- | ------------ | --------------------------------------- |
+| `dateTime` | `string`    | **Required** | ISO timestamp for the `<time>` element. |
+| `children` | `ReactNode` | **Required** | Time formatted for the reader.          |

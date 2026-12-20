@@ -1,8 +1,8 @@
 # Loader
 
-Use one status for the current request. The default `Loading` label sits
-between two static placeholder bubbles. Set `compact` to show just the
-label, for example above the existing messages while an older page loads.
+Shows a loading status while the conversation or an earlier page loads.
+
+## Usage
 
 ```tsx
 import { Loader } from '@reglyph/chats';
@@ -10,15 +10,14 @@ import { Loader } from '@reglyph/chats';
 <Loader compact label="Loading earlier messages" />;
 ```
 
-Children replace the label and placeholders. In this case `label` names
-the status for assistive technology. Use `aria-live="off"` if another
-region already announces the request.
+Use the full loader for the first page and `compact` above a list that already has messages.
 
-```tsx
-<Loader label="Loading orders">
-  <span aria-hidden="true">Checking order history…</span>
-</Loader>
-```
+## API Reference
 
-The host starts the request and removes the loader on completion. Native
-attributes, styles and the forwarded ref apply to the status div.
+The ref and native attributes go to `<div role="status">`.
+
+| Prop       | Type        | Default     | Description                                           |
+| ---------- | ----------- | ----------- | ----------------------------------------------------- |
+| `label`    | `string`    | `"Loading"` | Visible status or accessible name for custom content. |
+| `compact`  | `boolean`   | `false`     | Removes the placeholder bubbles and reduces padding.  |
+| `children` | `ReactNode` | —           | Replaces the default text and placeholders.           |

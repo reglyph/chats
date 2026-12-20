@@ -1,0 +1,289 @@
+/* Limit the denser component layout to reference pages. */
+:root:has(.component-heading) {
+  --sl-text-h1: clamp(1.75rem, 3.5vw, 2.4rem);
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.125rem;
+  --sl-line-height: 1.65;
+}
+
+.content-panel:has(.component-heading) {
+  padding-block: 2rem 0;
+}
+
+.content-panel:has(.component-heading) + .content-panel {
+  padding-block-start: 0.6rem;
+  border-top: 0;
+}
+
+.component-heading,
+.component-heading nav,
+.component-heading nav a,
+.example-footer :is(summary, a) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.component-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.component-heading h1 {
+  margin: 0;
+}
+
+.component-heading nav a,
+.example-footer :is(summary, a) {
+  color: var(--sl-color-text);
+  font-size: 0.8125rem;
+  font-weight: 630;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.component-heading nav a {
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--sl-color-hairline);
+  padding-inline: 0.5rem;
+  height: 2rem;
+  min-width: 2rem;
+}
+
+.component-heading nav :is(a:hover, a:focus-visible) {
+  color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
+}
+
+.component-heading nav a.jump {
+  border-color: transparent;
+  color: var(--sl-color-text-accent);
+}
+
+.reference-example {
+  overflow: clip;
+  margin-block: 1.45rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.875rem;
+  background: var(--sl-color-bg);
+}
+
+.reference-example .rg-example {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.reference-example .rg-example-canvas {
+  min-height: 13.5rem;
+  border-radius: 0;
+}
+
+.reference-example
+  .rg-example-canvas
+  > :is(
+    .rg-chat-header,
+    .rg-chat-input,
+    .rg-dialog-card,
+    .rg-chat-sidebar,
+    .rg-dialog-list,
+    .rg-chat-scrollbar,
+    .rg-search
+  ) {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+
+.reference-example .rg-example-canvas > :is(.rg-status, .rg-avatar-group) {
+  align-self: center;
+}
+
+.reference-example .rg-example-controls {
+  background: var(--sl-color-bg);
+  padding: 0.6rem 0.75rem;
+  border: 0;
+}
+
+.reference-example .rg-example-controls button[aria-pressed='true'] {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+.example-footer {
+  position: relative;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+
+.example-footer summary {
+  list-style: none;
+  width: fit-content;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+
+.example-footer summary::-webkit-details-marker,
+.example-footer details[open] .show-code,
+.example-footer details:not([open]) .hide-code {
+  display: none;
+}
+
+.example-footer > a {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 1rem;
+  height: 2.75rem;
+}
+
+.example-footer :is(summary, a):hover {
+  color: var(--sl-color-text-accent);
+}
+
+.example-footer .expressive-code pre {
+  border-radius: 0;
+  border-width: 1px 0 0;
+  max-height: 26rem;
+  overflow: auto;
+}
+
+.sl-markdown-content:has(.reference-example) {
+  container: reference / inline-size;
+  font-size: 0.9375rem;
+}
+
+.sl-markdown-content:has(.reference-example) > p:first-child {
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.sl-markdown-content:has(.reference-example) :is(h2, h3) {
+  margin-block-start: 1.6em;
+}
+
+.sl-markdown-content:has(.reference-example) h2 {
+  margin-block-end: 0.65rem;
+}
+
+/* API tables share column widths, even across sections of a large API. */
+.sl-markdown-content:has(.reference-example) table {
+  table-layout: fixed;
+  width: 100%;
+  display: table;
+  border-spacing: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.7rem;
+  overflow: hidden;
+  font-size: 0.852rem;
+  line-height: 1.55;
+}
+
+.sl-markdown-content:has(.reference-example) :is(td, th) {
+  padding: 0.72rem;
+  text-align: start;
+  border: 0;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content:has(.reference-example) th {
+  color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
+  font-size: 0.8rem;
+  font-weight: 680;
+}
+
+.sl-markdown-content:has(.reference-example) th:nth-child(1) {
+  width: 23%;
+}
+.sl-markdown-content:has(.reference-example) th:nth-child(2) {
+  width: 27%;
+}
+.sl-markdown-content:has(.reference-example) th:nth-child(3) {
+  width: 15%;
+}
+
+.sl-markdown-content:has(.reference-example) td {
+  border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content:has(.reference-example) td code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+}
+
+.sl-markdown-content:has(.reference-example) td:nth-child(1) code {
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+  border-radius: 0.25rem;
+}
+
+.sl-markdown-content:has(.reference-example) td:nth-child(2) code {
+  background: none;
+  padding: 0;
+}
+
+.sl-markdown-content:has(.reference-example) td strong {
+  font-size: 0.79rem;
+  font-weight: 700;
+}
+
+@container reference (max-width: 39rem) {
+  .sl-markdown-content:has(.reference-example) table,
+  .sl-markdown-content:has(.reference-example) tbody {
+    display: block;
+  }
+  .sl-markdown-content:has(.reference-example) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sl-markdown-content:has(.reference-example) tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+    padding: 0.85rem;
+  }
+  .sl-markdown-content:has(.reference-example) tr + tr {
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .sl-markdown-content:has(.reference-example) td {
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .sl-markdown-content:has(.reference-example) td:nth-child(2),
+  .sl-markdown-content:has(.reference-example) td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .sl-markdown-content:has(.reference-example) td:nth-child(3) {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 0.76rem;
+    max-width: 8rem;
+    text-align: end;
+  }
+  .sl-markdown-content:has(.reference-example)
+    td:nth-child(3):has(code)::before {
+    content: 'Default ';
+  }
+}
+
+@media (max-width: 38rem) {
+  .content-panel:has(.component-heading) {
+    padding-block-start: 1.2rem;
+  }
+
+  .component-heading nav a[rel] {
+    display: none;
+  }
+
+  .component-heading nav a.jump {
+    padding-inline: 0;
+    height: 1.75rem;
+  }
+}

@@ -1,26 +1,32 @@
 # ChatSidebar
 
-Use this navigation landmark for the application’s conversation switcher.
-It forwards its ref and native attributes to a `nav`. The accessible name
-defaults to “Inbox”. Give each landmark a unique name when several are visible.
+Groups search and conversation navigation in an inbox sidebar.
+
+## Usage
 
 ```tsx
 import { ChatSidebar, DialogList, Search } from '@reglyph/chats';
 
-<ChatSidebar aria-label="Order conversations" hidden={showThreadOnly}>
+<ChatSidebar aria-label="Order conversations">
   <Search value={query} onValueChange={setQuery} />
   <DialogList
     items={matches}
     activeId={activeId}
-    filtered={Boolean(query.trim())}
     onSelect={select}
+    filtered={!!query}
   />
 </ChatSidebar>;
 ```
 
-The theme comes from the nearest theme root. The host sets the sidebar width
-and decides when to switch from two columns to one. Keep the sidebar mounted
-to retain the filter. When returning from a thread, focus its active card
-or the search input if that card is filtered out.
-See [AgentInbox](../../../examples/playground/AgentInbox.tsx) for refs and
-[HttpDemo](../../../examples/playground/HttpDemo.tsx) for the container observer.
+Filter the items before passing them to [DialogList](../DialogList/README.md). On narrow screens, use `hidden` to preserve the search field while a thread is open. On Back, focus the active card or the search field.
+
+## API Reference
+
+The ref and native attributes go to `<nav>`. The parent sets its width.
+
+| Prop         | Type        | Default   | Description                                  |
+| ------------ | ----------- | --------- | -------------------------------------------- |
+| `children`   | `ReactNode` | —         | Search, navigation and other inbox controls. |
+| `aria-label` | `string`    | `"Inbox"` | Identifies this navigation landmark.         |
+| `hidden`     | `boolean`   | `false`   | Hides the sidebar without unmounting it.     |
+| `className`  | `string`    | —         | Extra classes for layout and styling.        |

@@ -1,0 +1,82 @@
+---
+title: Custom components
+description: Render a product card in a message, extend delivery details and replace the send button.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import orderSource from '../../../../../examples/playground/OrderCard.tsx?raw';
+
+Open **Support** in the [playground](/playground/) and look for **Order #2481**. The product card replaces the text inside one bubble. The message list still renders the timestamp and handles grouping.
+
+## Replace the message body
+
+Use `renderBody` on [MessageList](/components/message-list/) to render the card for a specific message ID. Return `defaultNode` for all other messages. Keep a useful text description in the message because the list announces incoming messages using `message.text`.
+
+```tsx title="OrderHistory.tsx"
+import { MessageList, type ChatMessage } from '@reglyph/chats';
+import { OrderCard } from './OrderCard';
+
+export function OrderHistory({ messages }: { messages: ChatMessage[] }) {
+  return (
+    <MessageList
+      aria-label="Order history"
+      messages={messages}
+      renderBody={({ message, defaultNode }) =>
+        message.id === 'order' ? (
+          <OrderCard label={message.text} />
+        ) : (
+          defaultNode
+        )
+      }
+    />
+  );
+}
+```
+
+<details>
+  <summary>Show the playground's product card</summary>
+  <Code code={orderSource} lang="tsx" title="OrderCard.tsx" />
+</details>
+
+The card is a regular React component. Add these rules to your app stylesheet to align the image and product details.
+
+```css
+.order {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order div {
+  display: grid;
+  gap: 2px;
+}
+```
+
+## Choose how much to replace
+
+| Prop on `MessageList` | What you control |
+| --- | --- |
+| `renderBody` | Content inside the bubble. Time, delivery and retry controls stay in place. |
+| `renderMeta` | The timestamp and delivery label. Include `defaultNode` to keep them alongside your additions. |
+| `renderAvatar` | The avatar for the first message in a group. Return `null` to hide it. |
+| `renderState` | Loading, empty, error or older history content. Keep a retry action where appropriate. |
+| `renderMessage` | The whole message inside its keyed row. A full replacement needs its own accessible status and actions. |
+
+## Replace the send button
+
+To change the default icon into text, spread `buttonProps` onto a native button. This preserves its ref, accessible label, disabled state and click handler. Use `sendLabel` for both the visible and accessible names.
+
+```tsx
+<ChatInput
+  value={draft}
+  onValueChange={setDraft}
+  onSend={handleSend}
+  sendLabel="Reply"
+  renderSendButton={({ buttonProps }) => (
+    <button {...buttonProps}>{buttonProps['aria-label']}</button>
+  )}
+/>
+```
+
+See [ChatInput](/components/chat-input/) for the draft and keyboard behavior. The [unstyled example](/customization/unstyled-mode/) combines a custom button with a full message replacement.

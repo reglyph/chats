@@ -1,21 +1,34 @@
 # DialogList
 
-Supply the loaded `DialogSummary` values, selection and an `onSelect(id)`
-callback. The list forwards its ref to the `ul` and defaults to the accessible
-name “Conversations”. The host owns filtering, requests and read receipts.
+Lists selectable conversations and handles loading, empty, filtered and error states.
+
+## Usage
 
 ```tsx
-import { DialogCard, DialogList } from '@reglyph/chats';
+import { DialogList } from '@reglyph/chats';
 
 <DialogList
   items={matches}
   activeId={activeId}
   onSelect={openConversation}
-  loading={loading}
-  error={error && 'Could not load conversations'}
-  onRetry={reload}
   filtered={Boolean(query.trim())}
-  renderCard={({ item, cardProps, defaultNode }) =>
+/>;
+```
+
+Pass the filtered items yourself. ↑, ↓, Home and End move focus. Enter activates the focused card.
+
+## Custom cards
+
+Keep the supplied selection handler and active state when adding a badge.
+
+```tsx
+import { DialogCard, DialogList } from '@reglyph/chats';
+
+<DialogList
+  items={items}
+  activeId={activeId}
+  onSelect={select}
+  renderCard={({ cardProps, item, defaultNode }) =>
     pinned.has(item.id) ? (
       <DialogCard {...cardProps} badge="Pinned" />
     ) : (
@@ -25,16 +38,22 @@ import { DialogCard, DialogList } from '@reglyph/chats';
 />;
 ```
 
-- Empty `items` show “Loading conversations”, “No conversations” or
-  “No matches” according to `loading` and `filtered`. An error can appear
-  alongside the last good items. Omit `onRetry` for permanent errors.
-- Override `labels` or `renderState` to translate or replace each state.
-  `formatTime` and `formatUnread` pass through to the cards.
-- Up, Down, Home and End move focus between enabled buttons and links.
-  Enter activates a focused card. Space activates a button. Selection stays
-  with the host. A canceled `onKeyDown` suppresses internal navigation.
-- A custom card should expose one focusable button or link per item,
-  preserve `aria-current` and call the supplied `onSelect()`.
+## API Reference
 
-See the [interactive stories](./__stories__/DialogList.stories.tsx) for keyboard
-selection, filtering and recovery.
+The ref and native attributes go to `<ul>`. Each [DialogSummary](../DialogCard/README.md#dialogsummary) needs an ID, title and unread count.
+
+| Prop           | Type                                          | Default           | Description                                                  |
+| -------------- | --------------------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `items`        | `readonly DialogSummary[]`                    | **Required**      | Visible conversations in display order.                      |
+| `activeId`     | `string`                                      | —                 | ID of the selected conversation.                             |
+| `onSelect`     | `(id: string) => void`                        | **Required**      | Receives the conversation ID.                                |
+| `filtered`     | `boolean`                                     | `false`           | Switches empty text to “No matches”.                         |
+| `loading`      | `boolean`                                     | `false`           | Shows a loader when the list is empty.                       |
+| `error`        | `ReactNode`                                   | —                 | Shows an alert alongside any existing cards.                 |
+| `onRetry`      | `() => void`                                  | —                 | Adds a retry button to the error.                            |
+| `labels`       | `Partial<DialogListLabels>`                   | English           | Overrides the state and retry text.                          |
+| `formatTime`   | `(iso: string) => ReactNode`                  | HH:mm             | Formats each card’s timestamp.                               |
+| `formatUnread` | `(count: number) => string`                   | English label     | Names each unread count.                                     |
+| `renderCard`   | `(props: DialogCardRenderProps) => ReactNode` | DialogCard        | Replaces a card. Keep one focusable button or link per item. |
+| `renderState`  | `({ state, defaultNode }) => ReactNode`       | Built-in UI       | Replaces the loading, empty, no-match or error content.      |
+| `aria-label`   | `string`                                      | `"Conversations"` | Accessible name of the list.                                 |

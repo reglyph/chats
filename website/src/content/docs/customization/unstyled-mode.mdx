@@ -1,0 +1,44 @@
+---
+title: Unstyled mode
+description: Bring your own CSS while keeping the message list, keyboard controls and controlled draft.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import example from '../../../../../examples/playground/unstyled.tsx?raw';
+import styles from '../../../../../examples/playground/custom.css?raw';
+
+Omit the `@reglyph/chats/styles.css` import and load your own stylesheet. There is no separate unstyled package or component prop. This [standalone example](/demos/playground/unstyled.html) uses the same React components as the themed chat.
+
+## Try it
+
+Type a message and press **Enter** to send. Try **Shift+Enter** for a line break and **Tab** to move focus to the send button while the draft contains text.
+
+<iframe
+  title="Chat using only custom CSS"
+  src="/demos/playground/unstyled.html"
+  width="100%"
+  height="690"
+  loading="lazy"
+></iframe>
+
+## What your stylesheet controls
+
+- Give the message log a height limit and `overflow-y: auto` so history can scroll.
+- Keep long messages readable with `white-space: pre-wrap` and `overflow-wrap: anywhere`.
+- Style the textarea and button, including disabled states. Give keyboard users a visible `:focus-visible` outline.
+- Keep the chat's accessible name and native button props when [replacing parts](/customization/custom-components/).
+
+## Example files
+
+These are the files used by the preview. The example uses its own page and imports JetBrains Mono from `@fontsource-variable/jetbrains-mono`. When integrating into an existing page, scope the body styles to your chat and use your app's font or install the font package.
+
+<Tabs>
+  <TabItem label="unstyled.tsx">
+    <Code code={example} lang="tsx" />
+  </TabItem>
+  <TabItem label="custom.css">
+    <Code code={styles} lang="css" />
+  </TabItem>
+</Tabs>
+
+If another entry already loads the package stylesheet on the same page, its rules will also match these components. For a mix of styled and fully custom examples, keep the custom example in its own document as shown above.

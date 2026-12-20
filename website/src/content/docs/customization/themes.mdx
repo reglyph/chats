@@ -1,0 +1,72 @@
+---
+title: Themes
+description: Switch between light and dark themes and customize a single conversation.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo';
+
+Each [ChatContainer](/components/chat-container/) controls its own theme. Choose **Light** or **Dark** in the preview, then try **Teal** to see a custom accent. Type a draft and switch again. The conversation stays mounted.
+
+<ComponentDemo name="ChatContainer" client:visible />
+
+## Follow your app theme
+
+Import the stylesheet once in your React app. Pass the current appearance to `theme`. It defaults to `light`, so pass `dark` explicitly when your app switches modes.
+
+```tsx
+import { ChatContainer, ChatHeader, MessageList, type ChatMessage } from '@reglyph/chats';
+import '@reglyph/chats/styles.css';
+
+type Props = {
+  dark: boolean;
+  messages: ChatMessage[];
+};
+
+export function OrderHistory({ dark, messages }: Props) {
+  return (
+    <ChatContainer
+      aria-label="Orders"
+      theme={dark ? 'dark' : 'light'}
+      style={{ height: 420 }}
+    >
+      <ChatHeader heading="Orders" />
+      <MessageList aria-label="Order history" messages={messages} />
+    </ChatContainer>
+  );
+}
+```
+
+## Style one conversation
+
+Set [CSS variables](/customization/css-variables/) on the container. Pair `--rg-accent` with `--rg-on-accent` to keep outgoing text and the send icon legible. Include units for sizes.
+
+```tsx
+<ChatContainer
+  aria-label="Store support"
+  style={{
+    'height': 480,
+    '--rg-accent': '#046452',
+    '--rg-on-accent': '#ffffff',
+    '--rg-radius-message': '16px',
+  }}
+>
+  <ChatHeader heading="Store support" />
+  <MessageList aria-label="Store support history" messages={messages} />
+</ChatContainer>
+```
+
+To compare two conversations side by side, select **Compare** in the [playground](/playground/). Each **Customize** panel applies to its own conversation.
+
+## Theme standalone components
+
+The stylesheet scopes its defaults to `[data-rg-theme]`. Put this attribute on your own wrapper when you use a component outside a chat container.
+
+```tsx
+import { TypingIndicator } from '@reglyph/chats';
+
+<div data-rg-theme="dark">
+  <TypingIndicator>Alex is typing…</TypingIndicator>
+</div>;
+```
+
+The wrapper supplies the theme variables. If it also needs a background, set `background: var(--rg-surface)` on it. For the standalone script, use the [widget host selector](/html-widget/configuration/#match-your-colors).

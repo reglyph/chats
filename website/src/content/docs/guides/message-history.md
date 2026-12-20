@@ -1,0 +1,68 @@
+---
+title: Message history
+description: Prepend older messages, apply new revisions, and decide when to mark a conversation read.
+---
+
+[MessageList](/components/message-list/) takes an ordered array of
+`ChatMessage` values. Give each row a unique string `id` and an ISO
+`createdAt` value with a time zone. Keep the same ID when the server
+confirms an outgoing message, even if it assigns a separate database ID.
+
+## Load older messages
+
+Pass your application's state and handlers to the list. Keep the initial
+load and the next page separate so a failed request for older messages
+leaves the current page readable.
+
+```tsx
+<MessageList
+  key={dialogId}
+  aria-label="Conversation history"
+  messages={messages}
+  loading={loading}
+  error={error}
+  onRetryLoad={reload}
+  hasOlder={hasOlder}
+  loadingOlder={loadingOlder}
+  olderError={olderError}
+  onLoadOlder={loadOlder}
+  onAtEndChange={setAtEnd}
+/>
+```
+
+1. Set `hasOlder` when a previous page exists. Scrolling to the top or
+   choosing **Load older messages** calls `onLoadOlder`.
+2. Set `loadingOlder` while the request runs. Merge the returned records
+   into a new array, deduplicate by ID and sort oldest first.
+3. Clear `loadingOlder`. Set `hasOlder` to `false` when you run out of
+   pages. If the request fails, set `olderError` to pause automatic loading.
+   Leave `onLoadOlder` in place for manual retries.
+
+The list uses the first visible row and its offset to preserve the reader's
+place. Give [message images](/guides/attachments/#display-a-file) explicit dimensions so images
+loading above the viewport cause fewer layout changes.
+
+## Keep polling independent
+
+The [HTTP example](/guides/connecting-your-api/) returns two cursors.
+Use `before` to fetch older pages. Start polling from the **first** page's
+`after` value, then advance it only after processing all events in a batch.
+Taking `after` from an older-page response could skip an incoming message.
+
+## Track read position
+
+The list follows new arrivals within 48 CSS pixels of the bottom. Farther
+up, readers see **New messages** and can jump to the latest row. Sending
+a message also returns them to the bottom.
+
+Use `onAtEndChange` to track whether the reader has reached the end.
+Also check the active conversation, tab visibility and panel visibility
+before sending a read receipt. Repeat the check when the tab becomes
+visible again, even if the scroll position stayed the same.
+
+## Check the behavior
+
+In the [local demo](/guides/connecting-your-api/#run-the-local-demo),
+scroll up in the visitor window until a second page loads. Have the agent
+send a message. The visitor's position should stay put until they choose
+**New messages**.

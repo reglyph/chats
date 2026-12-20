@@ -1,31 +1,27 @@
 # Avatar
 
-Use an avatar beside a message or in a conversation header. When the same name is visible next to the avatar, pass `decorative` to avoid announcing it twice.
+Shows a profile photo or initials when the photo is missing or fails to load.
 
-```jsx
+## Usage
+
+```tsx
 import { Avatar } from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
 
-export function Contact({ name, photoUrl }) {
-  return (
-    <div>
-      <Avatar name={name} src={photoUrl} decorative />
-      <span>{name}</span>
-    </div>
-  );
-}
+<Avatar name="Ari Kim" src="/ari.jpg" size={48} />;
 ```
 
-## Properties
+Use `decorative` when the same name is visible next to the avatar.
 
-| Name         | Type                                        | Behavior                                                                                                                                                          |
-| ------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`       | `string`                                    | Required. Supplies the accessible name and the initials of the first and last words. A blank name hides the avatar from assistive technology and defaults to `?`. |
-| `src`        | `string`                                    | The shared `Image` component loads the picture. Changing the URL starts a fresh attempt.                                                                          |
-| `fallback`   | `React.ReactNode`                           | Replaces the initials when the URL is missing, blank or fails to load.                                                                                            |
-| `size`       | `number` or `string`                        | Sets both dimensions in pixels or CSS units. Defaults to `--rg-avatar-size` or `40px`.                                                                            |
-| `variant`    | `circle`, `rounded` or `square`             | Defaults to `circle`.                                                                                                                                             |
-| `decorative` | `boolean`                                   | Hides the avatar from assistive technology. Defaults to `false`.                                                                                                  |
-| `onError`    | `React.ReactEventHandler<HTMLImageElement>` | Runs before the fallback appears. Call `event.preventDefault()` to keep the image in place.                                                                       |
+## API Reference
 
-The root `span` accepts a ref, `className`, `style` and native attributes. Its `style.width` and `style.height` take precedence over `size`. Keep the fallback non-interactive.
+The ref and native attributes go to the outer `<span>`. The image handles `onError`.
+
+| Prop         | Type                                  | Default      | Description                                                 |
+| ------------ | ------------------------------------- | ------------ | ----------------------------------------------------------- |
+| `name`       | `string`                              | **Required** | Accessible name and source of initials.                     |
+| `src`        | `string`                              | —            | Photo URL. Changing it starts a fresh load.                 |
+| `fallback`   | `ReactNode`                           | Initials     | Content shown without a photo.                              |
+| `size`       | `number \| string`                    | CSS variable | Width and height. The default `--rg-avatar-size` is `40px`. |
+| `variant`    | `"circle" \| "rounded" \| "square"`   | `"circle"`   | Corner shape.                                               |
+| `decorative` | `boolean`                             | `false`      | Hides the avatar from assistive technology.                 |
+| `onError`    | `ReactEventHandler<HTMLImageElement>` | —            | Call `preventDefault()` to suppress the fallback.           |

@@ -1,0 +1,31 @@
+body {
+  color-scheme: light dark;
+  margin: 0;
+  padding: clamp(1rem, 5vw, 2rem);
+  background: light-dark(#f4f8f6, #192322);
+  color: light-dark(#18362c, #edf9f5);
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+p {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+[data-rg-widget='store'] {
+  --rg-accent: #046452;
+  --rg-on-accent: #fff;
+  --rg-surface: #f5fffb;
+  --rg-text: #10332d;
+  --rg-border: #b7d8ce;
+}
+
+[data-rg-widget='store']::part(launcher) {
+  border-radius: 12px;
+}

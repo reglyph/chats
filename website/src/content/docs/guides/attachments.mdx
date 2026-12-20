@@ -1,0 +1,80 @@
+---
+title: Attachments
+description: Pick one file, show upload progress or a retry, and send it with or without a caption.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo';
+import ExampleFrame from '../../../components/ExampleFrame.astro';
+import source from '../../../examples/Attachments.tsx?raw';
+
+Attach one file to a draft. Try removing it, retrying a failed upload or sending without a caption. This example keeps files local.
+
+<ExampleFrame source={source}>
+  <ComponentDemo name="Attachments" client:visible />
+</ExampleFrame>
+
+## Usage
+
+Set both `filePolicy` and `onFileSelect` to show the picker. Your app handles validation, storage and cancellation.
+
+```tsx
+import { ChatInput } from '@reglyph/chats';
+
+<ChatInput
+  value={text}
+  onValueChange={setText}
+  filePolicy={{
+    accept: ['image/png', 'image/jpeg'],
+    maxBytes: 2 * 1024 * 1024,
+  }}
+  onFileSelect={upload}
+  attachment={draftFile}
+  onRetryUpload={retry}
+  onRemoveAttachment={cancel}
+  onSend={send}
+/>;
+```
+
+## Upload states
+
+Update `attachment` as the request progresses. Only a ready file can be sent.
+
+```ts
+setDraftFile({ state: 'uploading', name: file.name });
+setDraftFile({ state: 'ready', file: uploadedFile });
+```
+
+On failure, pass `{ state: 'failed', name, error }`. Use `retryable: false` for invalid files. Cancel a replaced upload and ignore late responses.
+
+## Display a file
+
+Set `attachment` on a [MessageList row](/components/message-list/#replies-and-attachments). Use `kind: 'image'` and meaningful `alt` text for photos.
+
+```tsx
+import type { Attachment } from '@reglyph/chats';
+
+const receipt: Attachment = {
+  id: 'file-42',
+  kind: 'file',
+  name: 'receipt.pdf',
+  size: 42600,
+  url: '/files/receipt.pdf',
+};
+```
+
+Use a relative URL or a local blob URL. Allow external HTTPS origins through `trustedAttachmentOrigins`. Revoke temporary URLs when the preview is removed.
+
+## API Reference
+
+### Attachment
+
+| Prop   | Type                | Default      | Description                              |
+| ------ | ------------------- | ------------ | ---------------------------------------- |
+| `id`   | `string`            | **Required** | File ID returned by your uploader.       |
+| `kind` | `"image" \| "file"` | **Required** | Selects an image preview or a file card. |
+| `name` | `string`            | **Required** | Display name.                            |
+| `size` | `number`            | **Required** | Size in bytes.                           |
+| `url`  | `string`            | —            | Authorized preview or download URL.      |
+| `alt`  | `string`            | File name    | Alternative text for a message image.    |
+
+See [ChatInput file props](/components/chat-input/#files) for upload actions and [MessageList rendering](/components/message-list/#custom-rendering) to replace a card. Try both upload formats in the [local HTTP demo](/guides/connecting-your-api/#run-the-local-demo).

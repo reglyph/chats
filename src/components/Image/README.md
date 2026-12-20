@@ -1,29 +1,35 @@
 # Image
 
-```jsx
+Displays an image with a fixed size, corner shape and loading priority.
+
+## Usage
+
+```tsx
 import { Image } from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
+
+<Image
+  src="/mountains.jpg"
+  alt="Sunrise over the mountains"
+  width={240}
+  height={160}
+/>;
 ```
 
-## Description
+Use `alt=""` for decoration. For a circle, set equal dimensions and `variant="circle"`.
 
-Numeric dimensions use pixels. String dimensions accept CSS values.
-An explicit `style.width` or `style.height` overrides just that dimension.
-Pass `onError` to handle load failures. Image URLs and alternative text stay out of the component's logs.
+## API Reference
 
-## Properties
+The ref and native image attributes go to `<img>`. Inline `style` overrides the corresponding size props.
 
-`Image` forwards a ref to the underlying `<img>` and accepts native image attributes.
-
-| Name      | Description                     |                    Type                     |  Default  |
-| :-------- | :------------------------------ | :-----------------------------------------: | :-------: |
-| src       | Path to the file                |                  `string`                   |           |
-| alt       | Required `alt` attribute        |                  `string`                   |           |
-| loading   | Loading strategy                |               `eager` `lazy`                |  `lazy`   |
-| priority  | Overrides loading with eager    |                  `boolean`                  |  `false`  |
-| decoding  | Browser decoding hint           |            `auto` `async` `sync`            |  `auto`   |
-| variant   | Corner treatment                |    `rounded` `circle` `square` `inherit`    | `rounded` |
-| onError   | Called when an image fails      | `React.ReactEventHandler<HTMLImageElement>` |           |
-| height    | Optional height value           |              `number` `string`              |  `100px`  |
-| width     | Optional width value            |              `number` `string`              |  `100px`  |
-| className | Optional HTML `class` attribute |                  `string`                   |           |
+| Prop        | Type                                             | Default      | Description                      |
+| ----------- | ------------------------------------------------ | ------------ | -------------------------------- |
+| `src`       | `string`                                         | —            | Image URL.                       |
+| `alt`       | `string`                                         | **Required** | Text alternative for the image.  |
+| `width`     | `number \| string`                               | `"100px"`    | Width in pixels or CSS units.    |
+| `height`    | `number \| string`                               | `"100px"`    | Height in pixels or CSS units.   |
+| `variant`   | `"rounded" \| "circle" \| "square" \| "inherit"` | `"rounded"`  | Corner shape.                    |
+| `priority`  | `boolean`                                        | `false`      | Forces eager loading.            |
+| `loading`   | `"lazy" \| "eager"`                              | `"lazy"`     | Browser loading strategy.        |
+| `decoding`  | `"auto" \| "sync" \| "async"`                    | `"auto"`     | Browser decoding hint.           |
+| `onError`   | `ReactEventHandler<HTMLImageElement>`            | —            | Runs if the image fails to load. |
+| `className` | `string`                                         | —            | Extra classes on the image.      |

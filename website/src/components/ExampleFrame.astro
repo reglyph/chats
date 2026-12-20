@@ -1,0 +1,28 @@
+---
+import { Code, Icon } from '@astrojs/starlight/components';
+
+interface Props {
+  source: string;
+}
+
+const code = "import '@reglyph/chats/styles.css';\n" + Astro.props.source.trim();
+---
+
+<div class="reference-example not-content" data-pagefind-ignore>
+  <slot />
+  <div class="example-footer">
+    <details>
+      <summary>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-13-3 16" />
+        </svg>
+        <span class="show-code">View code</span>
+        <span class="hide-code">Hide code</span>
+      </summary>
+      <Code code={code} lang="tsx" />
+    </details>
+    <a href="/getting-started/installation/">
+      <Icon name="open-book" size="1.1rem" /> Installation
+    </a>
+  </div>
+</div>

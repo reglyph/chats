@@ -1,0 +1,102 @@
+.live-chat {
+  width: min(94%, 25.5rem);
+  box-shadow:
+    0 24px 56px -18px rgb(6 65 54 / 22%),
+    0 4px 12px rgb(14 40 33 / 6%);
+  border-radius: 1.6rem;
+}
+.live-chat .rg-chat-container {
+  --rg-radius-message: 1.1rem;
+  --rg-radius-input: 1.4rem;
+  --rg-font-family-sans: var(--sl-font);
+  --rg-line-height-body: 1.45;
+  --rg-surface: var(--sl-color-bg);
+  --rg-surface-muted: var(--sl-color-gray-6);
+  --rg-text: var(--sl-color-white);
+  --rg-text-muted: var(--sl-color-text);
+  --rg-group-gap: 0.85rem;
+  height: 24rem;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: inherit;
+  font-weight: 550;
+}
+.live-chat .rg-chat-header {
+  padding: 1rem 1.25rem;
+  border-block-end: 1px solid var(--sl-color-hairline);
+  gap: 0.75rem;
+}
+.live-chat .available {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.live-chat .available::before {
+  content: '';
+  border-radius: 50%;
+  width: 0.44rem;
+  height: 0.44rem;
+  background: #15af77;
+}
+.live-chat .palette {
+  display: flex;
+  margin-right: -0.2rem;
+}
+.live-chat .palette button {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.live-chat .palette button::before {
+  content: '';
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.live-chat .palette button:is([aria-pressed='true'], :hover)::before {
+  outline: 1.5px solid currentColor;
+  outline-offset: 2px;
+}
+.live-chat .rg-message-list {
+  padding: 1.15rem;
+}
+.live-chat .rg-message {
+  padding: 0.7rem 0.95rem;
+}
+.live-chat .rg-message__meta {
+  font-size: 0.65rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.live-chat .rg-chat-input {
+  padding: 0.75rem 1.15rem 1.15rem;
+}
+.live-chat .rg-chat-input__send {
+  min-inline-size: 44px;
+}
+.live-chat .rg-chat-input__send:disabled {
+  background: var(--rg-accent);
+  color: white;
+  opacity: 0.78;
+}
+@media (max-width: 29rem) {
+  .live-chat {
+    width: 100%;
+  }
+  .live-chat .rg-chat-header {
+    gap: 0.5rem;
+    padding-inline: 0.8rem;
+  }
+  .live-chat .rg-chat-header__heading {
+    font-size: 0.9rem;
+  }
+  .live-chat .rg-message-list {
+    padding: 0.8rem;
+  }
+}

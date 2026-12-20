@@ -1,0 +1,95 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+const root = resolve(import.meta.dirname, '../dist');
+const files = new Set(
+  (await readdir(root, { recursive: true })).map((path) =>
+    path.split(sep).join('/'),
+  ),
+);
+const anchors = new Map();
+const links = new Map();
+const origin = 'https://docs.invalid';
+let references = 0;
+
+for (const file of files) {
+  if (!file.endsWith('.html')) continue;
+  const { window } = new JSDOM(await readFile(resolve(root, file), 'utf8'), {
+    url: origin + '/' + file,
+  });
+  const doc = window.document;
+  if (
+    file.startsWith('components/') ||
+    file === 'guides/attachments/index.html'
+  ) {
+    const tables = doc.querySelectorAll('main .sl-markdown-content table');
+    const source = doc.querySelector('.example-footer pre')?.textContent;
+    if (
+      doc.querySelectorAll('h2#api-reference').length !== 1 ||
+      !doc.querySelector('main a[href="#api-reference"]') ||
+      !doc.querySelector('main .rg-example') ||
+      !source?.includes('@reglyph/chats') ||
+      !tables.length
+    )
+      throw new Error(
+        'Missing component preview, source or API Reference in ' + file,
+      );
+    for (const table of tables) {
+      const headers = Array.from(
+        table.querySelectorAll('th'),
+        (cell) => cell.textContent,
+      );
+      if (
+        headers.join('/') !== 'Prop/Type/Default/Description' ||
+        !table.tBodies[0]?.rows.length
+      )
+        throw new Error('Malformed API table in ' + file);
+    }
+    references++;
+  }
+  for (const paragraph of doc.querySelectorAll('main p')) {
+    if (/---+\s*\|\s*:?---+/.test(paragraph.textContent)) {
+      throw new Error('Unrendered Markdown table in ' + file);
+    }
+  }
+  anchors.set(
+    file,
+    new Set(Array.from(doc.querySelectorAll('[id]'), (node) => node.id)),
+  );
+  for (const node of doc.querySelectorAll(
+    'a[href], link[href], iframe[src], img[src], script[src]',
+  )) {
+    const url = new URL(
+      node.getAttribute('href') ?? node.getAttribute('src'),
+      doc.baseURI,
+    );
+    if (url.origin !== origin) continue;
+    const target =
+      url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
+    links.set(target + url.hash, file);
+  }
+  window.close();
+}
+
+if (!anchors.has('index.html'))
+  throw new Error('Build the website before checking links.');
+if (!references) throw new Error('No references found.');
+console.log('Checked ' + references + ' interactive API references.');
+for (const [link, source] of links) {
+  const [file, hash] = link.split('#');
+  if (
+    !files.has(file) ||
+    (hash && !anchors.get(file)?.has(decodeURIComponent(hash)))
+  ) {
+    console.error(source + ' links to missing target ' + link);
+    process.exitCode = 1;
+  }
+}
+console.log(
+  'Checked ' +
+    links.size +
+    ' internal destinations in ' +
+    anchors.size +
+    ' HTML files.',
+);

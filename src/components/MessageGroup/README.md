@@ -1,8 +1,8 @@
 # MessageGroup
 
-Wrap adjacent messages from one author in a group. The optional `avatar`
-slot renders once at the bottom of the group. Mark the avatar as decorative
-when the sender’s name is already present in the message.
+Places one avatar beside consecutive messages from the same person.
+
+## Usage
 
 ```tsx
 import { Avatar, Message, MessageGroup } from '@reglyph/chats';
@@ -12,18 +12,18 @@ import { Avatar, Message, MessageGroup } from '@reglyph/chats';
     <Message.Sender name="Taylor" />
     <Message.Body>Welcome back!</Message.Body>
   </Message>
-  <Message type="incoming">
-    <Message.Body>How can I help?</Message.Body>
-  </Message>
+  <Message type="incoming">How can I help?</Message>
 </MessageGroup>;
 ```
 
-The default `type="incoming"` puts the avatar at inline start. Use
-`type="outgoing"` to put it at inline end. Each child controls its own
-content and direction. Replace the avatar with your own node or omit it
-to reclaim that space. Set `--rg-message-gap` to change the gap between
-rows. Native attributes and the ref apply to the group div.
+Match each child’s direction to the group. Keep day separators and system messages outside it. [MessageList](../MessageList/README.md) groups messages automatically.
 
-The host decides where a group starts and ends. Keep system messages and
-day separators outside the group. See [MessageList](../MessageList) for
-grouping chronological data.
+## API Reference
+
+The ref and native attributes go to `<div role="group">`.
+
+| Prop       | Type                       | Default      | Description                               |
+| ---------- | -------------------------- | ------------ | ----------------------------------------- |
+| `type`     | `"incoming" \| "outgoing"` | `"incoming"` | Positions the avatar at the start or end. |
+| `avatar`   | `ReactNode`                | —            | Shared avatar beside the last message.    |
+| `children` | `ReactNode`                | —            | Messages in reading order.                |

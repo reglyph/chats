@@ -1,0 +1,177 @@
+---
+import LiveChat from './LiveChat';
+
+const links = [
+  {
+    label: 'React quick start',
+    href: '/getting-started/react-quick-start/',
+    text: 'Send your first message with a controlled input and a local history.',
+    icon: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  },
+  {
+    label: 'Component reference',
+    href: '/components/chat-container/',
+    text: 'Try each component, explore its props and copy a working example.',
+    icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  },
+  {
+    label: 'HTML widget',
+    href: '/getting-started/html-quick-start/',
+    text: 'Preview the support panel on a plain HTML page with one script tag.',
+    icon: 'M21 13a5 5 0 0 1-5 5h-5l-6 4v-5a5 5 0 0 1-2-4V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5zM8 9h8m-8 4h5',
+  },
+];
+---
+<div class="intro">
+  <section class="pitch">
+    <div class="package" translate="no">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2 2.5 7v10l9.5 5 9.5-5V7zM2.5 7 12 12l9.5-5M12 12v10m-5-17 10 5v4" />
+      </svg>
+      @reglyph/chats
+    </div>
+    <h1 id="_top" data-page-title>Chat UI for <span>React.</span></h1>
+    <p>Build a chat with 19 composable components. Keep control of your messages, styles and API.</p>
+    <div class="actions">
+      <a href="/getting-started/introduction/">
+        Get started
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+      </a>
+      <a href="/playground/">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20 12z" /></svg>
+        Playground
+      </a>
+    </div>
+  </section>
+  <div class="stage">
+    <LiveChat client:load />
+  </div>
+</div>
+
+<nav class="routes" aria-label="Explore the documentation">
+  {links.map(({ label, href, icon, text }) => (
+    <a href={href}>
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+      <span>{label}
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5H6m13 0v13"/></svg>
+      </span>
+      <p>{text}</p>
+    </a>
+  ))}
+</nav>
+
+<style>
+  .intro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 3rem;
+    padding-block: clamp(2.2rem, 5vw, 5.2rem);
+  }
+  .package {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+    font: 550 .92rem var(--sl-font-mono);
+    color: var(--sl-color-text-accent);
+  }
+  h1 {
+    margin: 1.35rem 0 1.5rem;
+    max-width: 8ch;
+    color: var(--sl-color-white);
+    font-size: clamp(4.2rem, 7vw, 6.35rem);
+    font-weight: 800;
+    line-height: 1.01;
+    letter-spacing: -.077em;
+    text-wrap: nowrap;
+  }
+  h1 span { display: block; color: var(--sl-color-text-accent); }
+  p { margin: 0; line-height: 1.65; }
+  .pitch p {
+    max-width: 27rem;
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    font-weight: 500;
+    letter-spacing: -.014em;
+  }
+  .stage {
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    position: relative;
+    min-width: 0;
+  }
+  .stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -12% -5%;
+    background:
+      radial-gradient(circle, color-mix(in srgb, var(--sl-color-text-accent) 28%, transparent) 1px, transparent 1.4px) center / 15px 15px,
+      radial-gradient(ellipse, var(--sl-color-accent-low) 20%, transparent 75%);
+    mask-image: radial-gradient(ellipse, black 44%, transparent 73%);
+  }
+  svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  a {
+    text-decoration: none;
+    color: var(--sl-color-white);
+    transition: color .15s, background-color .15s, border-color .15s;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+  .actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .8rem 1.2rem;
+    border-radius: .75rem;
+    font-weight: 730;
+    font-size: .97rem;
+    border: 1px solid var(--sl-color-gray-5);
+    line-height: 1.5;
+  }
+  .actions a:first-child {
+    background: var(--sl-color-text-accent);
+    border-color: transparent;
+    color: var(--sl-color-bg);
+  }
+  .actions a:first-child:hover { background: var(--sl-color-white); }
+  .actions a:last-child:hover { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+  .routes {
+    border-block-start: 1px solid var(--sl-color-hairline);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1rem, 4vw, 4.5rem);
+    padding-block: 2.2rem;
+  }
+  .routes a > svg { color: var(--sl-color-text-accent); }
+  .routes span {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-block: .8rem .35rem;
+    font-size: 1.16rem;
+    letter-spacing: -.025em;
+    font-weight: 760;
+  }
+  .routes span svg { color: var(--sl-color-gray-3); transition: transform .18s; }
+  .routes a:hover span, .routes a:hover span svg { color: var(--sl-color-text-accent); }
+  .routes a:hover span svg { transform: translate(2px,-2px); }
+  .routes p { color: var(--sl-color-text); font-size: .95rem; }
+  @media (max-width: 53rem) {
+    .intro, .routes { grid-template-columns: 1fr; }
+    .intro { padding-block: 1rem 2.8rem; }
+    .pitch { text-align: center; }
+    .package, .actions { justify-content: center; }
+    .pitch p, h1 { margin-inline: auto; }
+    h1 { max-width: none; font-size: clamp(3.2rem, 11vw, 4.35rem); }
+    h1 span { display: inline; }
+    .stage::before { inset-inline: 0; }
+    .routes { gap: 1.65rem; }
+    .routes a { padding-inline-start: 2.7rem; position: relative; }
+    .routes a > svg { position: absolute; inset: .15rem auto auto 0; }
+    .routes span { margin-top: 0; }
+  }
+  @media (max-width: 35rem) {
+    h1 span { display: block; }
+    .actions a { font-size: .88rem; padding: .75rem .85rem; gap: .45rem; }
+  }
+</style>

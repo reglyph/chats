@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import {
+  Avatar,
+  ChatContainer,
+  ChatHeader,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
+import cat from '../../../examples/playground/cat.svg?url';
+import './live-chat.css';
+
+const history: ChatMessage[] = [
+  {
+    id: '1',
+    type: 'incoming',
+    text: 'Still up for skating tonight?',
+    createdAt: '2026-01-03T17:01:00Z',
+  },
+  {
+    id: '2',
+    type: 'outgoing',
+    text: 'Yes! What time?',
+    createdAt: '2026-01-03T17:02:00Z',
+  },
+  {
+    id: '3',
+    type: 'incoming',
+    text: 'Meet me at the main entrance at seven?',
+    createdAt: '2026-01-03T17:03:00Z',
+  },
+];
+
+const accents = [
+  ['Jade', '#087864'],
+  ['Blue', '#3864d4'],
+  ['Violet', '#8051c8'],
+  ['Rose', '#c23858'],
+];
+
+export default function LiveChat() {
+  const [accent, setAccent] = useState(accents[0][1]);
+  const [messages, setMessages] = useState(history);
+  const [draft, setDraft] = useState('');
+
+  return (
+    <div className="live-chat" data-pagefind-ignore="">
+      <ChatContainer
+        aria-label="Local chat preview"
+        style={{ '--rg-accent': accent, '--rg-on-accent': 'white' }}
+      >
+        <ChatHeader
+          avatar={<Avatar decorative name="Alex Morgan" src={cat} size={42} />}
+          heading="Alex Morgan"
+          subtitle={<span className="available">Online</span>}
+          actions={
+            <div className="palette" role="group" aria-label="Chat accent">
+              {accents.map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={name}
+                  title={name}
+                  style={{ color: value }}
+                  aria-pressed={accent === value}
+                  onClick={() => setAccent(value)}
+                />
+              ))}
+            </div>
+          }
+        />
+        <MessageList messages={messages} aria-label="Messages with Alex" />
+        <ChatInput
+          placeholder="Type a message…"
+          value={draft}
+          onValueChange={setDraft}
+          onSend={({ text }) => {
+            const createdAt = new Date().toISOString();
+            setMessages((rows) => [
+              ...rows,
+              {
+                id: String(rows.length + 1),
+                type: 'outgoing',
+                text,
+                createdAt,
+              },
+            ]);
+            setDraft('');
+          }}
+        />
+      </ChatContainer>
+    </div>
+  );
+}
