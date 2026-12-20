@@ -1,9 +1,10 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { build } from 'vite';
 
-// Use the library's real entry points and Vite configs without changing its dist/.
+// Build with the same Vite version as the library's React plugin.
 process.chdir(resolve(import.meta.dirname, '../..'));
+const { build } = createRequire(resolve('package.json'))('vite');
 const output = resolve('website/public/demos');
 
 await build({

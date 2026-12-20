@@ -1,8 +1,8 @@
 # Reglyph Chats documentation
 
-The site uses Astro, Starlight and React. Use Node.js 22.17.0 from the
-repository's `.nvmrc`. The library and website have separate lockfiles.
-Install both dependency trees from the repository root.
+The site uses Astro, Starlight and React. Use Node.js 22.24.0 from
+`website/.nvmrc` for the steps below. The library and website have separate
+lockfiles. Install both dependency trees from the repository root.
 
 ```sh
 npm ci
@@ -14,6 +14,9 @@ npm run dev
 Open the URL printed by Astro. React demos use the library source through
 Vite aliases, so no published package or prebuilt library is needed.
 
+The site pins `css-what` to a patched release for SVG processing. Remove
+the override once both `svgo` and `css-select` accept version 8.1 or later.
+
 ## Build and preview
 
 Run these commands from `website/`.
@@ -22,8 +25,13 @@ Run these commands from `website/`.
 npm run check
 npm run build
 npm run test:links
+npm run test:preview
 npm run preview
 ```
+
+The preview test uses Chromium from the root Playwright installation.
+It switches example variants, checks local times after hydration and opens
+the HTTP tab and both deep links in the static playground.
 
 Use the preview to test search. Pagefind indexes the final HTML during the
 build. The output in `website/dist/` is a static site intended for the root
