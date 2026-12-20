@@ -66,8 +66,11 @@ body::before {
 .wrap :where(button, input):disabled {
   cursor: not-allowed;
 }
-.wrap :where(a, button, select, input, pre):focus-visible {
-  outline: 2px solid var(--rg-focus-ring, var(--brand));
+.wrap
+  :where(a, button, select, input, pre):focus-visible:not(
+    :where(.rg-chat-container *, .rg-support-widget *)
+  ) {
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 
@@ -163,6 +166,48 @@ body::before {
   font: 650 clamp(32px, 3vw, 44px)/1.15 var(--sans);
   letter-spacing: -0.05em;
 }
+.playground-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.playground-title .preferences-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  color: #bdbdbd;
+}
+.preferences-button:hover,
+.preferences-button[aria-expanded='true'] {
+  color: white;
+  background: #242424;
+}
+.wrap .preferences {
+  width: 288px;
+  color: white;
+  background: #181818;
+  font: 14px var(--sans);
+}
+.wrap .preferences label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  color: #bbb;
+}
+.preferences select {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  color: white;
+  background: #262626;
+  border: 1px solid #444;
+  border-radius: 6px;
+}
+.wrap .preferences button {
+  color: #151515;
+  background: white;
+}
 .page-heading h1::after {
   content: '';
   display: inline-block;
@@ -201,6 +246,7 @@ body::before {
 }
 .gallery {
   --height: clamp(544px, calc(100dvh - 286px), 672px);
+  container-type: inline-size;
 }
 .canvas {
   position: relative;
@@ -233,15 +279,6 @@ body::before {
 .canvas::after {
   bottom: -4px;
 }
-.canvas:focus-within {
-  border-color: var(--brand);
-}
-.canvas:focus-within::after,
-.canvas:focus-within::before {
-  background:
-    linear-gradient(white, white) left / 8px 8px no-repeat,
-    linear-gradient(white, white) right / 8px 8px no-repeat;
-}
 
 .canvas > [data-rg-theme] {
   width: min(100%, 520px);
@@ -270,7 +307,6 @@ body::before {
 }
 .panel .rg-message-list {
   padding-block: 4px;
-  scrollbar-color: var(--rg-border) transparent;
 }
 .panel .rg-message_type_system {
   padding-block: 6px;
@@ -557,29 +593,26 @@ body::before {
   font-size: 11px;
 }
 
-.wrap dialog {
+.wrap :is(.settings, .source) {
   box-sizing: border-box;
   max-width: 92vw;
   max-height: 92dvh;
   border: 1px solid var(--rg-border, #444);
-  border-radius: 0;
-  padding: 0;
-}
-.wrap dialog::backdrop {
-  background: #000b;
+  border-radius: 12px;
+  box-shadow: 0 8px 36px #0005;
+  overflow: auto;
+  outline: none;
 }
 .settings {
   background: var(--rg-surface);
   color: var(--rg-text);
-}
-.settings form {
   display: grid;
-  gap: 20px;
-  padding: 24px;
+  gap: 14px;
+  padding: 16px;
 }
 .settings h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 15px;
 }
 .settings label {
   display: flex;
@@ -592,11 +625,13 @@ body::before {
   margin: 0;
 }
 .settings button {
+  border-radius: 8px;
   padding: 10px;
   background: var(--rg-accent);
   color: var(--rg-on-accent);
 }
 .source {
+  padding: 0;
   width: 820px;
   color: #f5f5f5;
   background: #141414;
@@ -683,6 +718,9 @@ body::before {
   }
 }
 @media (max-width: 1050px) {
+  .views button {
+    padding-inline: 8px;
+  }
   .compare .controls {
     grid-template-columns: 1fr;
   }
@@ -703,9 +741,14 @@ body::before {
     padding-inline: 18px;
   }
 }
-@media (max-width: 800px) {
-  .wrap {
-    max-width: 580px;
+@container (max-width: 736px) {
+  .demo:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 925px) {
+  .playground-title {
+    justify-content: space-between;
   }
   .page-heading {
     flex-direction: column;
@@ -716,7 +759,11 @@ body::before {
     flex: 1;
     padding-inline: 4px;
   }
-  .demo:not([hidden]),
+}
+@media (max-width: 800px) {
+  .wrap {
+    max-width: 580px;
+  }
   .compare {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -804,13 +851,24 @@ body::before {
     font-size: 11px;
   }
 }
+@media (max-width: 530px) {
+  .views button svg {
+    display: none;
+  }
+}
 @media (max-width: 405px) {
   .views:has(:nth-child(4)) {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
-  .views button svg {
-    display: none;
+  .views:has(:nth-child(5)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .views:has(:nth-child(5)) button {
+    grid-column: span 2;
+  }
+  .views:has(:nth-child(5)) button:nth-child(-n + 2) {
+    grid-column: span 3;
   }
   .order svg {
     width: 42px;

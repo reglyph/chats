@@ -12,7 +12,7 @@ let baseUrl: string;
 const { signal } = new AbortController();
 const a = { signal, dialogId: 'a' };
 const b = { signal, dialogId: 'b' };
-const maxBytes = 2 * 1024 * 1024;
+const maxBytes = 10 * 1024 * 1024;
 const note = new File(['Order #42'], 'note.txt', { type: 'text/plain' });
 const pixel = new File(
   [
@@ -56,7 +56,15 @@ describe.each(['standard', 'alternate'] as const)(
         viewerId: identity,
         dialogId: identity === 'guest' ? 'b' : 'a',
         filePolicy: {
-          accept: ['image/png', 'image/jpeg', 'text/plain'],
+          accept: expect.arrayContaining([
+            'image/png',
+            'image/jpeg',
+            'text/plain',
+            'image/webp',
+            'application/pdf',
+            'application/zip',
+          ]),
+          maxFiles: 10,
           maxBytes,
         },
       });
@@ -327,6 +335,80 @@ describe.each(['standard', 'alternate'] as const)(
       await expect(
         visitor.send({ ...request, clientId: 'duplicate' }),
       ).rejects.toMatchObject({ code: 'ATTACHMENT_UNAVAILABLE' });
+    });
+
+    it('rejects local files instead of sending just the caption', async () => {
+      const guest = await connect('guest', 'local-file');
+      await expect(
+        guest.send({ ...b, clientId: 'draft', text: 'Notes', files: [note] }),
+      ).rejects.toMatchObject({ code: 'UPLOAD_REQUIRED', rejected: true });
+      expect((await guest.history({ ...b, limit: 10 })).items).toEqual([]);
+    });
+
+    it('confirms one file across single and multiple attachment retries', async () => {
+      const guest = await connect('guest', 'single-retry');
+      for (const clientId of ['single', 'list']) {
+        const { id } = await guest.upload!(note, b);
+        const single = { ...b, clientId, text: '', attachmentId: id };
+        const list = { ...b, clientId, text: '', attachmentIds: [id] };
+        const first = await guest.send(clientId === 'single' ? single : list);
+        const retry = await guest.send(clientId === 'single' ? list : single);
+        expect(retry).toEqual(first);
+      }
+      expect((await guest.history({ ...b, limit: 10 })).items).toHaveLength(2);
+    });
+
+    it('publishes the whole album atomically, rejects reordered retries and revokes every download', async () => {
+      const guest = await connect('guest', 'album');
+      const agent = await connect('agent', 'album', {
+        format: format === 'standard' ? 'alternate' : 'standard',
+      });
+      const pdf = new File(
+        ['%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF'],
+        'book.pdf',
+        { type: 'application/pdf' },
+      );
+      const files = await Promise.all(
+        [pixel, pdf, pixel].map((file) => guest.upload!(file, b)),
+      );
+      const ids = files.map((file) => file.id);
+      const request = { ...b, text: '', clientId: 'album', attachmentIds: ids };
+      for (const invalid of [
+        [],
+        [ids[0], ids[0]],
+        Array.from({ length: 11 }, (_, i) => String(i)),
+      ]) {
+        await expect(
+          guest.send({ ...request, attachmentIds: invalid }),
+        ).rejects.toMatchObject({ code: 'INVALID_MESSAGE' });
+      }
+      await expect(
+        guest.send({ ...request, attachmentIds: [ids[0], 'missing'] }),
+      ).rejects.toMatchObject({ scope: 'resource' });
+      await expect(
+        agent.download!({ ...b, attachmentId: ids[0] }),
+      ).rejects.toMatchObject({ scope: 'resource' });
+      const row = await guest.send(request);
+      expect(row.attachments).toEqual(files);
+      expect((await guest.send(request)).id).toBe(row.id);
+      await expect(
+        guest.send({ ...request, attachmentIds: [...ids].reverse() }),
+      ).rejects.toMatchObject({ code: 'KEY_CONFLICT' });
+      const history = await agent.history({ ...b, limit: 10 });
+      expect(history.items).toMatchObject([{ attachments: files }]);
+      expect((await agent.download!({ ...b, attachmentId: ids[1] })).type).toBe(
+        pdf.type,
+      );
+      await guest.deleteMessage!({ ...b, messageId: row.id });
+      for (const attachmentId of ids) {
+        await expect(
+          agent.download!({ ...b, attachmentId }),
+        ).rejects.toMatchObject({ scope: 'resource' });
+      }
+      expect((await guest.send(request)).unavailable).toBe(true);
+      expect(
+        JSON.stringify(await agent.changes({ ...b, after: '0' })),
+      ).not.toContain('book.pdf');
     });
 
     it('isolates files and originals across dialogs and rooms', async () => {

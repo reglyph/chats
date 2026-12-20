@@ -38,7 +38,7 @@ function controls(page: Page) {
   const view = chat(page);
   return {
     ...view,
-    picker: page.locator('input[type=file]'),
+    picker: page.locator('.exchange input[type=file]'),
     ready: page.getByRole('status').filter({ hasText: 'Ready to send' }),
     button: (name: string) => page.getByRole('button', { name, exact: true }),
     reply: (text: string) =>
@@ -54,12 +54,12 @@ test('two API formats exchange a file-only message and a quoted image across ori
   browser,
   browserName,
   baseURL,
-}) => {
+}, testInfo) => {
   const peer = await browser.newContext({ baseURL });
   const receiver = await peer.newPage();
   const visitor = controls(page);
   const agent = controls(receiver);
-  const room = '/?view=http&room=content-' + browserName;
+  const room = `/?view=http&room=content-${browserName}-${testInfo.repeatEachIndex}`;
   const checkVisitor = await checkCookieIsolation(page);
   const checkAgent = await checkCookieIsolation(receiver);
   await page.goto(room);
@@ -103,6 +103,49 @@ test('two API formats exchange a file-only message and a quoted image across ori
       has: page.getByRole('link', { name: 'Open route.txt' }),
     }),
   ).toBeFocused();
+  await test.step('deliver a captionless album and retry one upload', async () => {
+    const pdf = {
+      name: 'Itinerary.pdf',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF'),
+    };
+    await page.getByLabel('Fail next upload').check();
+    await visitor.picker.setInputFiles([image, pdf, image, image]);
+    await expect(visitor.button('Send')).toBeDisabled();
+    await page.getByRole('button', { name: /Retry upload/ }).click();
+    await visitor.button('Send').click();
+    const row = agent.rows.last();
+    await expect(row.locator('.rg-message__media_album img')).toHaveCount(3);
+    const link = row.getByRole('link', { name: 'Download Itinerary.pdf' });
+    await expect(link).toHaveAttribute('href', /^blob:/);
+    const [download] = await Promise.all([
+      receiver.waitForEvent('download'),
+      link.click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(pdf.name);
+    await receiver.reload();
+    await expect(row.locator('.rg-message__media_album img')).toHaveCount(3);
+  });
+  await test.step('follow the full four-photo mosaic through delayed downloads', async () => {
+    const held = await holdResponse(page, download);
+    await visitor.picker.setInputFiles([image, image, image, image]);
+    await expect(visitor.ready).toHaveCount(4);
+    await visitor.button('Send').click();
+    await held.ready;
+    held.release();
+    const images = visitor.rows.last().locator('.rg-message__media_album img');
+    await expect(images).toHaveCount(4);
+    await images.evaluateAll((nodes) =>
+      Promise.all(nodes.map((node) => (node as HTMLImageElement).decode())),
+    );
+    await expect
+      .poll(() =>
+        visitor.log.evaluate(
+          (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+  });
   await checkVisitor();
   await checkAgent();
   await peer.close();
@@ -120,7 +163,7 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
   await view.reply('Central Station.').click();
   await view.picker.setInputFiles({
     ...note,
-    buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+    buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
   });
   await expect(page.getByText(/File too large/)).toBeVisible();
   await expect(view.button('Retry upload')).toHaveCount(0);
@@ -134,6 +177,7 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
   await view.picker.setInputFiles(note);
   await first.ready;
   await expect(view.button('Send')).toBeDisabled();
+  await view.button('Remove attachment').click();
   await view.picker.setInputFiles(image);
   first.release();
   await expect(view.ready).toBeVisible();
@@ -143,6 +187,7 @@ test('selection, removal, replacement and drafts stay scoped to the agent conver
     await panel.evaluate((node) => node.scrollWidth - node.clientWidth),
   ).toBeLessThanOrEqual(1);
 
+  await view.button('Remove attachment').click();
   const second = await holdUpload(page);
   await view.picker.setInputFiles(note);
   await second.ready;

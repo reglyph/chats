@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}message-list';
 
@@ -17,6 +18,24 @@ $block: '.#{variables.$ns}message-list';
 
   &__row {
     min-inline-size: 0;
+
+    @include focus.indicator;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__row[data-animation] > * {
+      animation: rg-message-in var(--rg-message-duration, 180ms) ease-out;
+    }
+
+    &__row[data-animation='slide'] > * {
+      --rg-message-from: translateY(-6px);
+    }
+
+    &__row[data-animation='scale'] > * {
+      --rg-message-from: scale(0.94);
+
+      transform-origin: bottom center;
+    }
   }
 
   &__row :where(img, video) {
@@ -53,9 +72,7 @@ $block: '.#{variables.$ns}message-list';
     cursor: pointer;
     text-decoration: underline;
 
-    &:focus-visible {
-      outline: 2px solid currentcolor;
-    }
+    @include focus.indicator;
   }
 
   &__action {
@@ -78,5 +95,12 @@ $block: '.#{variables.$ns}message-list';
       color: var(--rg-on-accent, #fff);
       text-decoration: none;
     }
+  }
+}
+
+@keyframes rg-message-in {
+  from {
+    opacity: 0;
+    transform: var(--rg-message-from, none);
   }
 }

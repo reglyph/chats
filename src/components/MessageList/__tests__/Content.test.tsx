@@ -264,6 +264,82 @@ it('honors origin changes, formats sizes and announces a file sent on its own', 
   expect(screen.getByText('File unavailable')).toBeVisible();
 });
 
+it('keeps a superseded single file out of renderers and announcements', () => {
+  const { container, rerender } = render(<MessageList messages={[]} />);
+  const renderMessage = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  rerender(
+    <MessageList
+      messages={[{ ...answer, attachments: [], text: '' }]}
+      renderMessage={renderMessage}
+    />,
+  );
+  expect(renderMessage.mock.lastCall![0].message.attachment).toBeUndefined();
+  expect(container).not.toHaveTextContent(photo.name);
+  expect(screen.queryByRole('img')).toBeNull();
+});
+
+it('skips photos omitted by a renderer when navigating the preview', () => {
+  const attachments = [
+    photo,
+    { ...photo, id: 'hidden', name: 'hidden.jpg', url: '/hidden.jpg' },
+    { ...photo, id: 'last', name: 'last.jpg', url: '/last.jpg' },
+  ];
+  render(
+    <MessageList
+      messages={[{ ...answer, attachments }]}
+      renderAttachment={({ attachment, defaultNode }) =>
+        attachment.id === 'hidden' ? null : defaultNode
+      }
+    />,
+  );
+  fireEvent.click(screen.getByRole('link', { name: 'Open entrance.jpg' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  expect(dialog).toHaveAccessibleName('last.jpg');
+  expect(dialog).toHaveTextContent('2 / 2');
+  expect(within(dialog).getByRole('link')).toHaveAttribute('href', '/last.jpg');
+});
+
+it('filters every URL before rendering an album and closes a revoked preview', () => {
+  const attachments = [
+    photo,
+    { ...photo, id: 'other', name: 'other.jpg', url: '/other.jpg' },
+    {
+      ...photo,
+      id: 'blocked',
+      name: 'blocked.jpg',
+      url: 'https://files.example/42',
+    },
+  ];
+  const row = { ...answer, attachment: undefined, attachments, text: '' };
+  const renderMessage = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  const { container, rerender } = render(<MessageList messages={[]} />);
+  rerender(<MessageList messages={[row]} renderMessage={renderMessage} />);
+  expect(
+    renderMessage.mock.lastCall![0].message.attachments?.[2].url,
+  ).toBeUndefined();
+  expect(screen.getAllByRole('img')).toHaveLength(2);
+  expect(screen.getByText('File unavailable')).toBeVisible();
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+    'entrance.jpg, other.jpg, blocked.jpg',
+  );
+  fireEvent.click(screen.getByRole('link', { name: 'Open other.jpg' }));
+  expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-modal');
+  rerender(
+    <MessageList
+      messages={[{ ...row, unavailable: true }]}
+      renderMessage={renderMessage}
+    />,
+  );
+  expect(renderMessage.mock.lastCall![0].message.attachments).toBeUndefined();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(container).not.toHaveTextContent(/\.jpg/);
+});
+
 it('allows independent wrappers and replacements for text, quotes and files', () => {
   render(
     <MessageList

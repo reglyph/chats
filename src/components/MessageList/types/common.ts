@@ -1,4 +1,9 @@
 import type * as React from 'react';
+import type { ChatScrollbarProps } from '../../ChatScrollbar/index.js';
+import type {
+  DateSeparators,
+  MessageAnimation,
+} from '../../ChatContainer/settings.js';
 import type { Attachment, Quote } from '../../Message/index.js';
 
 export type Delivery =
@@ -17,6 +22,8 @@ export type ChatMessage = {
   createdAt: string;
   author?: { id: string; name: string; avatarUrl?: string };
   attachment?: Attachment;
+  /** Ordered files in one message. Takes precedence over attachment. */
+  attachments?: readonly Attachment[];
   replyTo?: Quote;
   /** Replace the original content with a neutral placeholder. */
   unavailable?: boolean;
@@ -59,13 +66,21 @@ export type MessageListLabels = Record<
   openFile?: string;
   fileUnavailable?: string;
   previewUnavailable?: string;
+  downloadFile?: string;
+  closePreview?: string;
+  nextImage?: string;
+  previousImage?: string;
+  today?: string;
+  yesterday?: string;
 };
 
 export interface MessageListProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
+  ChatScrollbarProps,
   'children' | 'dangerouslySetInnerHTML'
 > {
   messages: readonly ChatMessage[];
+  dateSeparators?: DateSeparators;
+  messageAnimation?: MessageAnimation;
   labels?: Partial<MessageListLabels>;
   loading?: boolean;
   error?: React.ReactNode;
@@ -92,7 +107,7 @@ export interface MessageListProps extends Omit<
   initialAnchor?: MessageAnchor;
   /** Save the first visible row and its shortcut, or clear both at the end. */
   onAnchorChange?: (anchor: MessageAnchor | undefined) => void;
-  /** Use the host's calendar day for grouping. Defaults to the date in the supplied offset. */
+  /** Use a custom day boundary instead of the provider's time zone. */
   dayKey?: (createdAt: string) => string;
   /** Show a separator before the first message of each day. */
   formatDay?: (createdAt: string) => React.ReactNode;

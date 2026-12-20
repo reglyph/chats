@@ -15,6 +15,7 @@ import {
   AvatarGroup,
   Status,
   Loader,
+  type FilePolicy,
   type MessageAnchor,
   type Quote,
 } from '@reglyph/chats';
@@ -30,6 +31,7 @@ import {
   type SendFailure,
 } from '../../integration/reference/http';
 import { Inbox } from '../../integration/reference/inbox';
+import { extensions } from '../api/filePolicy.mjs';
 import { AgentInbox } from './AgentInbox';
 import { WidgetPreview } from './WidgetPreview';
 import { Icon } from './Icon';
@@ -47,22 +49,47 @@ const disconnected: Conversation = {
 };
 type UploadMode = 'adapter' | 'custom' | 'off';
 
+// Some systems report no MIME type for Office files or associate CSV with Excel.
+// The API still checks the uploaded bytes.
+const formats = new Map(
+  Object.entries(extensions).map(([type, ext]) => ['.' + ext, type]),
+);
+formats.set('.jpeg', 'image/jpeg');
+
+function pickerPolicy(policy?: FilePolicy) {
+  if (!policy) return;
+  const accept = [...policy.accept];
+  for (const [extension, type] of formats) {
+    if (policy.accept.includes(type)) accept.push(extension);
+  }
+  return { ...policy, accept };
+}
+
+function typedFile(file: File) {
+  const suffix = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+  const type = formats.get(suffix);
+  if (
+    !type ||
+    (file.type &&
+      file.type !== 'application/octet-stream' &&
+      !(suffix === '.csv' && file.type === 'application/vnd.ms-excel'))
+  )
+    return file;
+  return new File([file], file.name, { type, lastModified: file.lastModified });
+}
+
 // Example host policy: send a generic filename instead of the local name.
 function privateNames(upload: Upload): Upload {
   return (file, context) => {
-    const name =
-      file.type === 'text/plain'
+    const extension = extensions[file.type as keyof typeof extensions];
+    const name = file.type.startsWith('image/')
+      ? 'image.' + extension
+      : file.type === 'text/plain'
         ? 'note.txt'
-        : file.type === 'image/png'
-          ? 'image.png'
-          : 'image.jpg';
+        : 'document.' + extension;
     return upload(new File([file], name, { type: file.type }), context);
   };
 }
-const date = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-});
 
 export default function HttpDemo({ hidden }: { hidden: boolean }) {
   const profile = query.get('identity');
@@ -533,8 +560,6 @@ function ConnectedChat({
             else anchors.delete(dialogId);
           }}
           messages={messages}
-          formatDay={(iso) => date.format(new Date(iso))}
-          dayKey={utcDay}
           loading={loading && !expired}
           error={
             (expired || error) &&
@@ -572,7 +597,7 @@ function ConnectedChat({
           }}
           onOpenQuote={(id) => void goToOriginal(id)}
           renderAttachment={({ message, attachment, defaultNode }) => {
-            const status = byKey.get(message.id)?.download;
+            const status = byKey.get(message.id)?.downloads?.get(attachment.id);
             if (status === 'loading')
               return <Loader compact label="Loading file" />;
             if (status === 'retry')
@@ -601,7 +626,11 @@ function ConnectedChat({
                   type="button"
                   className="resource-action"
                   disabled={
-                    !!(state.draft || state.replyTo || state.attachment)
+                    !!(
+                      state.draft ||
+                      state.replyTo ||
+                      state.attachments?.length
+                    )
                   }
                   onClick={() => {
                     client.editRejected(message.id);
@@ -609,7 +638,9 @@ function ConnectedChat({
                   }}
                 >
                   {part === 'attachment'
-                    ? 'Edit without file'
+                    ? (message.attachments?.length ?? 0) > 1
+                      ? 'Edit without files'
+                      : 'Edit without file'
                     : 'Edit without quote'}
                 </button>
               </>
@@ -671,15 +702,25 @@ function ConnectedChat({
             </>
           )}
           error={state.deleteError && 'Could not delete the original message.'}
-          attachment={state.attachment}
-          filePolicy={uploadMode === 'off' ? undefined : state.filePolicy}
-          onFileSelect={(file) => void client.selectFile(file, upload)}
+          withAttachments={
+            (uploadMode !== 'off' && !!state.filePolicy) ||
+            !!state.attachments?.length
+          }
+          attachments={state.attachments ?? []}
+          filePolicy={
+            uploadMode === 'off' ? undefined : pickerPolicy(state.filePolicy)
+          }
+          onFilesSelect={
+            uploadMode === 'off'
+              ? undefined
+              : (files) => void client.selectFiles(files.map(typedFile), upload)
+          }
           onRetryUpload={
             uploadMode === 'off'
               ? undefined
-              : () => void client.retryUpload(upload)
+              : (index) => void client.retryUpload(upload, index)
           }
-          onRemoveAttachment={() => client.removeAttachment()}
+          onRemoveAttachment={(index) => client.removeAttachment(index)}
           value={state.draft}
           disabled={loading || !!error || expired}
           maxLength={4000}
@@ -701,10 +742,6 @@ function ConnectedChat({
   ) : (
     conversation
   );
-}
-
-function utcDay(iso: string) {
-  return new Date(iso).toISOString().slice(0, 10);
 }
 
 function displayQuote(

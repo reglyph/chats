@@ -1,5 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
-import type { ChatMessage, SendPayload } from '@reglyph/chats';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  createLocalAttachment,
+  type ChatMessage,
+  type SendPayload,
+} from '@reglyph/chats';
 import { Conversation } from './Conversation';
 import { OrderCard } from './OrderCard';
 import { Toolbar, type Appearance } from './Toolbar';
@@ -8,11 +12,6 @@ import { Options } from './Options';
 import { useExample } from './editor/example';
 
 const LiveEditor = lazy(() => import('./editor/LiveEditor'));
-
-const clock = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 function Receipt({ local }: { local: boolean }) {
   return (
@@ -61,15 +60,29 @@ export function Demo({
   const [rejectNext, setRejectNext] = useState(false);
   const title = support ? 'Support' : 'Direct chat';
 
-  function commit({ text }: SendPayload) {
+  const [urls] = useState(() => new Set<string>());
+  useEffect(
+    () => () => urls.forEach((url) => URL.revokeObjectURL(url)),
+    [urls],
+  );
+
+  function commit({ text, files }: SendPayload) {
     if (rejectNext) {
       setRejectNext(false);
       return false;
     }
     const createdAt = new Date().toISOString();
+    const attachments = files?.map(createLocalAttachment);
+    attachments?.forEach((file) => urls.add(file.url));
     setSent((rows) => [
       ...rows,
-      { id: `local-${rows.length}`, type: 'outgoing', createdAt, text },
+      {
+        id: `local-${rows.length}`,
+        type: 'outgoing',
+        createdAt,
+        text,
+        attachments,
+      },
     ]);
     return true;
   }
@@ -92,7 +105,6 @@ export function Demo({
             />
           }
           messages={[...messages, ...sent]}
-          formatTime={(iso) => clock.format(new Date(iso))}
           renderBody={({ message, defaultNode }) =>
             support && message.id === 'order' ? (
               <OrderCard label={message.text} />

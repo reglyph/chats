@@ -1,5 +1,14 @@
 const paths = {
-  network: 'M8 3H3v5h5ZM21 16h-5v5h5ZM8 5.5h8a2.5 2.5 0 0 1 0 5H8a4 4 0 0 0 0 8h8',
+  inbox:
+    'M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7l-4 3V5Zm6 13h8l4 3V8',
+  back: 'm14 5-7 7 7 7',
+  pin: 'm14 3 7 7m-6-6-7 6H5l-1 1 9 9 1-1v-3l6-7M8 16l-5 5',
+  mute: 'M12 4 6 9H3v6h3l6 5V4Zm5 6 5 5m0-5-5 5',
+  more: 'M5 12h.2M12 12h.2M19 12h.2',
+  pencil: 'm4 20 4-1L20 7l-3-3L5 16Zm11-14 3 3',
+  checks: 'm2 12 4 4 10-10m-5 9 2 2L22 7',
+  network:
+    'M8 3H3v5h5ZM21 16h-5v5h5ZM8 5.5h8a2.5 2.5 0 0 1 0 5H8a4 4 0 0 0 0 8h8',
   code: 'm7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
   external: 'M6 18 18 6M6 6h12v12',
   chat: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z',

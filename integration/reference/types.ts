@@ -14,6 +14,7 @@ export type RemoteMessage = {
   body: string;
   createdAt: string;
   attachment?: Attachment;
+  attachments?: Attachment[];
   replyTo?: Quote;
   unavailable?: boolean;
 } & (

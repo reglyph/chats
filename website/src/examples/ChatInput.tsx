@@ -6,7 +6,13 @@ import {
   type Quote,
 } from '@reglyph/chats';
 
-type Variant = 'online' | 'reply' | 'offline' | 'disabled' | 'custom';
+type Variant =
+  | 'online'
+  | 'attachments'
+  | 'reply'
+  | 'offline'
+  | 'disabled'
+  | 'custom';
 
 export default function Composer({
   variant = 'online',
@@ -34,6 +40,7 @@ export default function Composer({
         </Message>
       )}
       <ChatInput
+        withAttachments={variant === 'attachments' || variant === 'reply'}
         value={draft}
         disabled={variant === 'disabled'}
         error={variant === 'offline' ? error : undefined}
@@ -45,7 +52,7 @@ export default function Composer({
           setDraft(value);
           setError('');
         }}
-        onSend={({ text, attachmentId }) => {
+        onSend={({ text, attachmentId, files }) => {
           if (variant === 'offline') {
             setError('Could not send. Switch to Online and try again.');
             return;
@@ -53,7 +60,7 @@ export default function Composer({
           setSent(
             attachmentId && file?.state === 'ready'
               ? [file.file.name, text].join(' ')
-              : text,
+              : [...(files ?? []).map((item) => item.name), text].join(' '),
           );
           if (variant === 'reply') {
             setFile(undefined);

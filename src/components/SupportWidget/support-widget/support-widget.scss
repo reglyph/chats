@@ -1,8 +1,8 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}support-widget';
 $panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
-$focus-halo: 0 0 0 2px var(--rg-surface, #fff);
 
 #{$block} {
   position: fixed;
@@ -43,10 +43,7 @@ $focus-halo: 0 0 0 2px var(--rg-surface, #fff);
   &__launcher {
     box-sizing: border-box;
 
-    &:focus-visible {
-      outline: 2px solid var(--rg-focus-ring, #3755cf);
-      outline-offset: 2px;
-    }
+    @include focus.indicator;
   }
 
   &__panel {
@@ -65,10 +62,6 @@ $focus-halo: 0 0 0 2px var(--rg-surface, #fff);
     background-color: var(--rg-surface, #fff);
     color: var(--rg-text, #191d28);
     box-shadow: $panel-shadow;
-
-    &:focus-visible {
-      box-shadow: $focus-halo, $panel-shadow;
-    }
   }
 
   &__launcher {
@@ -89,10 +82,6 @@ $focus-halo: 0 0 0 2px var(--rg-surface, #fff);
     font: inherit;
     overflow-wrap: anywhere;
     cursor: pointer;
-
-    &:focus-visible {
-      box-shadow: $focus-halo;
-    }
   }
 
   &__badge {

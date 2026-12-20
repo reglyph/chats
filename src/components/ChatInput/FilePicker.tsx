@@ -12,7 +12,8 @@ interface FilePickerProps {
   label: string;
   limits: string;
   disabled: boolean;
-  onFileSelect: (file: File) => void;
+  multiple: boolean;
+  onSelect: (files: File[]) => void;
   render?: ChatInputProps['renderAttachButton'];
 }
 
@@ -21,7 +22,8 @@ export function FilePicker({
   label,
   limits,
   disabled,
-  onFileSelect,
+  multiple,
+  onSelect,
   render,
 }: FilePickerProps) {
   const input = React.useRef<HTMLInputElement>(null);
@@ -33,7 +35,6 @@ export function FilePicker({
     'className': chatInput('attach'),
     'aria-label': label,
     'aria-describedby': limitsId,
-    'title': label,
     disabled,
     'onClick': (event) => {
       if (!event.defaultPrevented && !disabled) input.current?.click();
@@ -46,18 +47,23 @@ export function FilePicker({
         type="file"
         hidden
         disabled={disabled}
-        accept={policy.accept.join(',')}
+        multiple={multiple}
+        accept={
+          policy.accept.includes('*/*') ? undefined : policy.accept.join(',')
+        }
         onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
+          const files = Array.from(event.currentTarget.files ?? []);
           // Keep the host in control and allow selecting the same file again.
           event.currentTarget.value = '';
-          if (file && !disabled) onFileSelect(file);
+          if (files.length && !disabled) onSelect(files);
         }}
       />
-      <ActionButton icon="attach" buttonProps={buttonProps} render={render} />
-      <span className={chatInput('limits')} id={limitsId}>
-        {limits}
-      </span>
+      <div className={chatInput('picker')}>
+        <ActionButton icon="attach" buttonProps={buttonProps} render={render} />
+        <span className={chatInput('limits')} id={limitsId} role="tooltip">
+          {limits}
+        </span>
+      </div>
     </>
   );
 }

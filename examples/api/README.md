@@ -10,7 +10,7 @@ identity. Restarting it clears all data. Each room holds two conversations,
 with a limit of 512 messages per conversation, 64 rooms and 256 active
 sessions. Opening another session at capacity expires the oldest token.
 Requests accept up to 32 KiB of JSON and 4,096 UTF-16 code units per message.
-The service holds at most 512 uploads and 32 MiB of file data across all rooms.
+The service holds at most 512 uploads and 128 MiB of file data across all rooms.
 Unsent uploads count toward both limits until the service restarts.
 
 ## Try both formats
@@ -57,24 +57,24 @@ Prefix the same routes with `/alt` for the alternative format. Both formats
 share the [store](store.mjs). The [decoder](../../integration/reference/http/decode.ts)
 validates records before returning the same chronological history to React.
 
-| Route                                     | Standard                                                                       | Alternate                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `POST /session`                           | Send `{ widgetId }`, receive `{ viewerId, dialogId, token, filePolicy }`       | Send `{ widgetId }`, receive `{ user, thread, token, limits }`                         |
-| `GET /dialogs`                            | `{ items }`                                                                    | `{ threads }`                                                                          |
-| `GET /dialogs/:id/messages?limit=30`      | `{ items, before, after }`                                                     | `{ rows, previous, watermark }` with newest first                                      |
-| `GET /dialogs/:id/events?after=…`         | `{ items, after }`                                                             | `{ updates, next }`                                                                    |
-| `POST /dialogs/:id/messages`              | Send `{ clientId, text, replyToId?, attachmentId? }`, receive the saved record | Send `{ request_id, content, reference_key?, asset_key? }`, receive `{ record }`       |
-| `POST /dialogs/:id/read`                  | Send `{ messageId }`                                                           | Send `{ message_id }`                                                                  |
-| `POST /dialogs/:id/attachments`           | Send one multipart `file`, receive `{ id, kind, name, size }`                  | Send one multipart `asset`, receive `{ asset: { key, category, label, bytes, href } }` |
-| `GET /dialogs/:id/attachments/:fileId`    | Receive file bytes with the validated MIME type                                | Same                                                                                   |
-| `DELETE /dialogs/:id/messages/:messageId` | Sender only, receive `{ ok: true }`                                            | Same                                                                                   |
+| Route                                     | Standard                                                                                       | Alternate                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /session`                           | Send `{ widgetId }`, receive `{ viewerId, dialogId, token, filePolicy }`                       | Send `{ widgetId }`, receive `{ user, thread, token, limits }`                                |
+| `GET /dialogs`                            | `{ items }`                                                                                    | `{ threads }`                                                                                 |
+| `GET /dialogs/:id/messages?limit=30`      | `{ items, before, after }`                                                                     | `{ rows, previous, watermark }` with newest first                                             |
+| `GET /dialogs/:id/events?after=…`         | `{ items, after }`                                                                             | `{ updates, next }`                                                                           |
+| `POST /dialogs/:id/messages`              | Send `{ clientId, text, replyToId?, attachmentId?, attachmentIds? }`, receive the saved record | Send `{ request_id, content, reference_key?, asset_key?, asset_keys? }`, receive `{ record }` |
+| `POST /dialogs/:id/read`                  | Send `{ messageId }`                                                                           | Send `{ message_id }`                                                                         |
+| `POST /dialogs/:id/attachments`           | Send one multipart `file`, receive `{ id, kind, name, size }`                                  | Send one multipart `asset`, receive `{ asset: { key, category, label, bytes, href } }`        |
+| `GET /dialogs/:id/attachments/:fileId`    | Receive file bytes with the validated MIME type                                                | Same                                                                                          |
+| `DELETE /dialogs/:id/messages/:messageId` | Sender only, receive `{ ok: true }`                                                            | Same                                                                                          |
 
 Conversation summaries use `id`, `title`, `status`, `unreadCount`, optional
 `preview` and ISO `updatedAt`. The alternate fields are `thread`, `label`,
 `presence`, `unread`, `snippet` and `timestamp` in epoch milliseconds.
 The fixture uses synthetic contact names and presence. Empty conversations
 omit both preview and time. A preview contains up to 140 Unicode code points
-of text or the name of a file sent on its own. Deleting the latest message
+of text or a comma-separated list of filenames. Deleting the latest message
 replaces its preview with “Message unavailable”.
 
 Reading the list leaves delivery receipts and change cursors intact.
@@ -102,7 +102,8 @@ Standard message records contain `id`, optional `clientId`, `seq`, `version`,
   increments the version. Replaying a read cannot move a receipt backward.
 - Keep the same request key and payload across retries. The service returns
   the current record for an existing key from that sender in that
-  conversation. Changing the text, original ID or attachment ID returns HTTP 409.
+  conversation. Changing the text, original ID or ordered attachment IDs
+  returns HTTP 409.
 
 ## Send an attachment and quote a message
 
@@ -127,11 +128,19 @@ if (adapter.upload && adapter.download) {
 }
 ```
 
-The session returns `filePolicy: { accept, maxBytes }` or `limits: { types, bytes }`.
-The [upload handler](upload.mjs) accepts PNG, JPEG and plain UTF-8 text up to
-2 MiB per file, with 8 KiB for multipart overhead. It checks the byte count,
+The session returns `filePolicy: { accept, maxBytes, maxFiles }` or `limits: { types, bytes, count }`.
+The [upload handler](upload.mjs) accepts PNG, JPEG, GIF, WebP, PDF, plain text,
+Markdown, CSV, Word, Excel, PowerPoint and ZIP files up to
+10 MiB per file, with 8 KiB for multipart overhead. It checks the byte count,
 filename, MIME type and format markers. Image decoding and malware scanning
 are outside this local fixture.
+
+Upload each file separately. Passing local `files` directly to `adapter.send`
+returns `UPLOAD_REQUIRED` and leaves the message unsent.
+Send up to ten IDs in `attachmentIds` or
+`asset_keys` in the alternate format. The response includes `attachments` or
+`assets` in the same order. Omit the single-file field when sending a list.
+The server checks all IDs before publishing any file. Keep the same order on retry.
 
 Only the uploading identity can read a pending file or attach it to a message.
 The first successful send makes it available to participants in that conversation.
@@ -141,11 +150,11 @@ It returns a `Blob`. The host owns any object URL it creates for a preview.
 The server resolves the original ID within the conversation. Replies include
 `replyTo: { id, state: 'available', author, excerpt }` or
 `reference: { key, hidden: false, label, snippet }`. The excerpt contains up to
-140 characters from the text or filename. Attachments use `attachment` or
-`asset` and the same descriptor as the upload response.
+140 characters from the text or filenames. Single-file messages use
+`attachment` or `asset` and the same descriptor as the upload response.
 
 Use `adapter.deleteMessage?.({ ...context, messageId })` as the original sender
-to test revocation. Deletion frees the file, hides the original with
+to test revocation. Deletion frees all attached files, hides the original with
 `unavailable: true` or `deleted: true` and increments each affected revision.
 Replies retain only `{ id, state: 'unavailable' }` or `{ key, hidden: true }`.
 Replaying the event log from an earlier cursor also hides the removed content.
@@ -163,7 +172,7 @@ wait for events. Reposting could duplicate the message.
 
 The client uses `unknown` for a lost acknowledgment in both modes.
 With idempotency it offers a retry of the original request, including its
-key, quote and uploaded file ID. A confirmed rejection before storage uses
+key, quote and ordered file IDs. A confirmed rejection before storage uses
 `failed`. An operation error leaves the current draft intact. A session
 error clears both the list and the conversation. A dialog error removes
 only that conversation, and a resource denial removes access to that item.

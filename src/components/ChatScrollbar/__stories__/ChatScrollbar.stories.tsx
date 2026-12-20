@@ -18,6 +18,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const Hidden: Story = {
+  args: { withScrollbar: false },
+};
 export const ShortHistory: Story = {
   args: { children: 'One update' },
 };
@@ -29,7 +32,9 @@ export const CustomTrack: Story = {
       style={{
         'maxWidth': 320,
         '--rg-scrollbar-track': 'var(--rg-surface-muted)',
-        '--rg-scrollbar-width': 'auto',
+        '--rg-scrollbar-width': '8px',
+        '--rg-scrollbar-thumb': 'var(--rg-accent)',
+        '--rg-scrollbar-inset': '4px',
       }}
     >
       <ChatScrollbar {...args} />

@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}message';
 
@@ -14,6 +15,16 @@ $block: '.#{variables.$ns}message';
   font-size: var(--rg-font-size-body, 14px);
   line-height: var(--rg-line-height-body, 1.25);
   overflow-wrap: anywhere;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__preview,
+    &__reply,
+    &__quote,
+    &__download,
+    &__viewer button {
+      transition: filter 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+  }
 
   &_type_incoming {
     margin-inline-end: auto;
@@ -73,6 +84,18 @@ $block: '.#{variables.$ns}message';
     text-align: start;
   }
 
+  &:has(> &__media) {
+    padding: 5px 10px 10px;
+  }
+
+  &:has(> &__media) > &__sender {
+    margin-block-start: 5px;
+  }
+
+  &__media ~ &__attachment {
+    inline-size: 100%;
+  }
+
   &__quote {
     inline-size: 100%;
     border: 0;
@@ -95,26 +118,238 @@ $block: '.#{variables.$ns}message';
   }
 
   &__attachment {
-    inline-size: var(--rg-media-width, 240px);
+    inline-size: var(--rg-media-width, 300px);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 8px;
+    border-radius: var(--rg-radius-input, 8px);
+    background: color-mix(in srgb, currentcolor 8%, transparent);
   }
 
+  &__badge {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    flex: none;
+    color: #3764c7;
+
+    &_color_red {
+      color: #c33547;
+    }
+
+    &_color_green {
+      color: #187852;
+    }
+
+    &_color_orange {
+      color: #a64e18;
+    }
+
+    span {
+      position: absolute;
+      inset-block-end: 7px;
+      color: #fff;
+      font:
+        700 9px/1 system-ui,
+        sans-serif;
+    }
+  }
+
+  &_type_outgoing &__badge {
+    color: var(--rg-on-accent, #fff);
+
+    span {
+      color: var(--rg-accent, #3755cf);
+    }
+
+    path + path {
+      fill: var(--rg-accent, #3755cf);
+    }
+  }
+
+  &__media {
+    inline-size: var(--rg-media-width, 316px);
+    max-inline-size: calc(100% + 10px);
+    margin-inline: -5px;
+    margin-block-end: 6px;
+    overflow: hidden;
+    border-radius: max(4px, calc(var(--rg-radius-message, 8px) - 3px));
+
+    &_album {
+      display: grid;
+      inline-size: var(--rg-media-width, 332px);
+    }
+  }
+
+  &__tile {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  &__photo,
   &__preview {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  &__photo {
+    overflow: hidden;
+    background: color-mix(in srgb, currentcolor 8%, transparent);
+    cursor: zoom-in;
+
+    @include focus.indicator;
+
+    &:focus-visible img {
+      outline: 2px solid white;
+      outline-offset: -4px;
+      filter: brightness(0.8);
+    }
+  }
+
+  &__media:not(&__media_album) &__photo {
+    block-size: auto;
+    aspect-ratio: var(--rg-media-ratio, 4 / 3);
     border-radius: var(--rg-radius-message, 8px);
   }
 
+  &__media_album &__tile {
+    padding: 1px;
+  }
+
+  &__media &__image-info {
+    padding-inline-start: 5px;
+  }
+
+  &:has(> &__media_album + &__body:empty) {
+    position: relative;
+    padding: 3px;
+    border-radius: var(--rg-radius-message, 8px);
+
+    > #{$block}__media {
+      max-inline-size: 100%;
+      margin: 0;
+    }
+
+    > #{$block}__meta {
+      position: absolute;
+      inset: auto;
+      inset-inline-end: 9px;
+      inset-block-end: 9px;
+      margin: 0;
+      padding: 4px 8px;
+      color: white;
+      background: #000a;
+      border-radius: 12px;
+    }
+
+    > #{$block}__sender {
+      padding-inline: 8px;
+    }
+  }
+
+  &__media_album &__preview {
+    object-fit: cover;
+  }
+
+  &__photo:hover &__preview {
+    filter: brightness(1.08);
+  }
+
   &__file-info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--rg-spacing-4, 8px);
+    min-inline-size: 0;
     font-size: var(--rg-font-size-caption, 12px);
 
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 24px;
+    a,
+    > bdi {
+      display: block;
+      overflow: hidden;
+      margin-block-end: 3px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: var(--rg-font-size-body, 14px);
+      font-weight: 600;
       color: inherit;
+      text-decoration: none;
+    }
+
+    a:hover {
       text-decoration: underline;
+    }
+  }
+
+  &__image-info,
+  &__navigation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--rg-font-size-caption, 12px);
+    font-variant-numeric: tabular-nums;
+
+    bdi {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+  }
+
+  &__download,
+  &__viewer button {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 34px;
+    block-size: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+
+    &:hover {
+      background: color-mix(in srgb, currentcolor 12%, transparent);
+    }
+
+    @include focus.indicator;
+  }
+
+  &__viewer {
+    box-sizing: border-box;
+    inline-size: min(620px, calc(100vw - 24px));
+    max-block-size: calc(100dvh - 24px);
+    padding: 6px 12px;
+    color: var(--rg-text, #191d28);
+    background: var(--rg-surface, white);
+    border-radius: 14px;
+    border: 1px solid var(--rg-border, #d7dbe3);
+    box-shadow: 0 8px 36px #0004;
+    outline: none;
+    overflow: auto;
+    font: inherit;
+  }
+
+  &__full {
+    display: block;
+    inline-size: 100%;
+    block-size: min(55dvh, 480px);
+    margin-block: 4px;
+    border-radius: var(--rg-radius-message, 8px);
+    background: var(--rg-surface-muted, #f3f4f6);
+    object-fit: contain;
+  }
+
+  &__navigation {
+    justify-content: center;
+
+    button {
+      font-size: 24px;
+      line-height: 1;
     }
   }
 
@@ -143,11 +378,10 @@ $block: '.#{variables.$ns}message';
     }
   }
 
-  &__quote:focus-visible,
-  &__reply:focus-visible,
-  &__file-info a:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+  &__quote,
+  &__reply,
+  &__file-info a {
+    @include focus.indicator;
   }
 
   &__meta {

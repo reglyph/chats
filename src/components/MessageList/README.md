@@ -19,6 +19,17 @@ import { MessageList } from '@reglyph/chats';
 
 Pass a new array in chronological order when data changes. Keep each `id` stable across retries and confirmations. To restore the reading position, save `onAnchorChange` per conversation and pass it back as `initialAnchor` on remount.
 
+## Dates and animation
+
+Choose a clock on [ChatContainer or ChatProvider](../ChatContainer/README.md#time-zone-and-message-display).
+Native time tooltips show the date, time with seconds and time zone. To
+customize relative headings, supply `labels={{ today: 'Today’s messages', yesterday: 'Previous day' }}`.
+Disabling day headings keeps manual `separatorBefore` labels and grouping.
+
+Only newly arrived messages animate. Initial history and older pages appear
+immediately. The stylesheet respects `prefers-reduced-motion`. Set
+`--rg-message-duration` to change the default 180ms duration.
+
 ## Replies and attachments
 
 `onReply` receives the row ID. Resolve it to the original server ID before setting `replyTo` on [ChatInput](../ChatInput/README.md#reply-with-a-file). `onOpenQuote` receives the server ID directly.
@@ -33,6 +44,51 @@ Pass a new array in chronological order when data changes. Keep each `id` stable
 ```
 
 Use `text: ''` for files without a caption. Relative paths and blob URLs work by default. Allow external HTTPS origins explicitly.
+
+Pass `attachments` on a row to group multiple files into a single message.
+Give every attachment its own ID. Images form a mosaic in selection order.
+The preview popup supports arrow keys, Escape and downloads. Other files
+appear below the photos with names, sizes and download controls.
+
+```tsx
+<MessageList
+  messages={[
+    {
+      id: 'm1',
+      type: 'incoming',
+      createdAt: '2026-03-04T20:30:00Z',
+      text: 'Pickup instructions',
+      attachments: [
+        {
+          id: 'a',
+          kind: 'image',
+          name: 'map.jpg',
+          size: 54000,
+          url: '/map.jpg',
+        },
+        {
+          id: 'b',
+          kind: 'image',
+          name: 'gate.jpg',
+          size: 32000,
+          url: '/gate.jpg',
+        },
+        {
+          id: 'c',
+          kind: 'file',
+          name: 'pass.pdf',
+          size: 12700,
+          url: '/pass.pdf',
+        },
+      ],
+    },
+  ]}
+/>
+```
+
+The original `attachment` property still works for a single file. When both
+properties are present, `attachments` wins. The list checks every URL before
+calling `renderAttachment` once per file. Revoke local blob URLs after removal.
 
 ## Delivery and retry
 
@@ -61,17 +117,18 @@ The ref and native attributes go to the scrollable `<div role="log">`. Give each
 
 ### History
 
-| Prop           | Type                         | Default      | Description                                                                  |
-| -------------- | ---------------------------- | ------------ | ---------------------------------------------------------------------------- |
-| `messages`     | `readonly ChatMessage[]`     | **Required** | Each row needs `id`, `type`, `text` and an ISO `createdAt` with a time zone. |
-| `labels`       | `Partial<MessageListLabels>` | English      | Overrides actions, delivery and fallback text.                               |
-| `loading`      | `boolean`                    | `false`      | Shows the initial loader.                                                    |
-| `error`        | `ReactNode`                  | —            | Shows an initial load error.                                                 |
-| `onRetryLoad`  | `() => void`                 | —            | Retries the initial request.                                                 |
-| `hasOlder`     | `boolean`                    | `false`      | Indicates an earlier page is available.                                      |
-| `loadingOlder` | `boolean`                    | `false`      | Shows progress above existing rows.                                          |
-| `olderError`   | `ReactNode`                  | —            | Pauses automatic loading and shows the error.                                |
-| `onLoadOlder`  | `() => void`                 | —            | Requests the previous page on scroll or button activation.                   |
+| Prop            | Type                         | Default                     | Description                                                                                       |
+| --------------- | ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `messages`      | `readonly ChatMessage[]`     | **Required**                | Each row needs `id`, `type`, `text` and an ISO `createdAt` with a time zone.                      |
+| `withScrollbar` | `boolean`                    | Inherited, otherwise `true` | Show the [overlay scrollbar](../ChatScrollbar/README.md) on hover. Hiding it preserves scrolling. |
+| `labels`        | `Partial<MessageListLabels>` | English                     | Overrides actions, delivery and fallback text.                                                    |
+| `loading`       | `boolean`                    | `false`                     | Shows the initial loader.                                                                         |
+| `error`         | `ReactNode`                  | —                           | Shows an initial load error.                                                                      |
+| `onRetryLoad`   | `() => void`                 | —                           | Retries the initial request.                                                                      |
+| `hasOlder`      | `boolean`                    | `false`                     | Indicates an earlier page is available.                                                           |
+| `loadingOlder`  | `boolean`                    | `false`                     | Shows progress above existing rows.                                                               |
+| `olderError`    | `ReactNode`                  | —                           | Pauses automatic loading and shows the error.                                                     |
+| `onLoadOlder`   | `() => void`                 | —                           | Requests the previous page on scroll or button activation.                                        |
 
 ### Reading position
 
@@ -94,12 +151,14 @@ The ref and native attributes go to the scrollable `<div role="log">`. Give each
 
 ### Formatting
 
-| Prop             | Type                               | Default  | Description                                         |
-| ---------------- | ---------------------------------- | -------- | --------------------------------------------------- |
-| `dayKey`         | `(createdAt: string) => string`    | ISO date | Groups rows by calendar day in the supplied offset. |
-| `formatDay`      | `(createdAt: string) => ReactNode` | —        | Adds a heading before each day.                     |
-| `formatTime`     | `(createdAt: string) => ReactNode` | HH:mm    | Formats the time shown in a bubble.                 |
-| `formatFileSize` | `(bytes: number) => string`        | Decimal  | Formats attachment sizes.                           |
+| Prop               | Type                               | Default                           | Description                                           |
+| ------------------ | ---------------------------------- | --------------------------------- | ----------------------------------------------------- |
+| `dateSeparators`   | `DateSeparators`                   | Inherited, otherwise `"relative"` | Use `"relative"`, `"date"` or `false`.                |
+| `messageAnimation` | `MessageAnimation`                 | Inherited, otherwise `"fade"`     | Use `"fade"`, `"slide"`, `"scale"` or `false`.        |
+| `dayKey`           | `(createdAt: string) => string`    | Calendar day                      | Overrides grouping in the chat's time zone.           |
+| `formatDay`        | `(createdAt: string) => ReactNode` | —                                 | Replaces the heading when day separators are enabled. |
+| `formatTime`       | `(createdAt: string) => ReactNode` | HH:mm                             | Formats the time shown in a bubble.                   |
+| `formatFileSize`   | `(bytes: number) => string`        | Decimal                           | Formats attachment sizes.                             |
 
 ### Custom rendering
 

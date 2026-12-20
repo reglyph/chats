@@ -14,15 +14,31 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite and choose **Support**, **Direct chat** or
-**Compare**. Customize the theme, accent, bubble radius, timestamps and
+Open the URL printed by Vite. Choose **Chats** to search the inbox, pin
+or mute conversations and try separate drafts. Use **Support**, **Direct chat**
+or **Compare** to customize the theme, accent, bubble radius, timestamps and
 read receipts independently for each chat. **Reset** restores the selected
 chat’s appearance. Switching modes preserves both drafts and messages.
+
+Open **Chat settings** next to the Playground heading to try time zones,
+day labels and message animations. In React, set `timeZone`, `dateSeparators`
+and `messageAnimation` on [ChatContainer or ChatProvider](src/components/ChatContainer/README.md#time-zone-and-message-display).
+The default clock uses the client’s time zone.
 
 Press Enter to send or Shift+Enter for a line break. Use the **…** button
 to disable input or reject one send. A rejected message stays in the editor
 for retry. The examples store messages in memory until the page reloads.
 **View code** opens the playground source files with syntax highlighting.
+
+Try the paperclip, drop files onto a chat or paste a screenshot. In **Chat.jsx**,
+set `withAttachments={false}` on `ChatInput` to turn attachments off.
+The built-in picker returns `files` in `onSend`. Put the resulting descriptors
+in `ChatMessage.attachments` to show a photo mosaic and downloadable documents.
+
+Hover over a scrollable history to reveal its draggable scrollbar. The overlay
+keeps the full message width. Set `withScrollbar={false}` on `ChatContainer`
+or a single `MessageList` to hide it. See [ChatScrollbar](src/components/ChatScrollbar/README.md)
+for styling options.
 
 ### Run the playground inside the Reglyph landing page
 
@@ -37,7 +53,7 @@ service on port 4193. Run `npm run test:landing` here while the site is up.
 The site consumes the output of `npm run build:landing` from
 `examples/playground/dist-landing/`. Rebuild it with `npm run playground`
 in the landing repository after changing the chat source. On other site
-origins the static build exposes Support, Direct chat and Compare only.
+origins the static build exposes Support, Direct chat, Chats and Compare.
 The separate `npm run dev` and `npm run demo` commands here still work.
 
 ### Exchange messages over HTTP
@@ -77,8 +93,8 @@ editor on its own.
 
 1. In the **HTTP** playground, select the reply arrow on a confirmed message.
    Type a caption. Set **Upload handler** to **Custom · hide filenames** and
-   enable **Fail next upload**. Pick a synthetic PNG, JPEG or plain text file
-   up to 2 MiB. The failure keeps the caption and quote in place.
+   enable **Fail next upload**. Pick up to ten sample images and documents
+   of up to 10 MiB each. The failure keeps the caption, quote and other files in place.
 2. Select **Retry upload**. The host gives the file a generic name such as
    `image.png` before uploading. It leaves file contents and metadata intact.
    Send with or without a caption. Open the file in the other window and
@@ -93,7 +109,7 @@ editor on its own.
 to replace the upload function. The [reference client](https://github.com/reglyph/chats/blob/develop/integration/reference/client.ts)
 and [upload callback type](https://github.com/reglyph/chats/blob/develop/integration/reference/files.ts) are examples in this
 repository. In your own app, wire [ChatInput](https://github.com/reglyph/chats/blob/develop/src/components/ChatInput/README.md#reply-with-a-file)
-to your state through `onFileSelect`, `attachment` and `filePolicy`. Customize
+to your state through `withAttachments`, `onFilesSelect`, `attachments` and `filePolicy`. Customize
 [MessageList](https://github.com/reglyph/chats/blob/develop/src/components/MessageList/README.md#replies-and-attachments)
 with `renderAttachment`, `renderQuote` and `renderReplyButton`.
 

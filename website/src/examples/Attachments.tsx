@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ChatInput,
+  MessageList,
+  createLocalAttachment,
   type Attachment,
+  type ChatMessage,
   type DraftAttachment,
 } from '@reglyph/chats';
 
@@ -18,11 +21,59 @@ const drafts: Record<string, DraftAttachment> = {
 };
 
 export default function Attachments({
-  variant = 'ready',
+  variant = 'album',
 }: {
   variant?: string;
 }) {
+  if (variant === 'album') return <Album />;
   return <FileDraft key={variant} initial={drafts[variant]} />;
+}
+
+function Album() {
+  const [text, setText] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: '1',
+      createdAt: '2026-03-04T20:30:00Z',
+      type: 'incoming',
+      text: 'Could you send the photos and the itinerary?',
+    },
+  ]);
+  const [urls] = useState(() => new Set<string>());
+  useEffect(
+    () => () => urls.forEach((url) => URL.revokeObjectURL(url)),
+    [urls],
+  );
+
+  return (
+    <>
+      <MessageList
+        messages={messages}
+        style={{ flex: 'auto', maxHeight: 400 }}
+      />
+      <ChatInput
+        withAttachments
+        value={text}
+        onValueChange={setText}
+        onSend={({ text, files }) => {
+          const attachments = files?.map(createLocalAttachment);
+          attachments?.forEach((file) => urls.add(file.url));
+          const createdAt = new Date().toISOString();
+          setMessages((rows) => [
+            ...rows,
+            {
+              id: String(rows.length + 1),
+              createdAt,
+              type: 'outgoing',
+              text,
+              attachments,
+            },
+          ]);
+          setText('');
+        }}
+      />
+    </>
+  );
 }
 
 function FileDraft({ initial }: { initial: DraftAttachment }) {

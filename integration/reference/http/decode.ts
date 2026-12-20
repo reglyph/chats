@@ -69,10 +69,12 @@ export function filePolicy(
   if (data === undefined) return;
   const policy = object(data);
   const types = alternate ? policy.types : policy.accept;
+  const count = alternate ? policy.count : policy.maxFiles;
   if (!Array.isArray(types) || !types.length) invalid();
   return {
     accept: types.map(field),
     maxBytes: positiveInt(alternate ? policy.bytes : policy.maxBytes),
+    ...(count !== undefined && { maxFiles: positiveInt(count) }),
   };
 }
 
@@ -115,9 +117,20 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
   const unavailable = alternate ? row.deleted : row.unavailable;
   if (unavailable !== undefined && typeof unavailable !== 'boolean') invalid();
   const file = alternate ? row.asset : row.attachment;
+  const files = alternate ? row.assets : row.attachments;
+  let attachments: Attachment[] | undefined;
+  if (!unavailable && files !== undefined) {
+    if (file !== undefined || !Array.isArray(files) || !files.length) invalid();
+    attachments = files.map((item) => attachment(item, alternate));
+    if (new Set(attachments.map((item) => item.id)).size !== attachments.length)
+      invalid();
+  }
   const reference = alternate ? row.reference : row.replyTo;
   const body = unavailable ? '' : alternate ? row.content : row.body;
-  if (typeof body !== 'string' || (!body.trim() && !unavailable && !file))
+  if (
+    typeof body !== 'string' ||
+    (!body.trim() && !unavailable && !file && !attachments)
+  )
     invalid();
   return {
     id: field(alternate ? row.message_id : row.id),
@@ -127,6 +140,7 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
     senderId: field(alternate ? row.author : row.senderId),
     body,
     ...(unavailable && { unavailable }),
+    ...(attachments && { attachments }),
     ...(!unavailable &&
       file !== undefined && { attachment: attachment(file, alternate) }),
     ...(!unavailable &&

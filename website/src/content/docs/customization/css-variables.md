@@ -34,25 +34,32 @@ For example, use the following rules with `<ChatContainer className="orders">`.
 | `--rg-danger`        | `#b42338` | `#ff98a7` | Input errors                      |
 | `--rg-border`        | `#d7dbe3` | `#424856` | Dividers                          |
 
-The focus outline uses `--rg-focus-ring`, which defaults to `var(--rg-accent)`.
+Chat controls use an inset shadow for keyboard focus and a system outline
+in forced colors mode. Customize the indicator with `:focus-visible`.
 
 ## Layout
 
-| Variable                 | Default               | Effect                                      |
-| ------------------------ | --------------------- | ------------------------------------------- |
-| `--rg-spacing-base`      | `2px`                 | Multiplier for spacing values               |
-| `--rg-message-gap`       | `var(--rg-spacing-4)` | Gap within a group, initially 8px           |
-| `--rg-group-gap`         | `var(--rg-spacing-8)` | Gap between groups, initially 16px          |
-| `--rg-message-max-width` | `80%`                 | Maximum bubble width                        |
-| `--rg-radius-message`    | `8px`                 | Bubble corner radius                        |
-| `--rg-radius-input`      | `8px`                 | Input and send button corners               |
-| `--rg-icon-size`         | `20px`                | Built-in send icon                          |
-| `--rg-avatar-size`       | `40px`                | Avatar size when the `size` prop is omitted |
-| `--rg-media-width`       | `240px`               | Reserved width for unsized media            |
-| `--rg-media-ratio`       | `4 / 3`               | Reserved aspect ratio for unsized media     |
-| `--rg-scrollbar-width`   | `thin`                | Native scrollbar width                      |
-| `--rg-scrollbar-thumb`   | `var(--rg-accent)`    | Scrollbar thumb color                       |
-| `--rg-scrollbar-track`   | `transparent`         | Scrollbar track color                       |
+| Variable                      | Default                                         | Effect                                      |
+| ----------------------------- | ----------------------------------------------- | ------------------------------------------- |
+| `--rg-spacing-base`           | `2px`                                           | Multiplier for spacing values               |
+| `--rg-message-gap`            | `var(--rg-spacing-4)`                           | Gap within a group, initially 8px           |
+| `--rg-group-gap`              | `var(--rg-spacing-8)`                           | Gap between groups, initially 16px          |
+| `--rg-message-max-width`      | `80%`                                           | Maximum bubble width                        |
+| `--rg-message-duration`       | `180ms`                                         | Duration of new message animations          |
+| `--rg-input-disabled-opacity` | `0.48`                                          | Opacity of a disabled composer              |
+| `--rg-radius-message`         | `8px`                                           | Bubble corner radius                        |
+| `--rg-radius-input`           | `8px`                                           | Input and send button corners               |
+| `--rg-icon-size`              | `20px`                                          | Built-in send icon                          |
+| `--rg-avatar-size`            | `40px`                                          | Avatar size when the `size` prop is omitted |
+| `--rg-media-width`            | `240px`                                         | Reserved width for unsized media            |
+| `--rg-media-ratio`            | `4 / 3`                                         | Reserved aspect ratio for unsized media     |
+| `--rg-scrollbar-width`        | `5px`                                           | Width of the overlay track and thumb        |
+| `--rg-scrollbar-inset`        | `3px`                                           | Gap at the right edge and both ends         |
+| `--rg-scrollbar-radius`       | `999px`                                         | Track and thumb corner radius               |
+| `--rg-scrollbar-min-size`     | `28px`                                          | Minimum thumb height                        |
+| `--rg-scrollbar-thumb`        | Text color at 30% opacity                       | Thumb color                                 |
+| `--rg-scrollbar-thumb-hover`  | Custom thumb color or text color at 50% opacity | Thumb color on hover and drag               |
+| `--rg-scrollbar-track`        | `transparent`                                   | Scrollbar track color                       |
 
 `--rg-spacing-0` through `--rg-spacing-10` multiply the base by their numeric suffix. `--rg-spacing-half` uses half the base. Adjust the two gap variables directly if you want to change message spacing while keeping the rest of the layout intact.
 

@@ -20,17 +20,18 @@ Keep the contents non-interactive. To use a link instead of a button, provide `r
 
 The ref and native attributes go to `<button type="button">`. Call `preventDefault()` in `onClick` to cancel selection.
 
-| Prop           | Type                         | Default       | Description                                  |
-| -------------- | ---------------------------- | ------------- | -------------------------------------------- |
-| `item`         | `DialogSummary`              | **Required**  | Conversation data shown on the card.         |
-| `active`       | `boolean`                    | `false`       | Highlights the card and sets `aria-current`. |
-| `onSelect`     | `(id: string) => void`       | —             | Receives the selected conversation ID.       |
-| `avatar`       | `ReactNode`                  | Avatar        | Replaces the photo or initials.              |
-| `status`       | `ReactNode`                  | Item status   | Replaces the presence indicator.             |
-| `badge`        | `ReactNode`                  | —             | Extra label next to the title.               |
-| `error`        | `ReactNode`                  | —             | Replaces the last-message preview.           |
-| `formatTime`   | `(iso: string) => ReactNode` | HH:mm         | Formats the update time.                     |
-| `formatUnread` | `(count: number) => string`  | English label | Names the unread count for screen readers.   |
+| Prop           | Type                         | Default       | Description                                                                          |
+| -------------- | ---------------------------- | ------------- | ------------------------------------------------------------------------------------ |
+| `item`         | `DialogSummary`              | **Required**  | Conversation data shown on the card.                                                 |
+| `active`       | `boolean`                    | `false`       | Highlights the card and sets `aria-current`.                                         |
+| `onSelect`     | `(id: string) => void`       | —             | Receives the selected conversation ID.                                               |
+| `avatar`       | `ReactNode`                  | Avatar        | Replaces the photo or initials.                                                      |
+| `status`       | `ReactNode`                  | Item status   | Replaces the presence indicator.                                                     |
+| `badge`        | `ReactNode`                  | —             | Extra label next to the title.                                                       |
+| `receipt`      | `ReactNode`                  | —             | Delivery indicator after the preview. Errors and unread counts take priority.        |
+| `error`        | `ReactNode`                  | —             | Replaces the last-message preview.                                                   |
+| `formatTime`   | `(iso: string) => ReactNode` | HH:mm         | Overrides the visible update time. The tooltip keeps the chat's date, time and zone. |
+| `formatUnread` | `(count: number) => string`  | English label | Names the unread count for screen readers.                                           |
 
 ### DialogSummary
 

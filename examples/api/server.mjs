@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { ApiError, createStore } from './store.mjs';
-import { filePolicy, readUpload } from './upload.mjs';
+import { filePolicy } from './filePolicy.mjs';
+import { readUpload } from './upload.mjs';
 
 const origins = new Set([
   'http://127.0.0.1:5189',
@@ -44,6 +45,7 @@ function alternateRow(row) {
     receipt: { sent: 1, delivered: 2, seen: 3 }[row.delivery],
     deleted: row.unavailable,
     asset: attachment && alternateAsset(attachment),
+    assets: row.attachments?.map(alternateAsset),
     reference: replyTo && {
       key: replyTo.id,
       label: replyTo.author,
@@ -113,7 +115,11 @@ async function handle(request, response, store) {
               user: session.viewerId,
               thread: session.dialogId,
               token: session.token,
-              limits: { types: filePolicy.accept, bytes: filePolicy.maxBytes },
+              limits: {
+                types: filePolicy.accept,
+                bytes: filePolicy.maxBytes,
+                count: filePolicy.maxFiles,
+              },
             }
           : { ...session, filePolicy },
       );
@@ -201,6 +207,7 @@ async function handle(request, response, store) {
               clientId: body.request_id,
               text: body.content,
               attachmentId: body.asset_key,
+              attachmentIds: body.asset_keys,
               replyToId: body.reference_key,
             }
           : body,

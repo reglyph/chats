@@ -3,7 +3,11 @@ import type { ChatInputLabels } from './types/common.js';
 const fileTypes = new Map([
   ['image/png', 'PNG'],
   ['image/jpeg', 'JPEG'],
+  ['image/gif', 'GIF'],
+  ['image/webp', 'WebP'],
   ['text/plain', 'TXT'],
+  ['application/pdf', 'PDF'],
+  ['*/*', 'All files'],
 ]);
 
 // Keep the advertised limit exact even when the file size formatter rounds.
@@ -13,18 +17,29 @@ function limit(bytes: number) {
   return `${bytes} B`;
 }
 
-export const defaultLabels: ChatInputLabels = {
+export const defaultLabels: Required<ChatInputLabels> = {
   replyingTo: (author) => `Replying to ${author}`,
   unavailable: 'Original message unavailable',
   cancelReply: 'Cancel reply',
   attachFile: 'Attach file',
   replaceFile: 'Replace file',
-  fileLimits: ({ accept, maxBytes }) => {
+  fileLimits: ({ accept, maxBytes, maxFiles }) => {
     const types = accept.map((type) => fileTypes.get(type) ?? type);
+    if (maxFiles) return `Up to ${maxFiles} files · ${limit(maxBytes)} each`;
     return `${types.join(', ')} · Up to ${limit(maxBytes)}`;
   },
   uploading: 'Uploading…',
   ready: 'Ready to send',
   retryUpload: 'Retry upload',
   removeAttachment: 'Remove attachment',
+  dropFiles: 'Drop files here',
+  caption: 'Add a caption…',
+  tooManyFiles: (maximum) =>
+    `Select up to ${maximum} ${maximum === 1 ? 'file' : 'files'} per message.`,
+  invalidFile: (file, policy) =>
+    !file.size
+      ? 'This file is empty.'
+      : file.size > policy.maxBytes
+        ? `File too large. Maximum size is ${limit(policy.maxBytes)}.`
+        : 'Unsupported file type.',
 };

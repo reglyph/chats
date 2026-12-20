@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}dialog-list';
 
@@ -11,9 +12,13 @@ $block: '.#{variables.$ns}dialog-list';
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  scrollbar-width: var(--rg-scrollbar-width, thin);
-  scrollbar-color: var(--rg-scrollbar-thumb, var(--rg-accent, #3755cf))
-    var(--rg-scrollbar-track, transparent);
+  scrollbar-width: none;
+
+  @include focus.indicator;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   &__state {
     display: flex;
@@ -36,8 +41,6 @@ $block: '.#{variables.$ns}dialog-list';
     text-decoration: underline;
     cursor: pointer;
 
-    &:focus-visible {
-      outline: 2px solid currentcolor;
-    }
+    @include focus.indicator;
   }
 }

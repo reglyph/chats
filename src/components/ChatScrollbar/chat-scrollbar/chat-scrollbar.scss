@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}chat-scrollbar';
 
@@ -7,12 +8,91 @@ $block: '.#{variables.$ns}chat-scrollbar';
   min-inline-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: var(--rg-scrollbar-width, thin);
-  scrollbar-color: var(--rg-scrollbar-thumb, var(--rg-accent, #3755cf))
-    var(--rg-scrollbar-track, transparent);
+  scrollbar-width: none;
 
-  &:focus-visible {
-    outline: 2px solid var(--rg-focus-ring, #3755cf);
-    outline-offset: -2px;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include focus.indicator;
+
+  // The zero-height anchor stays at the top of the scrollport without
+  // adding a column or changing the available message width.
+  &__overlay {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    direction: ltr;
+    block-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    overflow-anchor: none;
+  }
+
+  &__track {
+    --rg-rail-gap: var(--rg-scrollbar-inset, 3px);
+
+    position: absolute;
+    inset-block-start: var(--rg-rail-gap);
+    inset-inline-end: calc(var(--rg-rail-gap) - var(--rg-rail-padding));
+    block-size: max(0px, var(--rg-rail-height) - 2 * var(--rg-rail-gap));
+    inline-size: var(--rg-scrollbar-width, 5px);
+    border-radius: var(--rg-scrollbar-radius, 999px);
+    background: var(--rg-scrollbar-track, transparent);
+    opacity: 0;
+    visibility: hidden;
+    user-select: none;
+    touch-action: none;
+
+    &:is([data-hover], [data-dragging]) {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity 160ms ease,
+        visibility 160ms;
+    }
+
+    // Make the slim grip easier to catch without widening its painted edge.
+    &::before {
+      position: absolute;
+      content: '';
+      inset: 0;
+      inset-inline-start: -4px;
+    }
+  }
+
+  &__thumb {
+    --rg-rail-size: min(
+      100%,
+      max(var(--rg-scrollbar-min-size, 28px), var(--rg-rail-ratio))
+    );
+
+    position: absolute;
+    inset-block-start: calc(
+      (100% - var(--rg-rail-size)) * var(--rg-rail-progress, 0)
+    );
+    inline-size: 100%;
+    block-size: var(--rg-rail-size);
+    border-radius: inherit;
+    background: var(
+      --rg-scrollbar-thumb,
+      color-mix(in srgb, currentcolor 30%, transparent)
+    );
+  }
+
+  &__track:is(:hover, [data-dragging]) &__thumb {
+    background: var(
+      --rg-scrollbar-thumb-hover,
+      var(
+        --rg-scrollbar-thumb,
+        color-mix(in srgb, currentcolor 50%, transparent)
+      )
+    );
   }
 }

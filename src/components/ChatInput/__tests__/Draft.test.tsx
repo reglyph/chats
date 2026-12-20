@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatContainer } from '../../ChatContainer/index.js';
+import { ChatSidebar } from '../../ChatSidebar/index.js';
 import { ChatInput, type ChatInputProps } from '../index.js';
 
 const replyTo = {
@@ -41,6 +43,195 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
 }
 
 describe('ChatInput drafts', () => {
+  it('opts into local files with one flag and appends dropped and pasted files in order', () => {
+    const { field, send, props, container, rerender } = setup({
+      withAttachments: true,
+      value: '',
+    });
+    const picker =
+      container.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(picker.multiple).toBe(true);
+    const files = ['first.txt', 'second.zip', 'third.pdf'].map(
+      (name) => new File(['hello'], name),
+    );
+    fireEvent.change(picker, { target: { files: [files[0]] } });
+    fireEvent.paste(field, { clipboardData: { files: [files[1]] } });
+    fireEvent.dragOver(field, { dataTransfer: { types: ['Files'] } });
+    expect(screen.getByText('Drop files here')).toBeVisible();
+    fireEvent.drop(field, { dataTransfer: { files: [files[2]] } });
+    expect(screen.queryByText('Drop files here')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove attachment second.zip' }),
+    );
+    fireEvent.click(send);
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
+      text: '',
+      files: [files[0], files[2]],
+    });
+    expect(send).toBeDisabled();
+    fireEvent.change(picker, { target: { files } });
+    rerender(<ChatInput {...props} withAttachments={false} />);
+    expect(screen.queryByRole('button', { name: 'Attach file' })).toBeNull();
+    expect(send).toBeDisabled();
+    rerender(<ChatInput {...props} />);
+    expect(send).toBeDisabled();
+  });
+
+  it('keeps drops out of hidden threads, sidebars and nested chats', () => {
+    const hidden = vi.fn();
+    const visible = vi.fn();
+    const props = {
+      value: '',
+      onValueChange: vi.fn(),
+      onSend: vi.fn(),
+      withAttachments: true,
+    };
+    render(
+      <ChatContainer>
+        <ChatSidebar>Inbox</ChatSidebar>
+        <div hidden>
+          <ChatInput {...props} onFilesSelect={hidden} />
+        </div>
+        <ChatContainer>Other chat</ChatContainer>
+        <div>History</div>
+        <ChatInput {...props} onFilesSelect={visible} />
+      </ChatContainer>,
+    );
+    const files = [new File(['ok'], 'a.txt')];
+    const dataTransfer = { types: ['Files'], files };
+    for (const text of ['Inbox', 'Other chat']) {
+      const target = screen.getByText(text);
+      fireEvent.dragOver(target, { dataTransfer });
+      expect(screen.queryByText('Drop files here')).toBeNull();
+      fireEvent.drop(target, { dataTransfer });
+    }
+    expect(visible).not.toHaveBeenCalled();
+    fireEvent.drop(screen.getByText('History'), { dataTransfer });
+    fireEvent.drop(screen.getByRole('textbox'), { dataTransfer });
+    expect(visible).toHaveBeenCalledTimes(2);
+    expect(visible).toHaveBeenCalledWith(files);
+    expect(hidden).not.toHaveBeenCalled();
+  });
+
+  it('respects cancelled drops and clears the drop prompt while disabled', () => {
+    const onFilesSelect = vi.fn();
+    const { field, rerender, props } = setup({
+      withAttachments: true,
+      onFilesSelect,
+      onDrop: (event) => event.preventDefault(),
+    });
+    const dataTransfer = {
+      types: ['Files'],
+      files: [new File(['ok'], 'a.txt')],
+    };
+    fireEvent.drop(field, { dataTransfer });
+    expect(onFilesSelect).not.toHaveBeenCalled();
+    fireEvent.dragOver(field, { dataTransfer });
+    expect(screen.getByText('Drop files here')).toBeVisible();
+    rerender(<ChatInput {...props} disabled />);
+    rerender(<ChatInput {...props} />);
+    expect(screen.queryByText('Drop files here')).toBeNull();
+  });
+
+  it('rechecks the current limit before submitting an existing selection', () => {
+    const { field, props, send, rerender } = setup({ withAttachments: true });
+    const files = ['a.txt', 'b.txt'].map(
+      (name) => new File(['ok'], name, { type: 'text/plain' }),
+    );
+    fireEvent.paste(field, { clipboardData: { files } });
+    rerender(
+      <ChatInput {...props} filePolicy={{ ...filePolicy, maxFiles: 1 }} />,
+    );
+    expect(send).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('up to 1 file');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(props.onSend).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove attachment a.txt' }),
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(send);
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
+      text: props.value,
+      files: [files[1]],
+    });
+  });
+
+  it('blocks picker, paste and drop when explicitly disabled even with an upload handler', () => {
+    const onFilesSelect = vi.fn();
+    const { container, field } = setup({
+      withAttachments: false,
+      filePolicy,
+      onFilesSelect,
+    });
+    const files = [new File(['ok'], 'a.txt')];
+    fireEvent.paste(field, { clipboardData: { files } });
+    fireEvent.drop(field, { dataTransfer: { files } });
+    expect(onFilesSelect).not.toHaveBeenCalled();
+    expect(container.querySelector('input[type=file]')).toBeNull();
+    expect(field).not.toHaveAttribute('withattachments');
+  });
+
+  it('enforces count, type and size for local drafts and keeps previous selections', () => {
+    const { send, container, props } = setup({
+      withAttachments: true,
+      filePolicy: { maxFiles: 2, maxBytes: 2, accept: ['.txt'] },
+    });
+    const picker = container.querySelector('input[type=file]')!;
+    const ok = new File(['hi'], 'a.TXT');
+    fireEvent.change(picker, { target: { files: [ok] } });
+    fireEvent.change(picker, { target: { files: [ok, ok] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('up to 2 files');
+    for (const invalid of [
+      new File(['hello'], 'long.txt'),
+      new File(['!'], 'unknown.bin'),
+    ]) {
+      fireEvent.change(picker, { target: { files: [invalid] } });
+      expect(send).toBeDisabled();
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Remove attachment ' + invalid.name,
+        }),
+      );
+    }
+    fireEvent.click(send);
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
+      text: props.value,
+      files: [ok],
+    });
+  });
+
+  it('keeps individual actions and sends all uploaded IDs with the quote, only when ready', () => {
+    const onRemoveAttachment = vi.fn();
+    const onRetryUpload = vi.fn();
+    const { props, rerender, send } = setup({
+      withAttachments: true,
+      attachments: [ready, failed],
+      onRemoveAttachment,
+      onRetryUpload,
+      replyTo,
+    });
+    expect(send).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Retry upload/ }));
+    expect(onRetryUpload).toHaveBeenCalledWith(1);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Remove attachment/ })[0],
+    );
+    expect(onRemoveAttachment).toHaveBeenCalledWith(0);
+    rerender(
+      <ChatInput
+        {...props}
+        attachments={[ready, { ...ready, file: { ...file, id: 'second' } }]}
+      />,
+    );
+    fireEvent.click(send);
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
+      text: props.value,
+      attachmentIds: [file.id, 'second'],
+      replyToId: replyTo.id,
+    });
+  });
+
   it('strips stale quote fields before invoking a custom draft preview', () => {
     const renderReply = vi.fn(() => 'Removed');
     const { send } = setup({

@@ -1,4 +1,5 @@
 import type { AdapterError, InboxAdapter } from '../types.js';
+import { filePolicy as demoPolicy } from '../../../examples/api/filePolicy.mjs';
 import {
   attachment,
   dialogs,
@@ -148,7 +149,24 @@ export function createHttpAdapter({
       };
     },
 
-    async send({ dialogId, clientId, text, attachmentId, replyToId, signal }) {
+    async send({
+      dialogId,
+      clientId,
+      text,
+      files,
+      attachmentId,
+      attachmentIds,
+      replyToId,
+      signal,
+    }) {
+      if (files?.length) {
+        throw {
+          scope: 'operation',
+          code: 'UPLOAD_REQUIRED',
+          retryable: false,
+          rejected: true,
+        } satisfies AdapterError;
+      }
       const fault = nextFailure?.();
       const data = await request(
         `${dialog(dialogId)}/messages`,
@@ -158,20 +176,25 @@ export function createHttpAdapter({
               request_id: clientId,
               content: text,
               asset_key: attachmentId,
+              asset_keys: attachmentIds,
               reference_key: replyToId,
             }
-          : { clientId, text, attachmentId, replyToId },
+          : { clientId, text, attachmentId, attachmentIds, replyToId },
         {
           'X-Demo-Idempotent': String(idempotentSend),
           ...(fault && { 'X-Demo-Failure': fault }),
         },
       );
       const saved = message(alternate ? data.record : data, alternate);
+      const expected = attachmentIds ?? (attachmentId ? [attachmentId] : []);
+      const confirmed =
+        saved.attachments ?? (saved.attachment ? [saved.attachment] : []);
       if (
         saved.clientId !== clientId ||
         saved.senderId !== viewer ||
         (!saved.unavailable &&
-          (saved.attachment?.id !== attachmentId ||
+          (confirmed.length !== expected.length ||
+            confirmed.some((file, index) => file.id !== expected[index]) ||
             saved.replyTo?.id !== replyToId))
       ) {
         throw {
@@ -205,7 +228,7 @@ export function createHttpAdapter({
       if (
         !(blob instanceof Blob) ||
         !blob.size ||
-        !['image/png', 'image/jpeg', 'text/plain'].includes(blob.type)
+        !demoPolicy.accept.includes(blob.type)
       ) {
         throw {
           scope: 'resource',

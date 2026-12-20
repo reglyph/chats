@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ScrollOverlay } from '../ChatScrollbar/ScrollOverlay.js';
 import { DialogCard } from '../DialogCard/index.js';
 import { Loader } from '../Loader/index.js';
 import { dialogList } from './dialog-list/dialog-list.js';
@@ -37,6 +38,7 @@ export const DialogList = React.forwardRef<HTMLUListElement, DialogListProps>(
   (
     {
       items,
+      withScrollbar,
       activeId,
       onSelect,
       filtered,
@@ -99,6 +101,7 @@ export const DialogList = React.forwardRef<HTMLUListElement, DialogListProps>(
           if (!event.defaultPrevented) moveFocus(event);
         }}
       >
+        <ScrollOverlay as="li" enabled={withScrollbar} />
         {status && (
           <li className={dialogList('state')}>
             {renderState ? renderState(status) : status.defaultNode}

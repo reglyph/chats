@@ -3,6 +3,7 @@ import { formatFileSize as defaultSize } from '../Message/file.js';
 import { chatInput } from './chat-input/chat-input.js';
 import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';
 import { FilePicker } from './FilePicker.js';
+import { useAttachments } from './useAttachments.js';
 import { defaultLabels } from './labels.js';
 import { ActionButton } from './ActionButton.js';
 import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
@@ -13,18 +14,21 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       value,
       onValueChange,
       onSend,
-      error,
+      'error': hostError,
       sendLabel = 'Send',
       'labels': overrides,
       replyTo,
       onClearReply,
+      withAttachments,
       attachment,
+      attachments,
       onRetryUpload,
       onRemoveAttachment,
       trustedAttachmentOrigins,
       formatFileSize = defaultSize,
       filePolicy,
       onFileSelect,
+      onFilesSelect,
       renderAttachButton,
       renderAttachment,
       renderReply,
@@ -42,6 +46,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     },
     ref,
   ) => {
+    const root = React.useRef<HTMLDivElement>(null);
     const field = React.useRef<HTMLTextAreaElement>(null);
     const sendButton = React.useRef<HTMLButtonElement>(null);
     const composing = React.useRef(false);
@@ -52,15 +57,25 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
 
     const labels = { ...defaultLabels, ...overrides };
     const locked = Boolean(disabled || readOnly);
-    const picker =
-      filePolicy &&
-      filePolicy.accept.length > 0 &&
-      filePolicy.maxBytes > 0 &&
-      onFileSelect;
+    const files = useAttachments(
+      {
+        withAttachments,
+        attachment,
+        attachments,
+        filePolicy,
+        onFileSelect,
+        onFilesSelect,
+        onRemoveAttachment,
+      },
+      labels,
+      locked,
+      root,
+    );
+    const error = hostError || files.error;
     const canSend =
       !locked &&
       replyTo?.state !== 'unavailable' &&
-      (attachment ? attachment.state === 'ready' : value.trim().length > 0);
+      (files.drafts.length ? files.ready : value.trim().length > 0);
 
     function draftAction(action?: () => void) {
       if (!action) return;
@@ -73,13 +88,12 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     function send() {
       if (!canSend || composing.current) return;
       field.current?.focus({ preventScroll: true });
-      onSend({
+      const accepted: unknown = onSend({
         text: value,
         ...(replyTo && { replyToId: replyTo.id }),
-        ...(attachment?.state === 'ready' && {
-          attachmentId: attachment.file.id,
-        }),
+        ...files.payload,
       });
+      if (accepted !== false) files.sent();
     }
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -120,9 +134,15 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
 
     return (
       <div
+        ref={root}
         hidden={rest.hidden}
-        className={chatInput({ files: Boolean(picker) })}
+        className={chatInput({ files: Boolean(files.picker), disabled })}
+        onPaste={files.paste}
+        onDrop={files.drop}
       >
+        {files.dragging && (
+          <div className={chatInput('drop')}>{labels.dropFiles}</div>
+        )}
         {replyTo && (
           <ReplyPreview
             id={replyId}
@@ -133,25 +153,44 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             render={renderReply}
           />
         )}
-        {attachment && (
-          <AttachmentPreview
+        {files.drafts.length > 0 && (
+          <div
+            className={chatInput('tray', { multiple: files.drafts.length > 1 })}
             id={fileId}
-            attachment={attachment}
-            labels={labels}
-            disabled={locked}
-            onRetry={draftAction(onRetryUpload)}
-            onRemove={draftAction(onRemoveAttachment)}
-            trustedAttachmentOrigins={trustedAttachmentOrigins}
-            formatFileSize={formatFileSize}
-            render={renderAttachment}
-          />
+          >
+            {files.drafts.map((draft, index) => (
+              <AttachmentPreview
+                key={draft.state === 'ready' ? 'file-' + draft.file.id : index}
+                id={fileId + '-' + index}
+                attachment={draft}
+                localFile={files.payload.files?.[index]}
+                labels={labels}
+                multiple={files.drafts.length > 1}
+                disabled={locked}
+                onRetry={draftAction(
+                  onRetryUpload && (() => onRetryUpload(index)),
+                )}
+                onRemove={draftAction(
+                  files.remove && (() => files.remove?.(index)),
+                )}
+                trustedAttachmentOrigins={trustedAttachmentOrigins}
+                formatFileSize={formatFileSize}
+                render={renderAttachment}
+              />
+            ))}
+          </div>
         )}
-        {picker && (
+        {files.picker && (
           <FilePicker
-            policy={filePolicy}
-            onFileSelect={picker}
-            label={attachment ? labels.replaceFile : labels.attachFile}
-            limits={labels.fileLimits(filePolicy)}
+            policy={files.picker}
+            multiple={files.multiple}
+            onSelect={files.select}
+            label={
+              attachment && !files.multiple
+                ? labels.replaceFile
+                : labels.attachFile
+            }
+            limits={labels.fileLimits(files.picker)}
             disabled={locked}
             render={renderAttachButton}
           />
@@ -163,7 +202,10 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             rest['aria-label'] ??
             (rest['aria-labelledby'] ? undefined : 'Message')
           }
-          placeholder={rest.placeholder ?? 'Type a message…'}
+          placeholder={
+            rest.placeholder ??
+            (files.drafts.length ? labels.caption : 'Type a message…')
+          }
           ref={field}
           className={chatInput('field', className)}
           value={value}
@@ -174,7 +216,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             [
               describedBy,
               replyTo && replyId,
-              attachment && fileId,
+              files.drafts.length > 0 && fileId,
               error && errorId,
             ]
               .filter(Boolean)

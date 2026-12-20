@@ -60,7 +60,7 @@ test('a deep link opens both HTTP clients under the same base path', async ({
     .locator('[data-message-id]')
     .filter({ hasText: 'Test the connected playground' });
   await message.getByRole('button', { name: 'Reply' }).click();
-  await peer.locator('input[type=file]').setInputFiles({
+  await peer.locator('.exchange input[type=file]').setInputFiles({
     name: 'pickup.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('Station'),

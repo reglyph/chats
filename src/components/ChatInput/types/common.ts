@@ -10,6 +10,10 @@ export interface SendPayload {
   text: string;
   /** The uploaded file ID. */
   attachmentId?: string;
+  /** Ordered IDs from the controlled attachments list. */
+  attachmentIds?: string[];
+  /** Original browser files when using the built-in picker without an uploader. */
+  files?: File[];
   /** The original message's server ID. */
   replyToId?: string;
 }
@@ -35,6 +39,10 @@ export interface ChatInputLabels {
   ready: string;
   retryUpload: string;
   removeAttachment: string;
+  dropFiles?: string;
+  caption?: string;
+  tooManyFiles?: (maximum: number) => string;
+  invalidFile?: (file: File, policy: FilePolicy) => string;
 }
 
 export interface ChatInputProps extends Omit<
@@ -43,21 +51,27 @@ export interface ChatInputProps extends Omit<
 > {
   value: string;
   onValueChange: (value: string) => void;
-  /** The host decides whether to accept the draft and clear the field. */
+  /** Return false synchronously to keep files in the built-in picker. */
   onSend: (payload: SendPayload) => void;
   error?: string;
   sendLabel?: string;
   labels?: Partial<ChatInputLabels>;
   replyTo?: Quote;
   onClearReply?: () => void;
+  /** Enable the built-in picker, paste and drag-and-drop. False disables attachments. */
+  withAttachments?: boolean;
   attachment?: DraftAttachment;
+  /** Controlled uploads, in selection order. Takes precedence over attachment. */
+  attachments?: readonly DraftAttachment[];
   /** Additional HTTPS origins allowed to provide image previews. */
   trustedAttachmentOrigins?: readonly string[];
-  /** The picker is available only with both a policy and a selection handler. */
+  /** Limits for the picker. The host must also validate files on upload. */
   filePolicy?: FilePolicy;
   onFileSelect?: (file: File) => void;
-  onRetryUpload?: () => void;
-  onRemoveAttachment?: () => void;
+  /** Append these files to the controlled draft. */
+  onFilesSelect?: (files: File[]) => void;
+  onRetryUpload?: (index: number) => void;
+  onRemoveAttachment?: (index: number) => void;
   formatFileSize?: (bytes: number) => string;
   renderReply?: (props: {
     replyTo: Quote;

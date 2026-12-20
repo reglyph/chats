@@ -1,10 +1,10 @@
 import * as React from 'react';
+import { useChatSettings } from '../ChatContainer/settings.js';
 import { Avatar } from '../Avatar/index.js';
 import { Status } from '../Status/index.js';
 import { dialogCard } from './dialog-card/dialog-card.js';
 import type { DialogCardProps } from './types/common.js';
 
-const clockTime = (iso: string) => iso.slice(11, 16);
 const unreadLabel = (count: number) =>
   count === 1 ? '1 unread message' : `${count} unread messages`;
 
@@ -17,8 +17,9 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
       avatar = <Avatar decorative name={item.title} src={item.avatarUrl} />,
       status = item.status && <Status compact status={item.status} />,
       badge,
+      receipt,
       error,
-      formatTime = clockTime,
+      formatTime,
       formatUnread = unreadLabel,
       onClick,
       className,
@@ -27,6 +28,7 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
     ref,
   ) => {
     const { id, title, preview, updatedAt, unreadCount } = item;
+    const { clock } = useChatSettings();
     return (
       <button
         type="button"
@@ -56,17 +58,21 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
               <span className={dialogCard('badge')}>{badge}</span>
             )}{' '}
             {updatedAt && (
-              <time className={dialogCard('time')} dateTime={updatedAt}>
-                {formatTime(updatedAt)}
+              <time
+                className={dialogCard('time')}
+                dateTime={updatedAt}
+                title={clock.tooltip(updatedAt)}
+              >
+                {(formatTime ?? clock.time)(updatedAt)}
               </time>
             )}
           </span>{' '}
-          {(error || preview || unreadCount > 0) && (
+          {(error || preview || unreadCount > 0 || receipt != null) && (
             <span className={dialogCard('line')}>
               <bdi className={dialogCard('preview', { error: Boolean(error) })}>
                 {error || preview}
               </bdi>{' '}
-              {unreadCount > 0 && (
+              {unreadCount > 0 ? (
                 <span
                   className={dialogCard('unread')}
                   role="img"
@@ -74,7 +80,9 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
                 >
                   {unreadCount}
                 </span>
-              )}
+              ) : !error && receipt != null ? (
+                <span className={dialogCard('receipt')}>{receipt}</span>
+              ) : null}
             </span>
           )}
         </span>

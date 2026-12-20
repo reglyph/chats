@@ -38,6 +38,12 @@ const size: Check = (value) =>
   typeof value === 'number'
     ? value <= 256
     : typeof value === 'string' && /^\d{1,3}(?:px|em|rem|%)$/.test(value);
+const historySettings = {
+  dateSeparators: (value: unknown) =>
+    value === false || oneOf('relative', 'date')(value),
+  messageAnimation: (value: unknown) =>
+    value === false || oneOf('fade', 'slide', 'scale')(value),
+};
 const common = {
   'aria-label': text,
   'title': text,
@@ -59,7 +65,10 @@ function group(...args: Parameters<typeof leaf>): Tag {
 // Bind each host value only to the prop it belongs to.
 const tags: Record<string, Tag> = {
   'ChatContainer': group(ChatContainer, {
+    ...historySettings,
+    timeZone: text,
     className: oneOf('panel'),
+    withScrollbar: flag,
     accent: { bind: 'accent', literal: oneOf(...chatAccents) },
     theme: { bind: 'theme', literal: oneOf('light', 'dark') },
   }),
@@ -77,6 +86,8 @@ const tags: Record<string, Tag> = {
     MessageList,
     {
       messages: { bind: 'messages' },
+      ...historySettings,
+      withScrollbar: flag,
       formatTime: { bind: 'formatTime' },
       renderBody: { bind: 'renderBody' },
       renderMeta: { bind: 'renderMeta' },
@@ -93,6 +104,7 @@ const tags: Record<string, Tag> = {
       error: { bind: 'error', literal: text },
       disabled: { bind: 'disabled', literal: flag },
       readOnly: flag,
+      withAttachments: flag,
       placeholder: text,
       sendLabel: text,
     },

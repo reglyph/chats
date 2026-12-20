@@ -95,7 +95,8 @@ it('keeps stable rows on prepend and can wrap or replace the entire message', ()
     />,
   );
   const row = screen.getByRole('article').parentElement;
-  expect(screen.getByText('19:24')).toBeInTheDocument();
+  const localTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(entry.createdAt));
+  expect(screen.getByText(localTime)).toBeInTheDocument();
   rerender(
     <MessageList
       messages={[
@@ -114,7 +115,7 @@ it('keeps stable rows on prepend and can wrap or replace the entire message', ()
   );
   expect(screen.getByText('New body').parentElement).toBe(row);
   expect(screen.getByText('Yesterday')).toBeInTheDocument();
-  expect(screen.queryByText('19:24')).toBeNull();
+  expect(screen.queryByText(localTime)).toBeNull();
 });
 
 it('follows incoming rows within 48px of the end and always shows a new outgoing row', () => {

@@ -25,4 +25,6 @@ export type DraftAttachment =
 export interface FilePolicy {
   accept: readonly string[];
   maxBytes: number;
+  /** Maximum number of files per message. */
+  maxFiles?: number;
 }

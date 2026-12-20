@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { filePolicy } from './filePolicy.mjs';
 
 export class ApiError extends Error {
   constructor(status, code, scope = 'operation') {
@@ -64,15 +65,31 @@ function cursor(value, max) {
   return Number(value);
 }
 
-function fingerprint(body, attachmentId, replyToId) {
+function fingerprint(body, attachmentIds, replyToId) {
   return createHash('sha256')
-    .update(JSON.stringify([body, attachmentId, replyToId]))
+    .update(JSON.stringify([body, attachmentIds, replyToId]))
     .digest('hex');
+}
+
+function attachmentsOf(row) {
+  return row.attachments ?? (row.attachment ? [row.attachment] : []);
+}
+
+function savedFingerprint(row) {
+  return fingerprint(
+    row.body,
+    attachmentsOf(row).map((file) => file.id),
+    row.replyTo?.id,
+  );
 }
 
 function excerpt(row) {
   if (row.unavailable) return 'Message unavailable';
-  const text = row.body.trim() || row.attachment.name;
+  const text =
+    row.body.trim() ||
+    attachmentsOf(row)
+      .map((file) => file.name)
+      .join(', ');
   return Array.from(text).slice(0, 140).join('');
 }
 
@@ -161,7 +178,7 @@ function conversation(rows, quota) {
     },
 
     upload(viewerId, { name, type, data }) {
-      if (quota.count >= 512 || quota.bytes + data.length > 32 * 1024 * 1024) {
+      if (quota.count >= 512 || quota.bytes + data.length > 128 * 1024 * 1024) {
         throw new ApiError(507, 'STORAGE_FULL');
       }
       const attachment = {
@@ -189,16 +206,26 @@ function conversation(rows, quota) {
 
     send(
       senderId,
-      { clientId, text: body, attachmentId, replyToId },
+      { clientId, text: body, attachmentId, attachmentIds, replyToId },
       idempotent,
     ) {
+      const ids =
+        attachmentIds === undefined
+          ? attachmentId === undefined
+            ? []
+            : [attachmentId]
+          : attachmentIds;
       if (
         typeof clientId !== 'string' ||
         !clientId.trim() ||
         clientId.length > 128 ||
         typeof body !== 'string' ||
-        (!body.trim() && !attachmentId) ||
-        (attachmentId !== undefined && typeof attachmentId !== 'string') ||
+        (attachmentIds !== undefined && attachmentId !== undefined) ||
+        !Array.isArray(ids) ||
+        ids.length > filePolicy.maxFiles ||
+        (!ids.length && (!body.trim() || attachmentIds !== undefined)) ||
+        ids.some((id) => typeof id !== 'string' || !id.trim()) ||
+        new Set(ids).size !== ids.length ||
         (replyToId !== undefined && typeof replyToId !== 'string') ||
         body.length > 4096
       ) {
@@ -210,13 +237,8 @@ function conversation(rows, quota) {
         );
         if (existing) {
           const previous =
-            deletedRequests.get(existing.id) ??
-            fingerprint(
-              existing.body,
-              existing.attachment?.id,
-              existing.replyTo?.id,
-            );
-          if (previous !== fingerprint(body, attachmentId, replyToId)) {
+            deletedRequests.get(existing.id) ?? savedFingerprint(existing);
+          if (previous !== fingerprint(body, ids, replyToId)) {
             throw new ApiError(409, 'KEY_CONFLICT');
           }
           return existing;
@@ -224,11 +246,9 @@ function conversation(rows, quota) {
       }
       if (rows.length >= 512) throw new ApiError(507, 'HISTORY_FULL');
       const replyTo = replyToId === undefined ? undefined : quote(replyToId);
-      const file =
-        attachmentId === undefined
-          ? undefined
-          : getFile(attachmentId, senderId, true);
-      if (file) file.published = true;
+      // Validate the entire selection before publishing any of its files.
+      const selected = ids.map((id) => getFile(id, senderId, true));
+      for (const file of selected) file.published = true;
       const seq = rows.length + 1;
       return save({
         id: randomUUID(),
@@ -236,7 +256,9 @@ function conversation(rows, quota) {
         clientId,
         senderId,
         body,
-        attachment: file?.attachment,
+        ...(attachmentIds
+          ? { attachments: selected.map((file) => file.attachment) }
+          : { attachment: selected[0]?.attachment }),
         replyTo,
         version: 1,
         createdAt: new Date().toISOString(),
@@ -250,14 +272,17 @@ function conversation(rows, quota) {
         throw new ApiError(403, 'MESSAGE_UNAVAILABLE', 'resource');
       }
       if (row.unavailable) return;
-      const { body, attachment, replyTo, ...metadata } = row;
+      const { body, attachment, attachments, replyTo, ...metadata } = row;
       if (row.clientId) {
-        deletedRequests.set(id, fingerprint(body, attachment?.id, replyTo?.id));
+        deletedRequests.set(
+          id,
+          savedFingerprint({ body, attachment, attachments, replyTo }),
+        );
       }
-      if (attachment) {
-        files.delete(attachment.id);
+      for (const file of attachmentsOf(row)) {
+        files.delete(file.id);
         quota.count--;
-        quota.bytes -= attachment.size;
+        quota.bytes -= file.size;
       }
       // Remove stale content even for callers replaying the initial cursor.
       // Keep the slots so existing cursors remain valid.

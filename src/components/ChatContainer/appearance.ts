@@ -5,3 +5,5 @@ export const ChatAppearance = createContext<{
   theme: ChatTheme;
   accent?: ChatAccent;
 }>({ theme: 'light' });
+
+export const ScrollbarEnabled = createContext(true);

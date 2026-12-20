@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { ChatScrollbarProps } from '../../ChatScrollbar/index.js';
 import type { DialogCardProps, DialogSummary } from '../../DialogCard/index.js';
 
 export interface DialogCardRenderProps {
@@ -16,10 +17,13 @@ export interface DialogListLabels {
   retry: string;
 }
 
-export interface DialogListProps extends Omit<
-  React.HTMLAttributes<HTMLUListElement>,
-  'children' | 'dangerouslySetInnerHTML' | 'onSelect'
-> {
+export interface DialogListProps
+  extends
+    Omit<
+      React.HTMLAttributes<HTMLUListElement>,
+      'children' | 'dangerouslySetInnerHTML' | 'onSelect' | 'style'
+    >,
+    Pick<ChatScrollbarProps, 'withScrollbar' | 'style'> {
   items: readonly DialogSummary[];
   activeId?: string;
   onSelect: (id: string) => void;

@@ -11,7 +11,7 @@ import { Message } from '@reglyph/chats';
   <Message.Sender name="Ari" />
   <Message.Body>Can I pick up my order?</Message.Body>
   <Message.Meta>
-    <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>
+    <Message.Time dateTime="2026-03-15T13:05:00Z" />
   </Message.Meta>
 </Message>;
 ```
@@ -51,7 +51,11 @@ Each part forwards its ref and native attributes. The parts also have named expo
 
 ### Message.Time
 
+The native `title` tooltip includes the date, time and zone from the nearest
+[ChatContainer or ChatProvider](../ChatContainer/README.md#time-zone-and-message-display).
+Pass your own `title` to override it.
+
 | Prop       | Type        | Default      | Description                             |
 | ---------- | ----------- | ------------ | --------------------------------------- |
 | `dateTime` | `string`    | **Required** | ISO timestamp for the `<time>` element. |
-| `children` | `ReactNode` | **Required** | Time formatted for the reader.          |
+| `children` | `ReactNode` | HH:mm        | Override the visible time.              |

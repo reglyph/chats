@@ -5,6 +5,7 @@ import type { ChatMessage } from '@reglyph/chats';
 function example(heading: string, support: boolean, history: ChatMessage[]) {
   return {
     'Chat.jsx': `<ChatContainer
+  withScrollbar
   className="panel"
   theme={theme}
   accent={accent}
@@ -20,11 +21,11 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
   />
   <MessageList
     messages={messages}
-    formatTime={formatTime}
     renderBody={renderBody}
     renderMeta={renderMeta}
   />
   <ChatInput
+    withAttachments
     disabled={disabled}
     error={error}
     value={draft}

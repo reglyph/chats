@@ -1,4 +1,5 @@
 export { Message } from './Message.js';
+export { createLocalAttachment } from './file.js';
 export {
   MessageBody,
   MessageMeta,

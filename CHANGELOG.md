@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Chat settings and playground
+
+- Added `ChatProvider` and panel overrides for `timeZone`, `dateSeparators`
+  and `messageAnimation`. Times use the client clock by default. Hover over
+  a timestamp to read the date, time and zone.
+- Day separators now default to Today, Yesterday and older calendar dates.
+  Select `"date"` or `false` to change the behavior.
+- New messages can fade, slide or scale into view. Animations respect reduced
+  motion. Disabled composers appear dimmed. Keyboard focus stays visible
+  inside controls without changing the layout.
+- Fixed scroll restoration when several images in one message finish loading.
+- Added the **Chats** playground with search, separate drafts, conversation
+  actions and a compact mobile layout.
+
+### Overlay scrollbars
+
+- Scrollable histories and dialog lists show a draggable thumb on hover.
+  The overlay takes no space in the layout. Use `withScrollbar={false}` on
+  `ChatContainer`, `MessageList`, `DialogList` or `ChatScrollbar` to hide it.
+- Customize the thumb, track, radius, inset and minimum size with CSS variables.
+  `--rg-scrollbar-width` now accepts a CSS length and defaults to `5px`.
+
+### Multiple attachments
+
+- Added `withAttachments` to `ChatInput` for file selection, paste and drop.
+  The built-in picker returns `files`. Controlled uploads return `attachmentIds`.
+- `MessageList` groups photos into a mosaic with a keyboard-accessible popup
+  and displays downloads for documents. Both HTTP examples support mixed
+  messages, per-file retries and deletion. Single-file integrations still work.
+- The playground opens settings and source code in nonmodal popups.
+
 ### Inbox and React support
 
 - Added `ChatSidebar`, `DialogList`, `DialogCard`, `Search` and `Status`.

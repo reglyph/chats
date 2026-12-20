@@ -1,4 +1,4 @@
-export function HttpDemo({ hidden }: { hidden: boolean }) {
+export default function HttpDemo({ hidden }: { hidden: boolean }) {
   return (
     <section hidden={hidden} aria-label="HTTP setup">
       <h2>Run the HTTP demo locally</h2>

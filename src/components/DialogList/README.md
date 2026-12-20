@@ -42,18 +42,19 @@ import { DialogCard, DialogList } from '@reglyph/chats';
 
 The ref and native attributes go to `<ul>`. Each [DialogSummary](../DialogCard/README.md#dialogsummary) needs an ID, title and unread count.
 
-| Prop           | Type                                          | Default           | Description                                                  |
-| -------------- | --------------------------------------------- | ----------------- | ------------------------------------------------------------ |
-| `items`        | `readonly DialogSummary[]`                    | **Required**      | Visible conversations in display order.                      |
-| `activeId`     | `string`                                      | —                 | ID of the selected conversation.                             |
-| `onSelect`     | `(id: string) => void`                        | **Required**      | Receives the conversation ID.                                |
-| `filtered`     | `boolean`                                     | `false`           | Switches empty text to “No matches”.                         |
-| `loading`      | `boolean`                                     | `false`           | Shows a loader when the list is empty.                       |
-| `error`        | `ReactNode`                                   | —                 | Shows an alert alongside any existing cards.                 |
-| `onRetry`      | `() => void`                                  | —                 | Adds a retry button to the error.                            |
-| `labels`       | `Partial<DialogListLabels>`                   | English           | Overrides the state and retry text.                          |
-| `formatTime`   | `(iso: string) => ReactNode`                  | HH:mm             | Formats each card’s timestamp.                               |
-| `formatUnread` | `(count: number) => string`                   | English label     | Names each unread count.                                     |
-| `renderCard`   | `(props: DialogCardRenderProps) => ReactNode` | DialogCard        | Replaces a card. Keep one focusable button or link per item. |
-| `renderState`  | `({ state, defaultNode }) => ReactNode`       | Built-in UI       | Replaces the loading, empty, no-match or error content.      |
-| `aria-label`   | `string`                                      | `"Conversations"` | Accessible name of the list.                                 |
+| Prop            | Type                                          | Default                     | Description                                                        |
+| --------------- | --------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| `items`         | `readonly DialogSummary[]`                    | **Required**                | Visible conversations in display order.                            |
+| `withScrollbar` | `boolean`                                     | Inherited, otherwise `true` | Show the [overlay scrollbar](../ChatScrollbar/README.md) on hover. |
+| `activeId`      | `string`                                      | —                           | ID of the selected conversation.                                   |
+| `onSelect`      | `(id: string) => void`                        | **Required**                | Receives the conversation ID.                                      |
+| `filtered`      | `boolean`                                     | `false`                     | Switches empty text to “No matches”.                               |
+| `loading`       | `boolean`                                     | `false`                     | Shows a loader when the list is empty.                             |
+| `error`         | `ReactNode`                                   | —                           | Shows an alert alongside any existing cards.                       |
+| `onRetry`       | `() => void`                                  | —                           | Adds a retry button to the error.                                  |
+| `labels`        | `Partial<DialogListLabels>`                   | English                     | Overrides the state and retry text.                                |
+| `formatTime`    | `(iso: string) => ReactNode`                  | HH:mm                       | Formats each card’s timestamp.                                     |
+| `formatUnread`  | `(count: number) => string`                   | English label               | Names each unread count.                                           |
+| `renderCard`    | `(props: DialogCardRenderProps) => ReactNode` | DialogCard                  | Replaces a card. Keep one focusable button or link per item.       |
+| `renderState`   | `({ state, defaultNode }) => ReactNode`       | Built-in UI                 | Replaces the loading, empty, no-match or error content.            |
+| `aria-label`    | `string`                                      | `"Conversations"`           | Accessible name of the list.                                       |

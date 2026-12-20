@@ -8,6 +8,24 @@ description: Prepend older messages, apply new revisions, and decide when to mar
 `createdAt` value with a time zone. Keep the same ID when the server
 confirms an outgoing message, even if it assigns a separate database ID.
 
+## Choose a time zone
+
+Set an IANA zone on [ChatContainer](/components/chat-container/) or wrap
+several conversations in `ChatProvider`. By default the browser supplies the
+zone. Times, day boundaries and the native timestamp tooltip use that clock.
+
+```tsx
+<ChatProvider timeZone="Europe/London" messageAnimation="slide">
+  <MessageList messages={messages} dateSeparators="relative" />
+</ChatProvider>
+```
+
+The default headings show **Today**, **Yesterday** and older dates. Use
+`dateSeparators="date"` for dates alone or `dateSeparators={false}` to
+hide automatic headings. Manual separators stay visible. A new message can
+fade, slide or scale into view. Set `messageAnimation={false}` to switch
+the effect off. Older pages load without animation.
+
 ## Load older messages
 
 Pass your application's state and handlers to the list. Keep the initial

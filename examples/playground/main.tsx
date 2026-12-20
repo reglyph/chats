@@ -1,5 +1,7 @@
 import { lazy, StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ChatProvider, type ChatSettings } from '@reglyph/chats';
+import { Preferences } from './Preferences';
 import { Demo } from './Demo';
 import { Source } from './Source';
 import { Icon } from './Icon';
@@ -7,6 +9,7 @@ import logo from './reglyph.svg';
 import './playground.css';
 
 const HttpDemo = lazy(() => import('./HttpDemo'));
+const Chats = lazy(() => import('./Chats'));
 const onLanding = import.meta.env.MODE === 'landing';
 // The public site must never connect to a visitor's loopback interface.
 const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
@@ -14,6 +17,7 @@ const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
 const views = [
   { id: 'support', label: 'Support', icon: 'headset' },
   { id: 'direct', label: 'Direct chat', icon: 'chat' },
+  { id: 'chats', label: 'Chats', icon: 'inbox' },
   { id: 'compare', label: 'Compare', icon: 'split' },
   { id: 'http', label: 'HTTP', icon: 'network' },
 ] as const;
@@ -21,11 +25,15 @@ const views = [
 type View = (typeof views)[number]['id'];
 
 export function Playground() {
-  const [view, setView] = useState<View>(
-    showHttp && new URLSearchParams(location.search).get('view') === 'http'
-      ? 'http'
-      : 'support',
-  );
+  const [view, setView] = useState<View>(() => {
+    const initial = new URLSearchParams(location.search).get('view');
+    return (
+      views.find(({ id }) => id === initial && (id !== 'http' || showHttp))
+        ?.id ?? 'support'
+    );
+  });
+  const [settings, setSettings] = useState<ChatSettings>({});
+  const [visitedChats, setVisitedChats] = useState(view === 'chats');
   const [started, setStarted] = useState(view === 'http');
 
   return (
@@ -71,14 +79,23 @@ export function Playground() {
             <Icon name="external" size={14} />
           </a>
           <Source
-            key={view === 'http' ? 'http' : 'local'}
-            http={view === 'http'}
+            key={view}
+            initial={
+              view === 'chats'
+                ? 'Chats.tsx'
+                : view === 'http'
+                  ? 'HttpDemo.tsx'
+                  : 'Conversation.tsx'
+            }
           />
         </div>
       </header>
       <main className="wrap">
         <div className="page-heading">
-          <h1>Playground</h1>
+          <div className="playground-title">
+            <h1>Playground</h1>
+            <Preferences value={settings} onChange={setSettings} />
+          </div>
           <div className="views" role="group" aria-label="Preview mode">
             {views
               .filter(({ id }) => id !== 'http' || showHttp)
@@ -89,6 +106,7 @@ export function Playground() {
                   aria-pressed={view === id}
                   onClick={() => {
                     if (id === 'http') setStarted(true);
+                    if (id === 'chats') setVisitedChats(true);
                     setView(id);
                   }}
                 >
@@ -98,17 +116,28 @@ export function Playground() {
               ))}
           </div>
         </div>
-        <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>
-          <Demo support hidden={view === 'direct' || view === 'http'} />
-          <Demo hidden={view === 'support' || view === 'http'} />
-          {started && (
-            <Suspense
-              fallback={view === 'http' && <p role="status">Connecting…</p>}
-            >
-              <HttpDemo hidden={view !== 'http'} />
-            </Suspense>
-          )}
-        </div>
+        <ChatProvider {...settings}>
+          <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>
+            <Demo support hidden={view !== 'support' && view !== 'compare'} />
+            <Demo hidden={view !== 'direct' && view !== 'compare'} />
+            {visitedChats && (
+              <Suspense
+                fallback={
+                  view === 'chats' && <p role="status">Opening chats…</p>
+                }
+              >
+                <Chats hidden={view !== 'chats'} />
+              </Suspense>
+            )}
+            {started && (
+              <Suspense
+                fallback={view === 'http' && <p role="status">Connecting…</p>}
+              >
+                <HttpDemo hidden={view !== 'http'} />
+              </Suspense>
+            )}
+          </div>
+        </ChatProvider>
       </main>
       <footer className="wrap shortcuts">
         <span>

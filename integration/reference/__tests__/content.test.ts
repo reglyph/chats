@@ -52,6 +52,81 @@ function clientWithFiles(overrides: Partial<SupportAdapter> = {}) {
   });
 }
 
+it('keeps selection order and retries or cancels an individual file without losing the batch', async () => {
+  const first = deferred<Attachment>();
+  const removed = deferred<Attachment>();
+  const upload = vi
+    .fn<NonNullable<SupportAdapter['upload']>>()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(removed.promise)
+    .mockRejectedValueOnce(transient)
+    .mockResolvedValueOnce({ ...picture, id: 'third' });
+  const send = vi.fn<SupportAdapter['send']>().mockResolvedValue(
+    record(2, {
+      body: '',
+      attachments: [picture, { ...picture, id: 'third' }],
+    }),
+  );
+  const client = clientWithFiles({ upload, send });
+  await client.connect();
+  const batch = client.selectFiles([file, file, file]);
+  await Promise.resolve();
+  client.removeAttachment(1);
+  expect(upload.mock.calls[1][1].signal.aborted).toBe(true);
+  expect(upload.mock.calls[0][1].signal.aborted).toBe(false);
+  expect(client.getSnapshot().attachments?.map((item) => item.state)).toEqual([
+    'uploading',
+    'failed',
+  ]);
+  const payload = { text: '', attachmentIds: [picture.id, 'third'] };
+  expect(client.commit(payload)).toBe(false);
+  await client.retryUpload(undefined, 1);
+  first.resolve(picture);
+  removed.resolve({ ...picture, id: 'ignored' });
+  await batch;
+  expect(
+    client.commit({ ...payload, attachmentIds: ['third', picture.id] }),
+  ).toBe(false);
+  expect(client.commit(payload)).toBe(true);
+  expect(send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining(payload),
+  );
+  expect(client.getSnapshot().attachments).toBeUndefined();
+  await Promise.resolve();
+  expect(
+    client.getSnapshot().rows[1].message.attachments?.map((item) => item.id),
+  ).toEqual(payload.attachmentIds);
+  client.dispose();
+  expect(revoke).toHaveBeenCalledTimes(4);
+});
+
+it('stops a batch when the first upload ends the session synchronously', async () => {
+  const upload = vi.fn<NonNullable<SupportAdapter['upload']>>(() => {
+    throw { scope: 'session', code: 'GONE', retryable: false };
+  });
+  const client = clientWithFiles({ upload });
+  await client.connect();
+  await client.selectFiles([file, file, file]);
+  expect(upload).toHaveBeenCalledOnce();
+  expect(upload.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
+  client.dispose();
+});
+
+it('skips a file removed by a subscriber before the upload starts', async () => {
+  const upload = vi.fn(async () => picture);
+  const client = clientWithFiles({ upload });
+  await client.connect();
+  const unsubscribe = client.subscribe(() => {
+    if (client.getSnapshot().attachments?.length) client.removeAttachment();
+  });
+  await client.selectFile(file);
+  unsubscribe();
+  expect(upload).not.toHaveBeenCalled();
+  expect(revoke).toHaveBeenCalledOnce();
+  client.dispose();
+});
+
 it('cancels the previous selection, ignores late results and releases previews once', async () => {
   const held = deferred<Attachment>();
   const upload = vi

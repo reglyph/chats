@@ -1,4 +1,9 @@
-import type { ChatMessage, Quote, SendPayload } from '@reglyph/chats';
+import type {
+  ChatMessage,
+  Quote,
+  SendPayload,
+  Attachment,
+} from '@reglyph/chats';
 import type { RemoteMessage } from './types.js';
 
 export interface Row {
@@ -7,16 +12,31 @@ export interface Row {
   request?: SendPayload & { clientId: string };
   rejectedPart?: 'attachment' | 'replyTo';
   download?: 'loading' | 'retry';
+  downloads?: Map<string, 'loading' | 'retry'>;
+}
+
+export function filesOf(message: {
+  attachment?: Attachment;
+  attachments?: readonly Attachment[];
+}) {
+  return (
+    message.attachments ?? (message.attachment ? [message.attachment] : [])
+  );
 }
 
 export function quoteOf(record: RemoteMessage): Quote {
-  const { id, senderId, body, attachment } = record;
+  const { id, senderId, body } = record;
   if (record.unavailable || !senderId) return { id, state: 'unavailable' };
   return {
     id,
     state: 'available',
     author: senderId,
-    excerpt: Array.from(body.trim() || attachment?.name || '')
+    excerpt: Array.from(
+      body.trim() ||
+        filesOf(record)
+          .map((file) => file.name)
+          .join(', '),
+    )
       .slice(0, 140)
       .join(''),
   };
@@ -24,7 +44,7 @@ export function quoteOf(record: RemoteMessage): Quote {
 
 export function outgoing(
   payload: SendPayload,
-  content: Pick<ChatMessage, 'attachment' | 'replyTo'> = {},
+  content: Pick<ChatMessage, 'attachment' | 'attachments' | 'replyTo'> = {},
 ): Row {
   const clientId = crypto.randomUUID();
   return {
@@ -36,7 +56,13 @@ export function outgoing(
       delivery: 'sending',
       ...content,
     },
-    request: { ...payload, clientId },
+    request: {
+      ...payload,
+      ...(payload.attachmentIds && {
+        attachmentIds: [...payload.attachmentIds],
+      }),
+      clientId,
+    },
   };
 }
 
@@ -44,17 +70,23 @@ const rank = { sent: 1, delivered: 2, seen: 3 };
 
 function confirmed(record: RemoteMessage, viewer: string, previous?: Row): Row {
   if (record.unavailable)
-    record = { ...record, body: '', attachment: undefined, replyTo: undefined };
+    record = {
+      ...record,
+      body: '',
+      attachment: undefined,
+      attachments: undefined,
+      replyTo: undefined,
+    };
   const id = previous?.message.id ?? 'remote-' + record.id;
   const { body: text, createdAt } = record;
   const fields = { id, createdAt, text };
   if (record.kind === 'system') {
     return { remote: record, message: { ...fields, type: 'system' } };
   }
-  const { senderId, replyTo, attachment, unavailable } = record;
+  const { senderId, replyTo, attachment, attachments, unavailable } = record;
   const content = unavailable
     ? { ...fields, text: '', unavailable }
-    : { ...fields, replyTo, attachment };
+    : { ...fields, replyTo, attachment, attachments };
   if (senderId !== viewer) {
     return {
       remote: record,

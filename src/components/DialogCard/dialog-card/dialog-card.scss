@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}dialog-card';
 
@@ -21,6 +22,12 @@ $block: '.#{variables.$ns}dialog-card';
   line-height: var(--rg-line-height-body, 1.25);
   cursor: pointer;
 
+  @include focus.indicator;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
   &[hidden] {
     display: none;
   }
@@ -37,11 +44,6 @@ $block: '.#{variables.$ns}dialog-card';
 
   &_active {
     border-inline-start-color: var(--rg-active-indicator, var(--rg-text, #191d28));
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--rg-focus-ring, #3755cf);
-    outline-offset: -2px;
   }
 
   &__avatar {
@@ -105,6 +107,13 @@ $block: '.#{variables.$ns}dialog-card';
     color: var(--rg-danger, #b42338);
   }
 
+  &__receipt {
+    display: inline-flex;
+    flex: none;
+    color: var(--rg-accent, #3755cf);
+  }
+
+  &__receipt,
   &__unread,
   &__time {
     margin-inline-start: auto;

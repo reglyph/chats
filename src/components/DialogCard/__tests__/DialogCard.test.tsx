@@ -8,7 +8,7 @@ const item: DialogSummary = {
   title: 'Alex Morgan',
   status: 'online',
   preview: 'On my way!',
-  updatedAt: '2026-03-04T20:30:00+02:00',
+  updatedAt: new Date(2026, 2, 4, 20, 30).toISOString(),
   unreadCount: 1,
 };
 
@@ -41,6 +41,16 @@ it('names unread messages and presence without repeating the avatar', () => {
   rerender(<DialogCard item={{ id: 'b', title: 'Guest', unreadCount: 0 }} />);
   expect(card).toHaveAccessibleName('Guest');
   expect(card.querySelector('time')).toBeNull();
+});
+
+it('shows a receipt only when the preview has no error or unread count', () => {
+  const read = { ...item, unreadCount: 0 };
+  const { rerender } = render(<DialogCard item={read} receipt="Seen" />);
+  expect(screen.getByText('Seen')).toBeVisible();
+  rerender(<DialogCard item={item} receipt="Seen" />);
+  expect(screen.queryByText('Seen')).toBeNull();
+  rerender(<DialogCard item={read} receipt="Seen" error="Send failed" />);
+  expect(screen.queryByText('Seen')).toBeNull();
 });
 
 it('preserves host presentation and lets the host cancel selection', () => {

@@ -216,6 +216,60 @@ it('restores a saved offset before reporting visibility and falls back when the 
   expect(save).toHaveBeenLastCalledWith(undefined);
 });
 
+it('preserves a scroll to the top when a receipt arrives before the scroll event', () => {
+  const load = vi.fn();
+  const list = (message: ChatMessage) => (
+    <MessageList messages={[message]} hasOlder onLoadOlder={load} />
+  );
+  const { rerender } = render(list(pending));
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 300 },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  log.scrollTop = 0;
+  rerender(list({ ...pending, delivery: 'sent' }));
+  expect(log.scrollTop).toBe(0);
+  fireEvent.scroll(log);
+  expect(load).toHaveBeenCalledOnce();
+});
+
+it('keeps a downward scroll while the saved reading anchor is still at the top', () => {
+  const { rerender } = render(<MessageList messages={[first]} />);
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 300 },
+  });
+  const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+  vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, -log.scrollTop, 60, 200),
+  );
+  fireEvent.scroll(log);
+  log.scrollTop = 137;
+  rerender(<MessageList messages={[{ ...first }]} withScrollbar={false} />);
+  expect(log.scrollTop).toBe(137);
+  fireEvent.scroll(log);
+});
+
+it('keeps the end visible after a temporary clamp while photos load', () => {
+  const { rerender } = render(<MessageList messages={[first]} />);
+  const log = screen.getByRole('log');
+  let height = 800;
+  Object.defineProperties(log, {
+    scrollHeight: { get: () => height },
+    clientHeight: { value: 300 },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  log.scrollTop = 420;
+  height = 1000;
+  rerender(<MessageList messages={[{ ...first }]} />);
+  expect(log.scrollTop).toBe(height);
+});
+
 it('discards the stale browser scroll position when a collapsed chat reopens', () => {
   const atEnd = vi.fn();
   const { rerender } = render(

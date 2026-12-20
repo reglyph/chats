@@ -6,9 +6,9 @@ test('joins three pages and retains the reading position through late media and 
   browser,
   browserName,
   baseURL,
-}) => {
+}, testInfo) => {
   const agent = await browser.newPage({ baseURL });
-  const room = '/?view=http&room=history-' + browserName;
+  const room = `/?view=http&room=history-${browserName}-${testInfo.repeatEachIndex}`;
   await page.goto(room);
   const log = page.getByRole('log');
   const rows = log.locator('[data-message-id]');

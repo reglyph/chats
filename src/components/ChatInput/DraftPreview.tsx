@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { isSafeAttachmentUrl } from '../Message/attachmentUrl.js';
+import { FileBadge } from '../Message/FileBadge.js';
 import { visibleQuote } from '../Message/visibleQuote.js';
 import type { DraftAttachment, Quote } from '../Message/index.js';
 import { chatInput } from './chat-input/chat-input.js';
@@ -85,23 +86,40 @@ export function ReplyPreview({
   );
 }
 
-function Thumbnail({ src }: { src: string }) {
-  const [failed, setFailed] = React.useState(false);
-  if (failed) return null;
+function Thumbnail({
+  src,
+  file,
+  onError,
+}: {
+  src?: string;
+  file?: File;
+  onError: () => void;
+}) {
+  const image = React.useRef<HTMLImageElement>(null);
+  React.useEffect(() => {
+    if (!file || !image.current || !URL.createObjectURL) return;
+    const url = URL.createObjectURL(file);
+    image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   return (
     <img
+      ref={image}
       className={chatInput('thumbnail')}
       src={src}
       width="40"
       height="40"
       alt=""
-      onError={() => setFailed(true)}
+      referrerPolicy="no-referrer"
+      onError={onError}
     />
   );
 }
 
 interface AttachmentPreviewProps extends PreviewProps {
   attachment: DraftAttachment;
+  localFile?: File;
+  multiple: boolean;
   onRetry?: () => void;
   formatFileSize: (bytes: number) => string;
   trustedAttachmentOrigins?: readonly string[];
@@ -111,6 +129,8 @@ interface AttachmentPreviewProps extends PreviewProps {
 export function AttachmentPreview({
   id,
   attachment: draft,
+  localFile,
+  multiple,
   labels,
   render,
   disabled,
@@ -128,9 +148,21 @@ export function AttachmentPreview({
       ? attachment.previewUrl
       : file?.kind === 'image' && file.url;
   const failed = attachment.state === 'failed';
+  const source =
+    file?.kind === 'image' && localFile ? localFile : src || undefined;
+  const [broken, setBroken] = React.useState<string | File>();
+  const thumbnail = source && source !== broken && !failed;
   const defaultNode = (
     <>
-      {src && <Thumbnail key={src} src={src} />}
+      {thumbnail ? (
+        <Thumbnail
+          src={src || undefined}
+          file={localFile}
+          onError={() => setBroken(source)}
+        />
+      ) : (
+        <FileBadge name={name} />
+      )}
       <div className={chatInput('details')}>
         <strong className={chatInput('summary')} title={name} dir="auto">
           {name}
@@ -148,7 +180,14 @@ export function AttachmentPreview({
   );
 
   return (
-    <div className={chatInput('preview')}>
+    <div
+      className={chatInput('preview', {
+        photo: !!thumbnail && multiple,
+        failed,
+        uploading: draft.state === 'uploading',
+      })}
+      title={file ? name + ' · ' + formatFileSize(file.size) : name}
+    >
       <div
         id={id}
         role={failed ? 'alert' : 'status'}
@@ -160,6 +199,7 @@ export function AttachmentPreview({
         <button
           type="button"
           className={chatInput('retry')}
+          aria-label={multiple ? labels.retryUpload + ' ' + name : undefined}
           disabled={disabled}
           onClick={onRetry}
         >
@@ -167,7 +207,11 @@ export function AttachmentPreview({
         </button>
       )}
       <RemoveButton
-        label={labels.removeAttachment}
+        label={
+          multiple
+            ? labels.removeAttachment + ' ' + name
+            : labels.removeAttachment
+        }
         disabled={disabled}
         onRemove={onRemove}
       />

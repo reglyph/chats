@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useState } from 'react';
+import { ChatPopup } from '@reglyph/chats';
 
 interface OptionsProps {
   disabled: boolean;
@@ -13,7 +14,7 @@ export function Options({
   rejectNext,
   onRejectChange,
 }: OptionsProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [anchor, setAnchor] = useState<HTMLButtonElement>();
   return (
     <>
       <button
@@ -21,10 +22,8 @@ export function Options({
         className="options"
         aria-label="Send settings"
         aria-haspopup="dialog"
-        onClick={(event) => {
-          event.currentTarget.focus();
-          dialog.current?.showModal();
-        }}
+        aria-expanded={!!anchor}
+        onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
       >
         <svg
           width="18"
@@ -38,8 +37,13 @@ export function Options({
           <circle cx="15" cy="9" r="1.5" />
         </svg>
       </button>
-      <dialog className="settings" ref={dialog} aria-label="Send settings">
-        <form method="dialog">
+      {anchor && (
+        <ChatPopup
+          className="settings"
+          anchor={anchor}
+          dismiss={() => setAnchor(undefined)}
+          aria-label="Send settings"
+        >
           <h2>Send settings</h2>
           <label>
             <input
@@ -57,9 +61,17 @@ export function Options({
             />
             Reject next message
           </label>
-          <button>Done</button>
-        </form>
-      </dialog>
+          <button
+            type="button"
+            onClick={() => {
+              setAnchor(undefined);
+              anchor.focus();
+            }}
+          >
+            Done
+          </button>
+        </ChatPopup>
+      )}
     </>
   );
 }

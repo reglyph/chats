@@ -42,6 +42,7 @@ export function Conversation({ style, ...props }: ChatContainerProps) {
         subtitle="Support"
       />
       <MessageList
+        dateSeparators={false}
         messages={messages}
         renderBody={({ message, defaultNode }) =>
           message.id === '3' ? <strong>{defaultNode}</strong> : defaultNode

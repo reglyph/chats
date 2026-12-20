@@ -11,7 +11,7 @@ import {
   validateFile,
   type Upload,
 } from './files.js';
-import { outgoing, quoteOf, reconcile, type Row } from './messages.js';
+import { filesOf, outgoing, quoteOf, reconcile, type Row } from './messages.js';
 import type { AdapterError, RemoteMessage, SupportAdapter } from './types.js';
 
 export interface Conversation {
@@ -19,6 +19,7 @@ export interface Conversation {
   draft: string;
   replyTo?: Quote;
   attachment?: DraftAttachment;
+  attachments?: DraftAttachment[];
   filePolicy?: FilePolicy;
   deleteError?: AdapterError;
   rows: Row[];
@@ -42,7 +43,7 @@ function initial(dialogId = ''): Conversation {
 class Dialog {
   state: Conversation;
   readonly abort = new AbortController();
-  readonly file = new DraftFile();
+  readonly files: DraftFile[] = [];
   readonly downloads = new Downloads();
   readonly revoked = new Set<string>();
   before: string | null = null;
@@ -60,7 +61,7 @@ class Dialog {
 
   dispose() {
     this.abort.abort();
-    this.file.clear();
+    this.files.forEach((file) => file.clear());
     this.downloads.clear();
   }
 
@@ -227,8 +228,8 @@ export class ChatClient {
         dialog.revoked.add(remote.replyTo.id);
     }
     for (const { remote, message } of rows) {
-      if (message.attachment && !(remote && dialog.revoked.has(remote.id)))
-        files.add(message.attachment.id);
+      if (!(remote && dialog.revoked.has(remote.id)))
+        for (const file of filesOf(message)) files.add(file.id);
     }
     dialog.downloads.clear(files);
     return rows.map((row) => {
@@ -242,6 +243,7 @@ export class ChatClient {
             body: '',
             replyTo: undefined,
             attachment: undefined,
+            attachments: undefined,
           },
           message: {
             ...message,
@@ -249,6 +251,7 @@ export class ChatClient {
             text: '',
             replyTo: undefined,
             attachment: undefined,
+            attachments: undefined,
           },
         };
       }
@@ -262,20 +265,30 @@ export class ChatClient {
           remote: remote && { ...remote, replyTo },
         };
       }
-      const file = message.attachment;
-      if (!file) return next;
-      const { url, status } = dialog.downloads.resolve(
-        file,
-        dialog.context,
-        this.adapter,
-        () => this.update(dialog, { rows: dialog.state.rows }),
-        (error, handle) => this.failed(dialog, error, handle),
-      );
-      if (file.url === url && status === row.download) return next;
+      const current = filesOf(message);
+      if (!current.length) return next;
+      const downloads = new Map<string, 'loading' | 'retry'>();
+      const resolved = current.map((file) => {
+        const { url, status } = dialog.downloads.resolve(
+          file,
+          dialog.context,
+          this.adapter,
+          () => this.update(dialog, { rows: dialog.state.rows }),
+          (error, handle) => this.failed(dialog, error, handle),
+        );
+        if (status) downloads.set(file.id, status);
+        return file.url === url ? file : { ...file, url };
+      });
       return {
         ...next,
-        download: status,
-        message: { ...next.message, attachment: { ...file, url } },
+        downloads,
+        download: downloads.get(resolved[0].id),
+        message: {
+          ...next.message,
+          ...(message.attachments
+            ? { attachments: resolved }
+            : { attachment: resolved[0] }),
+        },
       };
     });
   }
@@ -438,11 +451,19 @@ export class ChatClient {
     }
   }
 
-  removeAttachment() {
+  private updateFiles(dialog: Dialog) {
+    const attachments = dialog.files.map((file) => file.draft);
+    this.update(dialog, {
+      attachments,
+      attachment: attachments.length === 1 ? attachments[0] : undefined,
+    });
+  }
+
+  removeAttachment(index = 0) {
     const dialog = this.active;
-    if (!dialog) return;
-    dialog.file.clear();
-    this.update(dialog, { attachment: undefined });
+    if (!dialog?.files[index]) return;
+    dialog.files.splice(index, 1)[0].clear();
+    this.updateFiles(dialog);
   }
 
   retryDownload(id: string) {
@@ -452,80 +473,130 @@ export class ChatClient {
   }
 
   async selectFile(file: File, onUpload?: Upload) {
+    return this.selectFiles([file], onUpload, true);
+  }
+
+  async selectFiles(files: File[], onUpload?: Upload, replace = false) {
     const dialog = this.active;
     const upload = onUpload ?? this.adapter.upload?.bind(this.adapter);
-    if (!dialog || dialog.after === undefined || !this.policy || !upload)
+    if (
+      !dialog ||
+      dialog.after === undefined ||
+      !this.policy ||
+      !upload ||
+      !files.length
+    )
       return;
+    const count = files.length + (replace ? 0 : dialog.files.length);
+    if (this.policy.maxFiles && count > this.policy.maxFiles) return;
+    if (replace) dialog.files.splice(0).forEach((item) => item.clear());
+    const added = files.map(
+      (file) => new DraftFile({ state: 'uploading', name: file.name }),
+    );
+    dialog.files.push(...added);
+    await Promise.all(
+      added.map((item, index) =>
+        this.upload(dialog, item, files[index], upload),
+      ),
+    );
+  }
+
+  private async upload(
+    dialog: Dialog,
+    item: DraftFile,
+    file: File,
+    upload: Upload,
+  ) {
+    if (dialog.abort.signal.aborted || !dialog.files.includes(item)) return;
     const { name } = file;
-    const error = validateFile(file, this.policy);
+    const error = validateFile(file, dialog.state.filePolicy!);
     if (error) {
-      dialog.file.clear();
-      this.update(dialog, {
-        attachment: { state: 'failed', name, error, retryable: false },
-      });
+      item.clear();
+      item.draft = { state: 'failed', name, error, retryable: false };
+      this.updateFiles(dialog);
       return;
     }
-    const { signal, previewUrl } = dialog.file.start(file);
-    this.update(dialog, {
-      attachment: { state: 'uploading', name, previewUrl },
-    });
+    const { signal, previewUrl } = item.start(file);
+    item.draft = { state: 'uploading', name, previewUrl };
+    this.updateFiles(dialog);
+    if (signal.aborted) return;
     try {
       const result = await upload(file, {
         dialogId: dialog.state.dialogId,
         signal,
       });
       if (signal.aborted) return;
-      const ready = dialog.file.ready(result);
-      this.update(dialog, { attachment: { state: 'ready', file: ready } });
+      item.draft = { state: 'ready', file: item.ready(result) };
+      this.updateFiles(dialog);
     } catch (cause) {
       if (signal.aborted) return;
       this.failed(dialog, cause, (failure) => {
         const retryable = failure.scope === 'operation' && failure.retryable;
-        if (retryable) dialog.file.retry = file;
-        else dialog.file.clear();
-        this.update(dialog, {
-          attachment: {
-            state: 'failed',
-            name,
-            retryable,
-            error: uploadError(failure),
-            previewUrl: retryable ? previewUrl : undefined,
-          },
-        });
+        if (retryable) item.retry = file;
+        else item.clear();
+        item.draft = {
+          state: 'failed',
+          name,
+          retryable,
+          error: uploadError(failure),
+          previewUrl: retryable ? previewUrl : undefined,
+        };
+        this.updateFiles(dialog);
       });
     }
   }
 
-  retryUpload(onUpload?: Upload) {
-    const file = this.active?.file.retry;
-    return file && this.selectFile(file, onUpload);
+  retryUpload(onUpload?: Upload, index = 0) {
+    const dialog = this.active;
+    const item = dialog?.files[index];
+    const upload = onUpload ?? this.adapter.upload?.bind(this.adapter);
+    if (!dialog || !item?.retry || !upload) return;
+    return this.upload(dialog, item, item.retry, upload);
   }
 
   commit(payload: SendPayload) {
     const dialog = this.active;
     if (!dialog || dialog.after === undefined) return false;
-    const { replyTo, attachment } = dialog.state;
+    const { replyTo } = dialog.state;
+    const ids =
+      payload.attachmentIds ??
+      (payload.attachmentId ? [payload.attachmentId] : []);
     if (
       replyTo?.state === 'unavailable' ||
-      (attachment && attachment.state !== 'ready')
-    )
-      return false;
-    const file = attachment?.file;
-    if (
-      (!payload.text.trim() && !file) ||
-      payload.attachmentId !== file?.id ||
+      payload.files ||
+      (payload.attachmentIds &&
+        (!ids.length || payload.attachmentId !== undefined)) ||
+      payload.attachmentId === '' ||
+      (!payload.text.trim() && !ids.length) ||
+      ids.length !== dialog.files.length ||
+      new Set(ids).size !== ids.length ||
+      dialog.files.some(
+        ({ draft }, index) =>
+          draft.state !== 'ready' || draft.file.id !== ids[index],
+      ) ||
       payload.replyToId !== replyTo?.id
     )
       return false;
+    const files = dialog.files
+      .splice(0)
+      .map(
+        (item) =>
+          item.release(
+            item.draft.state === 'ready' ? item.draft.file : undefined,
+          )!,
+      );
     const row = outgoing(payload, {
       replyTo,
-      attachment: dialog.file.release(file),
+      ...(payload.attachmentIds
+        ? { attachments: files }
+        : { attachment: files[0] }),
     });
     this.update(dialog, {
       rows: [...dialog.state.rows, row],
       draft: '',
       replyTo: undefined,
       attachment: undefined,
+      attachments: undefined,
       deleteError: undefined,
     });
     void this.send(dialog, row);
@@ -554,18 +625,23 @@ export class ChatClient {
   editRejected(id: string) {
     const dialog = this.active;
     if (!dialog) return;
-    const { rows, draft, replyTo, attachment } = dialog.state;
+    const { rows, draft, replyTo } = dialog.state;
     const row = rows.find((item) => item.message.id === id);
-    if (!row?.rejectedPart || draft || replyTo || attachment) return;
-    const file = row.message.attachment;
+    if (!row?.rejectedPart || draft || replyTo || dialog.files.length) return;
+    const attachments: DraftAttachment[] =
+      row.rejectedPart === 'attachment'
+        ? []
+        : filesOf(row.message).map((file) => ({
+            state: 'ready',
+            file: dialog.downloads.forDraft(file),
+          }));
+    dialog.files.push(...attachments.map((item) => new DraftFile(item)));
     this.update(dialog, {
       rows: rows.filter((item) => item !== row),
       draft: row.message.text,
       replyTo: row.rejectedPart === 'replyTo' ? undefined : row.message.replyTo,
-      attachment:
-        file && row.rejectedPart !== 'attachment'
-          ? { state: 'ready', file: dialog.downloads.forDraft(file) }
-          : undefined,
+      attachments,
+      attachment: attachments.length === 1 ? attachments[0] : undefined,
     });
   }
 
@@ -600,27 +676,24 @@ export class ChatClient {
           (item) => item.request === row.request,
         );
         if (!current) return;
-        const { attachment, replyTo } = current.message;
+        const { replyTo } = current.message;
+        const files = filesOf(current.message);
         const resource = error.scope === 'resource';
         const rejectedPart =
           resource && replyTo && error.code === 'QUOTE_UNAVAILABLE'
             ? 'replyTo'
-            : resource && attachment
+            : resource && files.length
               ? 'attachment'
               : undefined;
         if (rejectedPart === 'replyTo' && replyTo)
           dialog.revoked.add(replyTo.id);
-        if (rejectedPart === 'attachment' && attachment)
-          dialog.downloads.deny(attachment.id);
+        if (rejectedPart === 'attachment')
+          files.forEach((file) => dialog.downloads.deny(file.id));
         this.replace(dialog, current, {
           ...current,
           rejectedPart,
           message: {
             ...current.message,
-            attachment:
-              rejectedPart === 'attachment' && attachment
-                ? { ...attachment, url: undefined }
-                : attachment,
             type: 'outgoing',
             delivery: rejected ? 'failed' : 'unknown',
             retryable: (safe || rejected) && error.retryable && !rejectedPart,

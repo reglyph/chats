@@ -1,6 +1,6 @@
 # ChatInput
 
-A controlled message composer with replies, a single attachment and a send button.
+A controlled message composer with replies, optional file attachments and a send button.
 
 ## Usage
 
@@ -24,9 +24,58 @@ export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
 
 Enter sends. Shift+Enter adds a line. Clear the draft only after your app accepts it.
 
+## Pick several files
+
+Set `withAttachments` to enable the paperclip, file drops and clipboard images.
+The built-in picker keeps the selection in memory and passes the original
+`File[]` in `onSend`. An empty selection produces the usual text payload.
+
+```tsx
+<ChatInput
+  withAttachments
+  value={text}
+  onValueChange={setText}
+  onSend={({ text, files = [] }) => {
+    if (!enqueue(text, files)) return false;
+    setText('');
+  }}
+/>
+```
+
+By default the built-in picker accepts up to 10 nonempty files of up to
+10 MiB each. Override `filePolicy` for your service. Return `false` synchronously
+to keep a rejected selection. Use the controlled props below for asynchronous
+uploads. Remount the composer with `key={dialogId}` when switching conversations.
+
+For a local message, import `createLocalAttachment` from `@reglyph/chats`
+and set `attachments: files.map(createLocalAttachment)`. Your app owns the
+resulting blob URLs. Call `URL.revokeObjectURL(file.url)` when the message
+is discarded. See the [local example](../../../examples/playground/Demo.tsx).
+
+## Upload before sending
+
+With `onFilesSelect`, append one `DraftAttachment` per selected file. Keep the
+order stable as uploads finish. The send action waits until every file is
+ready, then passes `attachmentIds` in that order. Pass the uploaded descriptors
+to [MessageList](../MessageList/README.md#replies-and-attachments) as `attachments`.
+
+```tsx
+<ChatInput
+  withAttachments
+  value={text}
+  onValueChange={setText}
+  filePolicy={policy}
+  attachments={uploads}
+  onFilesSelect={startUploads}
+  onRetryUpload={(index) => retry(index)}
+  onRemoveAttachment={(index) => cancel(index)}
+  onSend={send}
+/>
+```
+
 ## Reply with a file
 
-Pass a quote with the original server ID. Enable file selection with both `filePolicy` and `onFileSelect`.
+Pass a quote with the original server ID. The single-file API still supports replacement through `onFileSelect` and sends `attachmentId`.
 
 ```tsx
 <ChatInput
@@ -34,6 +83,7 @@ Pass a quote with the original server ID. Enable file selection with both `fileP
   onValueChange={setText}
   replyTo={quote}
   onClearReply={() => setQuote(undefined)}
+  withAttachments
   filePolicy={{ accept: ['image/png'], maxBytes: 2 * 1024 * 1024 }}
   onFileSelect={upload}
   attachment={attachment}
@@ -63,16 +113,16 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 
 ### Composer
 
-| Prop            | Type                             | Default             | Description                                                  |
-| --------------- | -------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `value`         | `string`                         | **Required**        | Current draft text.                                          |
-| `onValueChange` | `(value: string) => void`        | **Required**        | Receives the edited draft.                                   |
-| `onSend`        | `(payload: SendPayload) => void` | **Required**        | Receives `text` and optional `attachmentId` and `replyToId`. |
-| `error`         | `string`                         | —                   | Shows an alert and marks the field invalid.                  |
-| `sendLabel`     | `string`                         | `"Send"`            | Accessible name of the send button.                          |
-| `labels`        | `Partial<ChatInputLabels>`       | English             | Overrides reply, file and status text.                       |
-| `placeholder`   | `string`                         | `"Type a message…"` | Empty field hint.                                            |
-| `aria-label`    | `string`                         | `"Message"`         | Accessible name of the editor.                               |
+| Prop            | Type                             | Default             | Description                                                                                                  |
+| --------------- | -------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `value`         | `string`                         | **Required**        | Current draft text.                                                                                          |
+| `onValueChange` | `(value: string) => void`        | **Required**        | Receives the edited draft.                                                                                   |
+| `onSend`        | `(payload: SendPayload) => void` | **Required**        | Receives `text`, optional `replyToId` and either `files`, `attachmentIds` or `attachmentId` for attachments. |
+| `error`         | `string`                         | —                   | Shows an alert and marks the field invalid.                                                                  |
+| `sendLabel`     | `string`                         | `"Send"`            | Accessible name of the send button.                                                                          |
+| `labels`        | `Partial<ChatInputLabels>`       | English             | Overrides reply, file and status text.                                                                       |
+| `placeholder`   | `string`                         | `"Type a message…"` | Empty field hint.                                                                                            |
+| `aria-label`    | `string`                         | `"Message"`         | Accessible name of the editor.                                                                               |
 
 ### Replies
 
@@ -83,15 +133,18 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 
 ### Files
 
-| Prop                       | Type                        | Default | Description                                                              |
-| -------------------------- | --------------------------- | ------- | ------------------------------------------------------------------------ |
-| `filePolicy`               | `FilePolicy`                | —       | Allowed types in `accept` and a positive `maxBytes` limit.               |
-| `onFileSelect`             | `(file: File) => void`      | —       | Receives a selected or replacement file.                                 |
-| `attachment`               | `DraftAttachment`           | —       | One `uploading`, `failed` or `ready` file. Only ready files can be sent. |
-| `onRetryUpload`            | `() => void`                | —       | Retries a failed upload unless `retryable` is false.                     |
-| `onRemoveAttachment`       | `() => void`                | —       | Cancel the upload and clear the selection.                               |
-| `trustedAttachmentOrigins` | `readonly string[]`         | `[]`    | Extra HTTPS origins allowed for previews.                                |
-| `formatFileSize`           | `(bytes: number) => string` | Decimal | Formats the size of a ready file.                                        |
+| Prop                       | Type                         | Default                                                 | Description                                                                                 |
+| -------------------------- | ---------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `withAttachments`          | `boolean`                    | Off unless using the controlled API                     | Enable local attachments. Explicit `false` also disables controlled previews and selection. |
+| `filePolicy`               | `FilePolicy`                 | All types, 10 MiB each, 10 files with `withAttachments` | Set `accept`, `maxBytes` per file and optional `maxFiles` per message.                      |
+| `onFilesSelect`            | `(files: File[]) => void`    | —                                                       | Receives each new batch for controlled uploads.                                             |
+| `attachments`              | `readonly DraftAttachment[]` | —                                                       | Controlled selections. Takes precedence over `attachment`.                                  |
+| `onFileSelect`             | `(file: File) => void`       | —                                                       | Receives a selected or replacement file.                                                    |
+| `attachment`               | `DraftAttachment`            | —                                                       | One `uploading`, `failed` or `ready` file. Only ready files can be sent.                    |
+| `onRetryUpload`            | `(index: number) => void`    | —                                                       | Retries a failed selection by index unless `retryable` is false.                            |
+| `onRemoveAttachment`       | `(index: number) => void`    | —                                                       | Cancel and remove the selected upload.                                                      |
+| `trustedAttachmentOrigins` | `readonly string[]`          | `[]`                                                    | Extra HTTPS origins allowed for previews.                                                   |
+| `formatFileSize`           | `(bytes: number) => string`  | Decimal                                                 | Formats the size of a ready file.                                                           |
 
 ### Custom rendering
 

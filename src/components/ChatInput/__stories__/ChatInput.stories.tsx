@@ -82,6 +82,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const WithAttachments: Story = {
+  args: { withAttachments: true, value: 'Photos from the trip' },
+};
+
 export const Multiline: Story = {
   args: { value: 'Could you check my order?\nThe number is 1234.' },
 };

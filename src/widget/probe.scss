@@ -1,3 +1,5 @@
+@use '../components/focus';
+
 .rg-widget-probe {
   all: initial;
   display: grid;
@@ -21,11 +23,8 @@
     background: var(--rg-accent, #3755cf);
     font: inherit;
     cursor: pointer;
-  }
 
-  button:focus-visible {
-    outline: 2px solid var(--rg-accent, #3755cf);
-    outline-offset: 2px;
+    @include focus.indicator;
   }
 
   [part='panel']:not([hidden]) {

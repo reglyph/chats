@@ -47,8 +47,10 @@ export function Conversation({
   }
 
   function send(payload: SendPayload) {
-    if (commit(payload)) setDraft('');
+    const accepted = commit(payload);
+    if (accepted) setDraft('');
     else setError('Could not send. Try again.');
+    return accepted;
   }
 
   return renderChat({ ...bindings, draft, setDraft, send, error });

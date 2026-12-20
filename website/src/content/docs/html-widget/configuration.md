@@ -32,7 +32,7 @@ The script creates a host element with a `data-rg-widget` attribute for each ID.
 }
 ```
 
-The buttons and panel live in a shadow root. Page selectors such as `button` do not reach them directly. The preview exposes `launcher`, `panel` and `close` as CSS parts. The accent also colors the focus outline, so check the result against the page and the panel.
+The buttons and panel live in a shadow root. Page selectors such as `button` do not reach them directly. The preview exposes `launcher`, `panel` and `close` as CSS parts. The keyboard focus indicator uses the button text color. Check its contrast against the button background.
 
 ## Troubleshooting
 

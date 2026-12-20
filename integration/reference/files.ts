@@ -1,4 +1,4 @@
-import type { Attachment, FilePolicy } from '@reglyph/chats';
+import type { Attachment, FilePolicy, DraftAttachment } from '@reglyph/chats';
 import type { AdapterError, RequestContext, SupportAdapter } from './types.js';
 
 export type Upload = NonNullable<SupportAdapter['upload']>;
@@ -12,9 +12,7 @@ export function validateFile(file: File, policy: FilePolicy) {
       ' bytes.'
     );
   if (!policy.accept.includes(file.type))
-    return (
-      'Unsupported file type. Choose one of ' + policy.accept.join(', ') + '.'
-    );
+    return 'Unsupported file type. Choose another file.';
   return undefined;
 }
 
@@ -30,6 +28,8 @@ export function uploadError(error: AdapterError) {
 
 /** A new controller identifies each selection, including reselection of the same File. */
 export class DraftFile {
+  constructor(public draft: DraftAttachment) {}
+
   private operation?: AbortController;
   private preview?: string;
   private uploaded?: Attachment;
@@ -38,7 +38,7 @@ export class DraftFile {
   start(file: File) {
     this.clear();
     this.operation = new AbortController();
-    if (file.type === 'image/png' || file.type === 'image/jpeg')
+    if (/^image\/(png|jpeg|gif|webp)$/.test(file.type))
       this.preview = URL.createObjectURL(file);
     return { signal: this.operation.signal, previewUrl: this.preview };
   }

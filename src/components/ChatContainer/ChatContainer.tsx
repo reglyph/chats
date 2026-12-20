@@ -1,22 +1,45 @@
 import * as React from 'react';
-import { ChatAppearance } from './appearance.js';
+import { ChatAppearance, ScrollbarEnabled } from './appearance.js';
+import { ChatProvider } from './ChatProvider.js';
 import { chatContainer } from './chat-container/chat-container.js';
 import type { ChatContainerProps } from './types/common.js';
 
 export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
-  ({ theme, accent, className, ...rest }, ref) => {
+  (
+    {
+      theme,
+      accent,
+      withScrollbar,
+      timeZone,
+      dateSeparators,
+      messageAnimation,
+      className,
+      ...rest
+    },
+    ref,
+  ) => {
     const preset = React.useContext(ChatAppearance);
+    const inherited = React.useContext(ScrollbarEnabled);
     return (
-      <section
-        {...rest}
-        aria-label={
-          rest['aria-label'] ?? (rest['aria-labelledby'] ? undefined : 'Chat')
-        }
-        ref={ref}
-        data-rg-theme={theme ?? preset.theme}
-        data-rg-accent={accent ?? preset.accent}
-        className={chatContainer(null, className)}
-      />
+      <ChatProvider
+        timeZone={timeZone}
+        dateSeparators={dateSeparators}
+        messageAnimation={messageAnimation}
+      >
+        <ScrollbarEnabled.Provider value={withScrollbar ?? inherited}>
+          <section
+            {...rest}
+            aria-label={
+              rest['aria-label'] ??
+              (rest['aria-labelledby'] ? undefined : 'Chat')
+            }
+            ref={ref}
+            data-rg-theme={theme ?? preset.theme}
+            data-rg-accent={accent ?? preset.accent}
+            className={chatContainer(null, className)}
+          />
+        </ScrollbarEnabled.Provider>
+      </ChatProvider>
     );
   },
 );

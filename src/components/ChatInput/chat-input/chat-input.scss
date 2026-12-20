@@ -1,4 +1,5 @@
 @use '../../variables';
+@use '../../focus';
 
 $block: '.#{variables.$ns}chat-input';
 
@@ -21,7 +22,33 @@ $block: '.#{variables.$ns}chat-input';
   }
 
   &_files {
+    container-type: inline-size;
     grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  &_disabled {
+    opacity: var(--rg-input-disabled-opacity, 0.48);
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 150ms ease;
+
+    :where(button) {
+      transition: background-color 140ms, color 140ms, filter 140ms;
+    }
+  }
+
+  @container (width < 310px) {
+    &__field {
+      padding-inline: 8px;
+
+      &::placeholder {
+        font-size: 13px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
   }
 
   &__field,
@@ -35,10 +62,7 @@ $block: '.#{variables.$ns}chat-input';
     border-radius: var(--rg-radius-input, 8px);
     font: inherit;
 
-    &:focus-visible {
-      outline: 2px solid var(--rg-focus-ring, var(--rg-accent, #3755cf));
-      outline-offset: 2px;
-    }
+    @include focus.indicator;
 
     &:disabled {
       cursor: not-allowed;
@@ -84,6 +108,10 @@ $block: '.#{variables.$ns}chat-input';
     background: var(--rg-accent, #3755cf);
     color: var(--rg-on-accent, #fff);
 
+    &:enabled:hover {
+      filter: brightness(0.94);
+    }
+
     &:disabled {
       background: var(--rg-surface-muted, #f3f4f6);
       color: var(--rg-text-muted, #596170);
@@ -125,6 +153,7 @@ $block: '.#{variables.$ns}chat-input';
 
   &__preview,
   &__limits,
+  &__tray,
   &__error {
     grid-column: 1 / -1;
     font-size: var(--rg-font-size-caption, 12px);
@@ -133,8 +162,131 @@ $block: '.#{variables.$ns}chat-input';
     overflow-wrap: anywhere;
   }
 
+  &__picker {
+    position: relative;
+    display: flex;
+  }
+
   &__limits {
-    order: 1;
+    z-index: 2;
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: calc(100% + 6px);
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(230px, 72vw);
+    padding: 8px 10px;
+    background: var(--rg-text, #191d28);
+    color: var(--rg-surface, white);
+    border-radius: var(--rg-radius-input, 8px);
+    box-shadow: 0 4px 16px #0002;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  &__picker:has(:focus-visible, :enabled:hover) &__limits {
+    visibility: visible;
+  }
+
+  &__drop {
+    grid-column: 1 / -1;
+    padding: 14px;
+    border: 2px dashed var(--rg-accent, #3755cf);
+    border-radius: var(--rg-radius-input, 8px);
+    background: var(--rg-surface-muted, #f3f4f6);
+    text-align: center;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  &__tray {
+    display: flex;
+    min-inline-size: 0;
+    gap: 8px;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+    padding-block-end: 4px;
+    scroll-snap-type: inline proximity;
+  }
+
+  &__tray &__preview {
+    position: relative;
+    flex: 1;
+    padding: 8px;
+    box-sizing: border-box;
+    background: var(--rg-surface-muted, #f3f4f6);
+    border-radius: var(--rg-radius-input, 8px);
+    scroll-snap-align: start;
+    overflow: hidden;
+  }
+
+  &__tray_multiple &__preview {
+    flex: 0 0 min(216px, 95%);
+    min-block-size: 80px;
+  }
+
+  &__tray_multiple &__preview_photo {
+    flex-basis: 80px;
+    padding: 0;
+  }
+
+  &__preview_photo &__thumbnail {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  &__preview_photo &__details {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  &__preview_photo &__remove {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    border-radius: 50%;
+    padding: 5px;
+    background: #000a;
+    color: white;
+  }
+
+  &__tray &__preview_failed {
+    flex-wrap: wrap;
+    box-shadow: inset 0 0 0 1px var(--rg-danger, #b42338);
+  }
+
+  &__preview_failed &__attachment {
+    flex-basis: 50%;
+  }
+
+  &__preview_failed &__retry {
+    max-inline-size: 100%;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &__preview_failed &__remove {
+    margin-inline-start: auto;
+  }
+
+  &__preview_uploading::after {
+    position: absolute;
+    content: '';
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 50%;
+    block-size: 3px;
+    background: var(--rg-accent, #3755cf);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: rg-upload 1s ease-in-out infinite alternate;
+    }
   }
 
   &__preview,
@@ -173,5 +325,11 @@ $block: '.#{variables.$ns}chat-input';
 
   &__error {
     color: var(--rg-danger, #b42338);
+  }
+}
+
+@keyframes rg-upload {
+  to {
+    inset-inline-start: 50%;
   }
 }

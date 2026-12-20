@@ -1,4 +1,5 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { ChatPopup } from '@reglyph/chats';
 import { Icon } from './Icon';
 
 const Highlighted = lazy(() => import('./editor/Highlighted'));
@@ -7,6 +8,7 @@ const sources = import.meta.glob<string>(
   [
     './*.{ts,tsx,css}',
     './editor/*.{ts,tsx,css}',
+    '../api/filePolicy.mjs',
     '../../integration/reference/*.ts',
     '../../integration/reference/http/*.ts',
   ],
@@ -23,10 +25,9 @@ const files = Object.fromEntries(
   ]),
 );
 
-export function Source({ http }: { http: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState(http ? 'HttpDemo.tsx' : 'Conversation.tsx');
-  const [opened, setOpened] = useState(false);
+export function Source({ initial }: { initial: string }) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement>();
+  const [file, setFile] = useState(initial);
   const [feedback, setFeedback] = useState('');
 
   async function copy() {
@@ -44,51 +45,58 @@ export function Source({ http }: { http: boolean }) {
         className="source-button"
         type="button"
         aria-haspopup="dialog"
+        aria-expanded={!!anchor}
         onClick={(event) => {
-          event.currentTarget.focus();
-          setOpened(true);
+          setAnchor(anchor ? undefined : event.currentTarget);
           setFeedback('');
-          dialog.current?.showModal();
         }}
       >
         <Icon name="code" size={18} /> View code
       </button>
-      <dialog className="source" ref={dialog} aria-label="Source code">
-        <div className="source-bar">
-          <select
-            aria-label="File"
-            value={file}
-            onChange={(event) => {
-              setFile(event.target.value);
-              setFeedback('');
-            }}
-          >
-            {Object.keys(files).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-            aria-label="Close"
-          >
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-        <pre key={file} tabIndex={0}>
-          {opened && (
+      {anchor && (
+        <ChatPopup
+          className="source"
+          anchor={anchor}
+          dismiss={() => setAnchor(undefined)}
+          aria-label="Source code"
+        >
+          <div className="source-bar">
+            <select
+              aria-label="File"
+              value={file}
+              onChange={(event) => {
+                setFile(event.target.value);
+                setFeedback('');
+              }}
+            >
+              {Object.keys(files).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                setAnchor(undefined);
+                anchor.focus();
+              }}
+              aria-label="Close"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+          <pre key={file} tabIndex={0}>
             <Suspense fallback={<code>{files[file]}</code>}>
               <Highlighted file={file} text={files[file]} />
             </Suspense>
-          )}
-        </pre>
-        <div className="source-bar">
-          <span role="status">{feedback}</span>
-          <button type="button" onClick={copy}>
-            <Icon name="copy" /> Copy code
-          </button>
-        </div>
-      </dialog>
+          </pre>
+          <div className="source-bar">
+            <span role="status">{feedback}</span>
+            <button type="button" onClick={copy}>
+              <Icon name="copy" /> Copy code
+            </button>
+          </div>
+        </ChatPopup>
+      )}
     </>
   );
 }

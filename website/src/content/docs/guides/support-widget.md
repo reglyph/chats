@@ -28,38 +28,31 @@ export function Help({ unread }: { unread: number }) {
 }
 ```
 
-## Add a custom modal launcher
+## Add a custom launcher
 
-Save this file next to `Chat.tsx` from the quick start. The browser manages
-focus while the modal dialog is open. The chat stays mounted when the
-dialog closes, so the draft and messages survive.
+Spread the launcher props onto your button to preserve keyboard behavior
+and focus restoration. The page stays interactive while the panel is open.
 
 ```tsx title="Support.tsx"
-import { useRef } from 'react';
+import { useState } from 'react';
+import { SupportWidget } from '@reglyph/chats';
 import { Chat } from './Chat';
 
 export function Support() {
-  const panel = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
 
   return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => panel.current?.showModal()}
-        style={{ position: 'fixed', insetInlineEnd: 16, bottom: 16 }}
-      >
-        Support
-      </button>
-      <dialog ref={panel} aria-label="Customer support" style={{ padding: 0 }}>
-        <form method="dialog">
-          <button type="submit">Close</button>
-        </form>
-        <div style={{ width: 'min(24rem, 90vw)' }}>
-          <Chat />
-        </div>
-      </dialog>
-    </>
+    <SupportWidget
+      open={open}
+      onOpenChange={setOpen}
+      renderLauncher={({ buttonProps }) => (
+        <button {...buttonProps} style={{ width: 96, borderRadius: 24 }}>
+          {open ? 'Minimize' : 'Support'}
+        </button>
+      )}
+    >
+      <Chat />
+    </SupportWidget>
   );
 }
 ```
@@ -71,7 +64,6 @@ The text should still be there. Reloading clears the local example.
 ## Connect a service
 
 When you [connect an API](/guides/connecting-your-api/), track whether the
-panel is visible. Update that state when opening the dialog and in its
-`onClose` handler so keyboard dismissal counts too. Only mark an incoming
+panel is visible. Use `onOpenChange` to account for keyboard dismissal. Only mark an incoming
 message as read when the panel and tab are visible and the
 [history is at the end](/guides/message-history/#track-read-position).

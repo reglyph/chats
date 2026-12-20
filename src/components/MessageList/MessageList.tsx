@@ -1,11 +1,12 @@
 import * as React from 'react';
+import { useChatSettings, useToday } from '../ChatContainer/settings.js';
 import { messageList } from './message-list/message-list.js';
 import { ChatScrollbar } from '../ChatScrollbar/index.js';
 import { Separator } from '../Separator/index.js';
 import { MessageGroup } from '../MessageGroup/index.js';
 import { Avatar } from '../Avatar/index.js';
 import { Message } from '../Message/index.js';
-import { AttachmentCard } from '../Message/AttachmentCard.js';
+import { MessageAttachments } from '../Message/MessageAttachments.js';
 import { QuotePreview } from '../Message/QuotePreview.js';
 import { visibleQuote } from '../Message/visibleQuote.js';
 import { ReplyButton } from '../Message/ReplyButton.js';
@@ -22,6 +23,8 @@ import type {
 } from './types/common.js';
 
 const defaults: Required<MessageListLabels> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
   sending: 'Sending',
   sent: 'Sent',
   delivered: 'Delivered',
@@ -37,16 +40,16 @@ const defaults: Required<MessageListLabels> = {
   openFile: 'Open',
   fileUnavailable: 'File unavailable',
   previewUnavailable: 'Image preview unavailable',
+  downloadFile: 'Download',
+  closePreview: 'Close preview',
+  nextImage: 'Next image',
+  previousImage: 'Previous image',
   loading: 'Loading messages',
   empty: 'No messages yet',
   older: 'Load older messages',
   loadingOlder: 'Loading older messages',
   jump: 'New messages',
 };
-
-// Preserve the supplied wall time across server and browser time zones.
-const clockTime = (iso: string) => iso.slice(11, 16);
-const calendarDay = (iso: string) => iso.slice(0, 10);
 
 // Apply the same restrictions to custom renderers and live announcements.
 function visibleMessage(
@@ -64,24 +67,36 @@ function visibleMessage(
       unavailable: true,
     };
   }
-  const { attachment, replyTo } = row;
+  const { attachment, attachments, replyTo } = row;
   if (replyTo?.state === 'unavailable')
     row = { ...row, replyTo: visibleQuote(replyTo) };
-  if (attachment?.url && !isSafeAttachmentUrl(attachment.url, origins)) {
-    return { ...row, attachment: { ...attachment, url: undefined } };
+  if (attachments && attachment) {
+    row = { ...row, attachment: undefined };
+  } else if (attachment?.url && !isSafeAttachmentUrl(attachment.url, origins)) {
+    row = { ...row, attachment: { ...attachment, url: undefined } };
+  }
+  if (attachments) {
+    const safe = attachments.map((file) =>
+      file.url && !isSafeAttachmentUrl(file.url, origins)
+        ? { ...file, url: undefined }
+        : file,
+    );
+    if (safe.some((file, index) => file !== attachments[index]))
+      row = { ...row, attachments: safe };
   }
   return row;
 }
 
 function timeline(
   props: MessageListProps,
+  dayKey: (iso: string) => string,
   previous?: {
     messages: readonly ChatMessage[];
     groups: ReturnType<typeof groupMessages>;
     loading?: boolean;
   },
 ) {
-  const { messages, dayKey = calendarDay, trustedAttachmentOrigins } = props;
+  const { messages, trustedAttachmentOrigins } = props;
   const rows = messages.map((row) =>
     visibleMessage(row, trustedAttachmentOrigins),
   );
@@ -97,6 +112,7 @@ function timeline(
     trustedAttachmentOrigins,
     groups: groupMessages(rows, dayKey, previous?.groups),
     loading: props.loading,
+    arrivals: new Set(added.map((row) => row.id)),
     incoming: added.filter((row) => row.type === 'incoming'),
     sent: added.some((row) => row.type === 'outgoing'),
   };
@@ -104,6 +120,8 @@ function timeline(
 
 const History = React.forwardRef<HTMLDivElement, MessageListProps>(
   (props, ref) => {
+    const settings = useChatSettings();
+    const { clock } = settings;
     const {
       messages,
       className,
@@ -111,7 +129,9 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       onAtEndChange,
       initialAnchor,
       onAnchorChange,
-      dayKey = calendarDay,
+      dayKey = clock.date,
+      dateSeparators = settings.dateSeparators,
+      messageAnimation = settings.messageAnimation,
       formatDay,
       renderBody,
       renderReplyButton,
@@ -121,7 +141,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       renderMeta,
       renderState,
       renderAvatar,
-      formatTime = clockTime,
+      formatTime = clock.time,
       formatFileSize = fileSize,
       labels: overrides,
       loading,
@@ -140,7 +160,8 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       ...rest
     } = props;
     const labels = { ...defaults, ...overrides };
-    const [history, setHistory] = React.useState(() => timeline(props));
+    const today = useToday(dateSeparators === 'relative' && !formatDay);
+    const [history, setHistory] = React.useState(() => timeline(props, dayKey));
     const { viewport, content, handleScroll, jump, unread } = useViewport(
       {
         messages,
@@ -165,8 +186,18 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       history.trustedAttachmentOrigins !== trustedAttachmentOrigins ||
       history.loading !== loading
     ) {
-      setHistory(timeline(props, history));
+      setHistory(timeline(props, dayKey, history));
       return null;
+    }
+
+    function dayLabel(iso: string) {
+      if (formatDay) return formatDay(iso);
+      if (dateSeparators === 'relative') {
+        const difference = today - clock.day(iso);
+        if (difference === 0) return labels.today;
+        if (difference === 1) return labels.yesterday;
+      }
+      return clock.date(iso);
     }
 
     function quotePreview(message: ChatMessage) {
@@ -182,24 +213,6 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       );
       return renderQuote
         ? renderQuote({ message, quote, defaultNode })
-        : defaultNode;
-    }
-
-    function fileCard(message: ChatMessage) {
-      const { attachment } = message;
-      if (!attachment) return null;
-      const defaultNode = (
-        <AttachmentCard
-          key={attachment.url}
-          file={attachment}
-          size={formatFileSize(attachment.size)}
-          openLabel={labels.openFile}
-          unavailable={labels.fileUnavailable}
-          previewUnavailable={labels.previewUnavailable}
-        />
-      );
-      return renderAttachment
-        ? renderAttachment({ message, attachment, defaultNode })
         : defaultNode;
     }
 
@@ -255,7 +268,14 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         <Message type={type}>
           {first && author && <Message.Sender name={author.name} />}
           {quotePreview(message)}
-          {fileCard(message)}
+          {(message.attachment || !!message.attachments?.length) && (
+            <MessageAttachments
+              message={message}
+              labels={labels}
+              formatFileSize={formatFileSize}
+              render={renderAttachment}
+            />
+          )}
           <Message.Body>
             {message.unavailable
               ? labels.messageUnavailable
@@ -294,6 +314,11 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
           key={id}
           className={messageList('row')}
           data-message-id={id}
+          data-animation={
+            messageAnimation && history.arrivals.has(id) && type !== 'system'
+              ? messageAnimation
+              : undefined
+          }
           tabIndex={onOpenQuote ? -1 : undefined}
         >
           {renderMessage
@@ -378,8 +403,8 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
               );
               return (
                 <div key={key} className={messageList('group')}>
-                  {startsDay && formatDay && (
-                    <Separator>{formatDay(first.createdAt)}</Separator>
+                  {startsDay && dateSeparators && (
+                    <Separator>{dayLabel(first.createdAt)}</Separator>
                   )}
                   {first.separatorBefore != null && (
                     <Separator>{first.separatorBefore}</Separator>
@@ -429,7 +454,9 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
             <span key={message.id}>
               {message.unavailable
                 ? labels.messageUnavailable
-                : message.text || message.attachment?.name}
+                : message.text ||
+                  message.attachments?.map((file) => file.name).join(', ') ||
+                  message.attachment?.name}
             </span>
           ))}
         </div>

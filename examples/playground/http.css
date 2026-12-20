@@ -154,10 +154,6 @@
   width: fit-content;
   padding-block: 3px;
 }
-.exchange [data-message-id]:focus {
-  outline: 1px solid var(--rg-accent);
-  outline-offset: 2px;
-}
 .exchange .skip-history {
   position: absolute;
   z-index: 2;

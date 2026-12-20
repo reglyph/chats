@@ -91,21 +91,23 @@ function preview<V extends string>(
 }
 
 const demos = {
-  Attachments: preview(Attachments, ['ready', 'uploading', 'failed']),
+  Attachments: preview(Attachments, ['album', 'ready', 'uploading', 'failed']),
   Avatar: preview(Avatar, ['circle', 'rounded', 'square']),
   AvatarGroup: preview(AvatarGroup, ['team', 'overflow']),
   ChatContainer: preview(ChatContainer, ['teal', 'light', 'dark']),
   ChatHeader: preview(ChatHeader, ['default', 'minimal', 'narrow']),
   ChatInput: preview(ChatInput, [
     'online',
+    'attachments',
     'reply',
     'offline',
     'disabled',
     'custom',
   ]),
   ChatScrollbar: preview(ChatScrollbar, [
-    'thin',
+    'overlay',
     'custom track',
+    'hidden',
     'short history',
   ]),
   ChatSidebar: preview(ChatSidebar, ['search', 'browse']),
