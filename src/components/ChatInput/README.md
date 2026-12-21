@@ -24,6 +24,10 @@ export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
 
 Enter sends. Shift+Enter adds a line. Clear the draft only after your app accepts it.
 
+With a [MessageList](../MessageList/README.md#keyboard-navigation) in the same
+ChatContainer, Alt+↑ moves to the last available reply button or to the
+history if there are no replies. Escape returns to the composer.
+
 Return `true` or nothing from `onSend` to accept a draft and clear the built-in
 selection. Return `false` to keep it. The composer also accepts a Promise of
 either result. While it waits, text is read-only and another send is disabled.

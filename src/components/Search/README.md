@@ -22,6 +22,10 @@ export function CustomerSearch() {
 
 Use the query to filter your own data. Clear and Escape return an empty string and keep focus in the field.
 
+Inside a [ChatSidebar](../ChatSidebar/README.md#keyboard-navigation), use
+↑ and ↓ to browse results or Enter to open the first match. Provide a
+localized `aria-description` to describe these shortcuts to screen readers.
+
 ## API Reference
 
 The ref and native input attributes go to `<input type="search">`. A disabled or read-only field hides the clear button.

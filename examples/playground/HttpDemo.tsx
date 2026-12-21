@@ -31,6 +31,7 @@ import {
   type SendFailure,
 } from '../../integration/reference/http';
 import { Inbox } from '../../integration/reference/inbox';
+import { tabToSearch } from './inboxKeys';
 import { extensions } from '../api/filePolicy.mjs';
 import { AgentInbox } from './AgentInbox';
 import { WidgetPreview } from './WidgetPreview';
@@ -489,6 +490,7 @@ function ConnectedChat({
     <ChatContainer
       ref={panel}
       className={agent ? 'panel inbox-panel' : 'panel'}
+      onKeyDown={agent ? tabToSearch : undefined}
       {...(widget ? {} : { theme, accent: agent ? 'blue' : 'red' })}
     >
       {agent && dialogId && !expired && (
@@ -543,14 +545,6 @@ function ConnectedChat({
             )
           }
         />
-        <button
-          className="skip-history"
-          type="button"
-          onClick={() => editor.current?.focus()}
-          disabled={loading || !!error || expired}
-        >
-          Skip to message input
-        </button>
         <MessageList
           ref={list}
           key={dialogId}
@@ -683,6 +677,7 @@ function ConnectedChat({
         )}
         <ChatInput
           key={'composer-' + dialogId}
+          aria-description="Alt+Up moves to the latest reply button. Use the arrow keys to choose a message and Escape to return to your draft."
           ref={editor}
           replyTo={displayQuote(state.replyTo, identity, contact)}
           onClearReply={() => client.setReply()}

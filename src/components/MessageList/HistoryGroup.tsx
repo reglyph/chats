@@ -34,6 +34,7 @@ type Renderers = Pick<
   | 'onOpenQuote'
 > & {
   labels: Required<MessageListLabels>;
+  skipReplies: boolean;
   formatTime: NonNullable<MessageListProps['formatTime']>;
   formatFileSize: NonNullable<MessageListProps['formatFileSize']>;
 };
@@ -49,6 +50,7 @@ const RowContent = React.memo(function RowContent({
   first,
   options,
 }: RowProps) {
+  const bodyId = React.useId();
   const {
     labels,
     renderReplyButton,
@@ -93,11 +95,14 @@ const RowContent = React.memo(function RowContent({
     )
       return null;
 
-    const buttonProps: React.ButtonHTMLAttributes<HTMLButtonElement> = {
-      'type': 'button',
+    const buttonProps = {
+      'type': 'button' as const,
+      'data-rg-reply': '',
+      'tabIndex': options.skipReplies ? -1 : undefined,
       'className': bubble('reply'),
       'title': labels.reply,
       'aria-label': labels.reply,
+      'aria-describedby': message.text ? bodyId : undefined,
       'onClick': () => onReply(id),
     };
     const defaultNode = <ReplyButton {...buttonProps} />;
@@ -137,7 +142,7 @@ const RowContent = React.memo(function RowContent({
           render={renderAttachment}
         />
       )}
-      <Message.Body>
+      <Message.Body id={reply && text ? bodyId : undefined}>
         {message.unavailable ? (
           labels.messageUnavailable
         ) : (

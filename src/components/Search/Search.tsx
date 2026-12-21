@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { fieldFocus, InboxSearch, useFieldEntry } from '../utils/fieldFocus.js';
 import { search } from './search/search.js';
 import type { SearchProps } from './types/common.js';
 
@@ -51,6 +52,12 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
     ref,
   ) => {
     const field = React.useRef<HTMLInputElement>(null);
+    const inbox = React.useContext(InboxSearch);
+    useFieldEntry(
+      inbox,
+      field,
+      !disabled && !rest.hidden && (rest.tabIndex ?? 0) >= 0,
+    );
     React.useImperativeHandle(ref, () => field.current!, []);
     const errorId = React.useId();
     const editable = !disabled && !readOnly;
@@ -64,7 +71,9 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
     return (
       <div className={search()} dir={rest.dir} hidden={rest.hidden}>
         <input
+          aria-keyshortcuts={inbox ? 'ArrowDown ArrowUp Enter' : undefined}
           {...rest}
+          {...fieldFocus<HTMLInputElement>(rest)}
           ref={field}
           type="search"
           className={search(
@@ -96,6 +105,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
               event.defaultPrevented ||
               event.key !== 'Escape' ||
               event.nativeEvent.isComposing ||
+              event.nativeEvent.keyCode === 229 ||
               !canClear
             )
               return;
@@ -112,6 +122,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
           <button
             type="button"
             className={search('clear')}
+            tabIndex={inbox?.node ? -1 : undefined}
             aria-label={clearLabel}
             onClick={clear}
           >

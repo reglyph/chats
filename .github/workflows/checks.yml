@@ -68,7 +68,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm run lint:security
+      - name: Audit the library lockfile
+        run: npm run lint:security
+      - name: Audit the documentation lockfile
+        if: ${{ !cancelled() }}
+        run: npm --prefix website audit
 
   build:
     runs-on: ubuntu-24.04
@@ -147,6 +151,28 @@ jobs:
         run: npm run test:performance
       - if: matrix.react == '19.1.0'
         run: npm run test:package -- --legacy
+
+  documentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: website/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+      - run: npm ci --no-audit
+      - run: npm --prefix website ci --no-audit
+      - run: npm exec --no -- playwright install --with-deps chromium
+      - run: npm --prefix website run build
+      - run: npm --prefix website run check
+      - run: npm --prefix website run test:links
+      - run: npm --prefix website run test:preview
 
   stories:
     runs-on: ubuntu-24.04

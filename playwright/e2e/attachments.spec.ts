@@ -98,9 +98,14 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
       tiles.evaluateAll((img) => img[0].clientHeight / img[1].clientHeight),
     )
     .toBeGreaterThan(1.9);
-  await expect(
-    row.getByRole('link', { name: 'Download Itinerary.pdf' }),
-  ).toHaveAttribute('download', pdf.name);
+  const link = row.getByRole('link', { name: 'Download Itinerary.pdf' });
+  await expect(link).toHaveAttribute('download', pdf.name);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    link.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(pdf.name);
+  expect(await download.failure()).toBeNull();
   if (testInfo.project.name === 'chromium')
     await chat.screenshot({ path: testInfo.outputPath('album.png') });
   const first = album.getByRole('link', { name: 'Open View-1.png' });

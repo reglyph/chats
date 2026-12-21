@@ -37,8 +37,20 @@ Browsers without IntersectionObserver render all pages after mount.
 Unmounted rows cannot be found by browser search, screen readers or DOM
 queries. Keep the default for full-history navigation and direct links to
 arbitrary rows. Store persistent state for custom row controls in the host.
-With many reply actions, add a keyboard shortcut before the log to focus
-the composer, as in [Chats](../../../examples/playground/Chats.tsx).
+
+## Keyboard navigation
+
+With a focusable [ChatInput](../ChatInput/README.md) in the same ChatContainer,
+Tab skips the log and repeated Reply buttons. Links, file controls and
+retries remain reachable. A scrollable conversation without a load button
+offers a small up arrow on keyboard focus. Activate it to read from the
+first message. Override its label with `labels.jumpToStart`.
+
+From the composer, Alt+↑ focuses the latest available Reply button or the log
+if there are no replies. Use ↑ and ↓ to move between mounted replies,
+Enter to reply and Escape to return to the draft. Forward `buttonProps` in
+custom reply buttons. Without a focusable composer the log and Reply
+buttons keep their normal tab stops.
 
 ## Dates and animation
 

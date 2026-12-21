@@ -1,13 +1,24 @@
 ---
 title: Migration
-description: Update styles, message types and custom renderers when moving from 0.2.0 to the development build.
+description: Update styles, message types and custom renderers when moving from 0.2.0 to 0.19.x.
 ---
 
-These steps cover the move from the published `0.2.0` package to the
-[current development archive](/getting-started/installation/). Check the
+These steps cover the move from `0.2.0` to [0.19.x](/getting-started/installation/). Check the
 [changelog](/changelog/) for recent changes.
 
+## Check the runtime and imports
+
+Use matching versions of React and React DOM (`^18.3.1` or `^19.1.0`).
+Import components and types from `@reglyph/chats` in an ES module.
+Replace deep imports from `dist/` with the root export. Use
+`@reglyph/chats/styles.css` for styles and copy the exported
+`@reglyph/chats/widget.js` asset for a plain HTML page.
+The HTTP demo and its client live only in the repository.
+
 ## Replace a development preview tag
+
+Version 0.2.0 had no standalone script. Keep a working contact link on
+the host page so you can disable the tag during a rollback.
 
 If you used the single-script preview, add `data-api` to connect a
 [compatible service](/html-widget/configuration/) or switch to

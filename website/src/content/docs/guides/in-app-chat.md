@@ -13,6 +13,16 @@ For a searchable inbox, compose [ChatSidebar](/components/chat-sidebar/),
 [Search](/components/search/) and [DialogList](/components/dialog-list/).
 Keep the active ID in the host so filtering a card out preserves its draft.
 
+In the sidebar, Tab enters search and skips the individual conversations.
+Type a name and press Enter to open the first match, or use ↑ and ↓ to
+browse the results. Escape returns to the query. When the inbox replaces
+the thread on a narrow screen, restore focus to search on Back.
+
+In the [Chats playground](/demos/playground/?view=chats),
+Tab also jumps from a clicked, empty composer to the visible inbox search.
+This shortcut is local to the example. Keyboard navigation through the
+composer can continue to the rest of the page.
+
 ## Separate drafts by conversation
 
 This example accepts two histories and a synchronous `enqueue` function

@@ -22,7 +22,6 @@ export function AgentInbox({
 }: AgentInboxProps) {
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
   const term = query.trim().toLowerCase();
   const matches = items
     .filter((item) => item.title.toLowerCase().includes(term))
@@ -32,10 +31,7 @@ export function AgentInbox({
 
   useLayoutEffect(() => {
     if (!listOnly) return;
-    const active = list.current?.querySelector<HTMLElement>(
-      '[aria-current="true"]',
-    );
-    (active ?? search.current)?.focus({ preventScroll: true });
+    search.current?.focus({ preventScroll: true });
   }, [listOnly]);
 
   return (
@@ -45,10 +41,14 @@ export function AgentInbox({
     >
       <div className="inbox-tools">
         <h2>Inbox</h2>
-        <Search ref={search} value={query} onValueChange={setQuery} />
+        <Search
+          ref={search}
+          aria-description="Use the arrow keys to browse conversations, Enter to open and Escape to return to search."
+          value={query}
+          onValueChange={setQuery}
+        />
       </div>
       <DialogList
-        ref={list}
         items={matches}
         activeId={activeId}
         onSelect={onSelect}

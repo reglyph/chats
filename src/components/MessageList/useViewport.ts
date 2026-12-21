@@ -89,6 +89,7 @@ export function useViewport(
   const atEnd = React.useRef<boolean | undefined>(undefined);
   const position = React.useRef({ top: 0, range: 0 });
   const [unread, setUnread] = React.useState(!!initialAnchor?.hasNewMessages);
+  const [scrollable, setScrollable] = React.useState(false);
   const handlers = React.useRef({ onAtEndChange, onAnchorChange });
   useLayout(() => {
     handlers.current = { onAtEndChange, onAnchorChange };
@@ -97,6 +98,7 @@ export function useViewport(
   const remember = React.useCallback(
     (node: HTMLElement) => {
       const range = node.scrollHeight - node.clientHeight;
+      setScrollable(range > 1);
       position.current = { top: node.scrollTop, range };
       const distance = range - node.scrollTop;
       follow.current = distance <= 48;
@@ -239,6 +241,7 @@ export function useViewport(
     content,
     handleScroll,
     jump,
+    scrollable,
     unread,
     pinnedId,
     pageChanged: restore,

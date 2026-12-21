@@ -2,12 +2,53 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { DialogCard } from '../../DialogCard/index.js';
+import { ChatSidebar } from '../../ChatSidebar/index.js';
+import { Search } from '../../Search/index.js';
 import { DialogList } from '../index.js';
 
 const items = [
   { id: 'a', title: 'Alex', unreadCount: 2 },
   { id: 'b', title: 'Guest', unreadCount: 0 },
 ];
+
+it('uses the available sidebar search as the only tab stop for results', () => {
+  const select = vi.fn();
+  const change = vi.fn();
+  const sidebar = (disabled = false) => (
+    <ChatSidebar>
+      <Search value="g" onValueChange={change} disabled={disabled} />
+      <DialogList
+        items={items}
+        onSelect={select}
+        renderCard={({ cardProps, item }) => (
+          <DialogCard {...cardProps} disabled={item.id === 'a'} />
+        )}
+      />
+    </ChatSidebar>
+  );
+  const { rerender } = render(sidebar());
+  const search = screen.getByRole('searchbox');
+  const guest = screen.getByRole('button', { name: 'Guest' });
+  expect(guest.tabIndex).toBe(-1);
+  search.focus();
+  fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+  fireEvent.keyDown(search, { key: 'Enter', repeat: true });
+  fireEvent.keyDown(search, { key: 'ArrowDown', shiftKey: true });
+  expect(select).not.toHaveBeenCalled();
+  expect(search).toHaveFocus();
+  fireEvent.keyDown(search, { key: 'ArrowUp' });
+  expect(guest).toHaveFocus();
+  fireEvent.keyDown(guest, { key: 'Escape' });
+  expect(search).toHaveFocus();
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(select).toHaveBeenCalledWith('b');
+  rerender(sidebar(true));
+  expect(guest.tabIndex).toBe(0);
+  rerender(sidebar());
+  expect(guest.tabIndex).toBe(-1);
+});
 
 it('rerenders only the two cards whose selection changed', () => {
   const many = Array.from({ length: 100 }, (_, i) => ({

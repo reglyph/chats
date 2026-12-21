@@ -30,7 +30,15 @@ import { copyFile, mkdir } from 'node:fs/promises';
 const source = new URL(import.meta.resolve('@reglyph/chats/widget.js'));
 await mkdir('public', { recursive: true });
 await copyFile(source, 'public/widget.js');
+await copyFile(
+  new URL('THIRD_PARTY_NOTICES.txt', source),
+  'public/THIRD_PARTY_NOTICES.txt',
+);
 ```
+
+For production, serve both files at a versioned path such as
+`/chats/0.19.0/`. Keep your previous path available while rolling out
+a new version. Check `window.ReglyphChats.version` after the script loads.
 
 ## Add it to your page
 

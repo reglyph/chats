@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { build } from 'vite';
+import { checkSizes, checkTeardown } from './distribution.mjs';
 
 async function typingTrial(page, virtualize) {
   await page.evaluate((mode) => globalThis.startTyping(mode), virtualize);
@@ -35,6 +36,7 @@ async function typingTrial(page, virtualize) {
 
 // Use the distribution bundle and React's production renderer. Enforce work
 // counts in CI and publish timings for comparison on the same machine.
+await checkSizes();
 const result = await build({
   configFile: false,
   logLevel: 'error',
@@ -46,7 +48,8 @@ const result = await build({
     },
   },
 });
-const browser = await chromium.launch();
+const channel = process.argv.includes('--chrome') ? 'chrome' : undefined;
+const browser = await chromium.launch({ channel });
 try {
   const page = await browser.newPage({
     viewport: { width: 740, height: 720 },
@@ -86,7 +89,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log('Median milliseconds, Chromium', browser.version());
+  console.log('Median milliseconds,', channel ?? 'Chromium', browser.version());
   console.table(medians);
   for (const virtualize of [false, true]) {
     await typingTrial(page, virtualize);
@@ -100,6 +103,8 @@ try {
     );
   }
   assert.deepEqual(errors, []);
+  await page.close();
+  await checkTeardown(browser);
 } finally {
   await browser.close();
 }

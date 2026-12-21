@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { api, chat, checkCookieIsolation, gate, holdResponse } from './chat';
 
@@ -115,14 +116,22 @@ test('two API formats exchange a file-only message and a quoted image across ori
     await page.getByRole('button', { name: /Retry upload/ }).click();
     await visitor.button('Send').click();
     const row = agent.rows.last();
-    await expect(row.locator('.rg-message__media_album img')).toHaveCount(3);
+    // Each asset arrives separately. The mosaic can move the download link
+    // between pointer down and up while its images finish decoding.
+    const tiles = row.locator('.rg-message__media_album img');
+    await expect(tiles).toHaveCount(3);
+    await tiles.evaluateAll((images) =>
+      Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
+    );
     const link = row.getByRole('link', { name: 'Download Itinerary.pdf' });
     await expect(link).toHaveAttribute('href', /^blob:/);
+    await link.focus();
     const [download] = await Promise.all([
       receiver.waitForEvent('download'),
-      link.click(),
+      receiver.keyboard.press('Enter'),
     ]);
     expect(download.suggestedFilename()).toBe(pdf.name);
+    expect(await readFile(await download.path())).toEqual(pdf.buffer);
     await receiver.reload();
     await expect(row.locator('.rg-message__media_album img')).toHaveCount(3);
   });

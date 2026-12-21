@@ -19,4 +19,34 @@ $block: '.#{variables.$ns}chat-sidebar';
   &[hidden] {
     display: none;
   }
+
+  // The keyboard entry point belongs to the scrollport. Keep it visible
+  // while the results move and reserve its height when focusing a result.
+  &[data-rg-searchable] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block-start: var(--rg-inbox-header);
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > :is(.#{variables.$ns}search, :has(.#{variables.$ns}search)) {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 3;
+      flex: none;
+      background: inherit;
+    }
+
+    .#{variables.$ns}dialog-list {
+      flex: none;
+      overflow-y: visible;
+    }
+
+    .#{variables.$ns}chat-scrollbar__overlay {
+      inset-block-start: var(--rg-inbox-header, 0);
+    }
+  }
 }

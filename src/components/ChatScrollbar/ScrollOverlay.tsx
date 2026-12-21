@@ -9,11 +9,12 @@ const useLayout =
 interface Props {
   enabled?: boolean;
   as?: 'div' | 'li';
+  sidebar?: boolean;
 }
 
 // Keep the viewport itself scrollable. Only the thumb moves on scroll, so
 // dragging, keyboard scrolling and history restoration share one position.
-export function ScrollOverlay({ enabled, as: Anchor = 'div' }: Props) {
+export function ScrollOverlay({ enabled, as: Anchor = 'div', sidebar }: Props) {
   const inherited = React.useContext(ScrollbarEnabled);
   const show = enabled ?? inherited;
   const track = React.useRef<HTMLDivElement>(null);
@@ -24,7 +25,10 @@ export function ScrollOverlay({ enabled, as: Anchor = 'div' }: Props) {
     const rail = track.current!;
     const handle = thumb.current!;
     const anchor = rail.parentElement!;
-    const viewport = anchor.parentElement!;
+    const parent = anchor.parentElement!;
+    const viewport =
+      (sidebar && parent.closest<HTMLElement>('[data-rg-searchable]')) ||
+      parent;
     const panel = viewport.parentElement;
     const area =
       Anchor === 'div' && panel?.classList.contains(chatContainer())
@@ -39,7 +43,13 @@ export function ScrollOverlay({ enabled, as: Anchor = 'div' }: Props) {
     }
 
     function measure() {
-      const height = viewport.clientHeight;
+      const header =
+        viewport === parent
+          ? 0
+          : parent.getBoundingClientRect().top -
+            viewport.getBoundingClientRect().top +
+            viewport.scrollTop;
+      const height = viewport.clientHeight - header;
       const css = getComputedStyle(viewport);
       // Older themes used native scrollbar-width keywords instead of lengths.
       const width = css.getPropertyValue('--rg-scrollbar-width').trim();
@@ -52,8 +62,8 @@ export function ScrollOverlay({ enabled, as: Anchor = 'div' }: Props) {
         '--rg-rail-height',
         Math.max(0, height - padding) + 'px',
       );
-      const total = viewport.scrollHeight;
-      anchor.hidden = !height || total <= height || width === 'none';
+      const total = viewport.scrollHeight - header;
+      anchor.hidden = height <= 0 || total <= height || width === 'none';
       if (anchor.hidden) return;
       handle.style.setProperty('--rg-rail-ratio', (100 * height) / total + '%');
       sync();
@@ -142,7 +152,7 @@ export function ScrollOverlay({ enabled, as: Anchor = 'div' }: Props) {
       rail.removeEventListener('pointermove', move);
       rail.removeEventListener('lostpointercapture', stop);
     };
-  }, [show, Anchor]);
+  }, [show, Anchor, sidebar]);
 
   if (!show) return null;
   return (

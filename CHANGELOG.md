@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 (unreleased)
+
+Upgrading from 0.2.0? Import `@reglyph/chats/styles.css` once and review
+the [migration guide](https://docs.reglyph.dev/chats/migration/).
+The React entry is ESM. The standalone widget is a separate classic script.
+The package includes third-party notices for self-hosted copies.
+
+### Installation and verification
+
+- Added clean React 18 and 19 installation checks that compile and run
+  the README chat from the packed archive.
+- Added a release rehearsal, gzip budgets, widget teardown measurements
+  and keyboard, announcement and contrast checks for both themes.
 
 ### Standalone support widget
 
@@ -30,6 +42,11 @@
 
 ### Chat settings and playground
 
+- Tab reaches inbox search and skips conversation rows in a searchable
+  sidebar. Use the arrow keys to browse results and Enter to open a chat.
+- The composer and search field show a thin underline for keyboard focus.
+  With a composer in the same panel, Tab skips the history and repeated
+  Reply buttons. Alt+↑ reaches replies and Escape returns to the draft.
 - Added `ChatProvider` and panel overrides for `timeZone`, `dateSeparators`
   and `messageAnimation`. Times use the client clock by default. Hover over
   a timestamp to read the date, time and zone.

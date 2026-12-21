@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { InboxSearch } from '../utils/fieldFocus.js';
+import { dialogActions } from '../ChatSidebar/navigation.js';
 import { ScrollOverlay } from '../ChatScrollbar/ScrollOverlay.js';
 import { DialogCard } from '../DialogCard/index.js';
 import { Loader } from '../Loader/index.js';
@@ -16,11 +18,7 @@ function moveFocus(event: React.KeyboardEvent<HTMLUListElement>) {
   const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
   if (altKey || ctrlKey || metaKey || shiftKey) return;
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
-  const actions = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>(
-      '[data-dialog-id] :is(button:enabled, a[href])',
-    ),
-  );
+  const actions = dialogActions(event.currentTarget);
   const index = actions.indexOf(event.target as HTMLElement);
   if (index < 0) return;
   const next = {
@@ -40,6 +38,7 @@ type RowProps = Pick<
 > & {
   item: DialogListProps['items'][number];
   active: boolean;
+  tabIndex?: number;
 };
 
 const DialogRow = React.memo(function DialogRow({
@@ -86,6 +85,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
     ref,
   ) => {
     const labels = { ...defaults, ...overrides };
+    const search = React.useContext(InboxSearch)?.node;
 
     function state() {
       if (error) {
@@ -121,6 +121,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
     return (
       <ul
         role="list"
+        tabIndex={search ? -1 : undefined}
         aria-label={rest['aria-labelledby'] ? undefined : 'Conversations'}
         {...rest}
         ref={ref}
@@ -130,7 +131,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
           if (!event.defaultPrevented) moveFocus(event);
         }}
       >
-        <ScrollOverlay as="li" enabled={withScrollbar} />
+        <ScrollOverlay as="li" enabled={withScrollbar} sidebar={!!search} />
         {status && (
           <li className={dialogList('state')}>
             {renderState ? renderState(status) : status.defaultNode}
@@ -141,6 +142,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
             key={item.id}
             item={item}
             active={item.id === activeId}
+            tabIndex={search ? -1 : undefined}
             onSelect={onSelect}
             formatTime={formatTime}
             formatUnread={formatUnread}

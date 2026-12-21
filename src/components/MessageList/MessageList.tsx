@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Composer } from '../utils/fieldFocus.js';
 import { useChatSettings, useToday } from '../ChatContainer/settings.js';
 import { messageList } from './message-list/message-list.js';
 import { ChatScrollbar } from '../ChatScrollbar/index.js';
@@ -56,6 +57,8 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       trustedAttachmentOrigins,
       ...rest
     } = props;
+    const composer = React.useContext(Composer)?.node;
+    const skipReplies = Boolean(composer && onReply);
     const labels = React.useMemo(
       () => ({ ...defaults, ...overrides }),
       [overrides],
@@ -63,6 +66,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
     const options = React.useMemo(
       () => ({
         labels,
+        skipReplies,
         renderReplyButton,
         renderAttachment,
         renderQuote,
@@ -79,6 +83,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       }),
       [
         labels,
+        skipReplies,
         renderReplyButton,
         renderAttachment,
         renderQuote,
@@ -102,6 +107,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       content,
       handleScroll,
       jump,
+      scrollable,
       unread,
       pinnedId,
       pageChanged,
@@ -204,7 +210,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
             <>
               {olderError && <span role="alert">{olderError}</span>}
               {onLoadOlder && (
-                <button type="button" onClick={onLoadOlder}>
+                <button type="button" data-rg-older="" onClick={onLoadOlder}>
                   {olderError ? labels.retry : labels.older}
                 </button>
               )}
@@ -224,12 +230,30 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         <ChatScrollbar
           role="log"
           aria-live="off"
+          data-rg-history={composer ? '' : undefined}
+          tabIndex={composer ? -1 : 0}
           {...rest}
           ref={viewport}
           className={messageList({}, className)}
           onScroll={handleScroll}
         >
           <div ref={content}>
+            {composer && scrollable && !status && (
+              <div className={messageList('start')}>
+                <button
+                  type="button"
+                  aria-label={labels.jumpToStart}
+                  title={labels.jumpToStart}
+                  onClick={() => {
+                    const log = viewport.current!;
+                    log.scrollTop = 0;
+                    log.focus({ preventScroll: true });
+                  }}
+                >
+                  <span aria-hidden="true">↑</span>
+                </button>
+              </div>
+            )}
             {status && (
               <div className={messageList('state')}>
                 {renderState ? renderState(status) : status.defaultNode}

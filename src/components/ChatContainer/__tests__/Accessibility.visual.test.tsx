@@ -29,7 +29,7 @@ test('native hidden wins over each component layout', async ({ mount }) => {
     await expect(node).toHaveCSS('display', 'none');
 });
 
-test('both text fields show a border on keyboard focus', async ({
+test('both fields show a keyboard underline and keep their idle style on click', async ({
   mount,
   page,
 }) => {
@@ -46,10 +46,13 @@ test('both text fields show a border on keyboard focus', async ({
     root.getByRole('textbox'),
   ]) {
     const initial = await field.evaluate(
-      (el) => getComputedStyle(el).borderTopColor,
+      (el) => getComputedStyle(el).borderBottomColor,
     );
     await page.keyboard.press('Tab');
     await expect(field).toBeFocused();
-    await expect(field).not.toHaveCSS('border-top-color', initial);
+    await expect(field).not.toHaveCSS('border-bottom-color', initial);
+    await expect(field).toHaveCSS('border-top-color', initial);
+    await field.click();
+    await expect(field).toHaveCSS('border-bottom-color', initial);
   }
 });

@@ -18,6 +18,7 @@ import {
   type DialogCardRenderProps,
 } from '@reglyph/chats';
 import { Icon } from './Icon';
+import { tabToSearch } from './inboxKeys';
 import {
   files,
   messageHistory,
@@ -172,10 +173,7 @@ function ThreadComposer({
   config,
   layout,
   send,
-  editor,
-}: Pick<ThreadProps, 'config' | 'layout' | 'send'> & {
-  editor: React.Ref<HTMLTextAreaElement>;
-}) {
+}: Pick<ThreadProps, 'config' | 'layout' | 'send'>) {
   const [draft, setDraft] = useState('');
   const props = layout.input({
     attachments: config.attachments,
@@ -187,15 +185,9 @@ function ThreadComposer({
       setDraft('');
     },
     renderSendButton: ({ buttonProps, defaultNode }) =>
-      buttonProps.disabled ? (
-        <button {...buttonProps}>
-          <Icon name="pencil" size={20} />
-        </button>
-      ) : (
-        defaultNode
-      ),
+      buttonProps.disabled ? null : defaultNode,
   });
-  return <ChatInput {...props} ref={editor} />;
+  return <ChatInput {...props} />;
 }
 
 const ThreadHistory = memo(function ThreadHistory({
@@ -237,7 +229,6 @@ function Thread({
   update,
   send,
 }: ThreadProps) {
-  const editor = useRef<HTMLTextAreaElement>(null);
   const header = layout.header({
     heading: (
       <>
@@ -278,14 +269,6 @@ function Thread({
           </>
         }
       />
-      <button
-        className="skip-history"
-        type="button"
-        disabled={config.disabled}
-        onClick={() => editor.current?.focus()}
-      >
-        Skip to message input
-      </button>
       <ThreadHistory
         messages={person.messages}
         config={config}
@@ -299,12 +282,7 @@ function Thread({
           </span>
         </TypingIndicator>
       )}
-      <ThreadComposer
-        config={config}
-        layout={layout}
-        send={send}
-        editor={editor}
-      />
+      <ThreadComposer config={config} layout={layout} send={send} />
     </ChatContainer>
   );
 }
@@ -435,12 +413,11 @@ export default function Chats({ hidden }: { hidden: boolean }) {
   function back() {
     setShowList(true);
     requestAnimationFrame(() => {
-      const current = root.current?.querySelector<HTMLElement>(
-        '[aria-current=true]',
-      );
-      (current ?? root.current?.querySelector('input'))?.focus({
-        preventScroll: true,
-      });
+      root.current
+        ?.querySelector<HTMLInputElement>('input[type=search]')
+        ?.focus({
+          preventScroll: true,
+        });
     });
   }
   function send(person: Contact, { text, files }: SendPayload) {
@@ -529,10 +506,14 @@ export default function Chats({ hidden }: { hidden: boolean }) {
           {...container}
           ref={root}
           className="messenger"
+          onKeyDown={tabToSearch}
           data-pane={showList ? 'list' : 'chat'}
         >
           <ChatSidebar {...layout.sidebar({})}>
-            <Search {...layout.search({ query, setQuery })} />
+            <Search
+              aria-description="Use the arrow keys to browse conversations, Enter to open and Escape to return to search."
+              {...layout.search({ query, setQuery })}
+            />
             <DialogList
               {...layout.dialogs({
                 matches,

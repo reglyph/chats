@@ -116,6 +116,33 @@ function build(dir) {
   writeFileSync(join(dir, 'legacy.tsx'), styles + original);
   writeFileSync(join(dir, 'index.html'), page('legacy'));
   if (!legacy) {
+    // Compile the example that actually shipped, so copy/paste mistakes in
+    // the public README fail the same checks as the larger consumer fixture.
+    const readme = readFileSync(
+      join(dir, 'node_modules/@reglyph/chats/README.md'),
+      'utf8',
+    );
+    const quickStart = readme.match(/```tsx\r?\n([\s\S]*?)\r?\n```/);
+    assert(quickStart, 'Missing the README React example');
+    writeFileSync(join(dir, 'Chat.tsx'), quickStart[1]);
+    const guide = readFileSync(
+      join(root, 'website/src/content/docs/guides/connecting-your-api.md'),
+      'utf8',
+    );
+    const mapper = guide.match(
+      /```ts title="toRow\.ts"\r?\n([\s\S]*?)\r?\n```/,
+    );
+    assert(mapper, 'Missing the guide’s public API example');
+    writeFileSync(join(dir, 'toRow.ts'), mapper[1]);
+    writeFileSync(
+      join(dir, 'quick.tsx'),
+      [
+        "import { createRoot } from 'react-dom/client';",
+        "import { Chat } from './Chat.js';",
+        "createRoot(document.getElementById('root')!).render(<Chat />);",
+      ].join('\n'),
+    );
+    writeFileSync(join(dir, 'quick.html'), page('quick'));
     copyFileSync(
       join(import.meta.dirname, 'consumer.tsx'),
       join(dir, 'consumer.tsx'),
@@ -127,7 +154,7 @@ function build(dir) {
     writeFileSync(join(dir, 'consumer.html'), page('consumer'));
     writeFileSync(
       join(dir, 'vite.config.mjs'),
-      "export default { build: { rollupOptions: { input: ['index.html', 'consumer.html'] } } };",
+      "export default { build: { rollupOptions: { input: ['index.html', 'consumer.html', 'quick.html'] } } };",
     );
   }
   const compilerOptions = {
@@ -351,6 +378,16 @@ async function checkBrowser(dir) {
       );
       await checkSupport(page);
       await checkChats(page);
+      await page.goto(origin + '/quick.html');
+      const field = page.getByRole('textbox', { name: 'Message' });
+      await expect(field).toHaveValue(/\S/);
+      const firstMessage = await field.inputValue();
+      await field.press('Enter');
+      await expect(page.getByRole('log')).toContainText(firstMessage);
+      await expect(field).toHaveValue('');
+      await field.fill('My first message');
+      await field.press('Enter');
+      await expect(page.getByRole('log')).toContainText('My first message');
     }
     assert.deepEqual(errors, []);
   } finally {

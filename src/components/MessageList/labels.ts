@@ -27,4 +27,5 @@ export const defaults: Required<MessageListLabels> = {
   older: 'Load older messages',
   loadingOlder: 'Loading older messages',
   jump: 'New messages',
+  jumpToStart: 'Go to the first message',
 };

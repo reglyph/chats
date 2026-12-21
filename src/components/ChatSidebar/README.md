@@ -18,7 +18,19 @@ import { ChatSidebar, DialogList, Search } from '@reglyph/chats';
 </ChatSidebar>;
 ```
 
-Filter the items before passing them to [DialogList](../DialogList/README.md). On narrow screens, use `hidden` to preserve the search field while a thread is open. On Back, focus the active card or the search field.
+Filter the items before passing them to [DialogList](../DialogList/README.md).
+On narrow screens, use `hidden` to preserve the query while a thread is open.
+On Back, return focus to the search field.
+
+## Keyboard navigation
+
+Place one [Search](../Search/README.md) before the list. Tab reaches the
+search field and skips the individual results. From search, ↓ moves to the
+first available result, ↑ to the last and Enter opens the first. Moving
+focus preserves the current conversation until you activate a result.
+Escape returns from a card to search. Press Escape again to clear the query.
+When search is absent, disabled, hidden or removed from the tab order,
+the cards keep their native keyboard behavior.
 
 ## API Reference
 

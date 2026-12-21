@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Composer, fieldFocus, useFieldEntry } from '../utils/fieldFocus.js';
 import { formatFileSize as defaultSize } from '../Message/file.js';
 import { chatInput } from './chat-input/chat-input.js';
 import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';
@@ -48,6 +49,12 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
   ) => {
     const root = React.useRef<HTMLDivElement>(null);
     const field = React.useRef<HTMLTextAreaElement>(null);
+    const composer = React.useContext(Composer);
+    useFieldEntry(
+      composer,
+      field,
+      !disabled && !rest.hidden && (rest.tabIndex ?? 0) >= 0,
+    );
     const sendButton = React.useRef<HTMLButtonElement>(null);
     const composing = React.useRef(false);
     const errorId = React.useId();
@@ -248,7 +255,9 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
         )}
         <textarea
           rows={value.split('\n', 5).length}
+          aria-keyshortcuts={composer ? 'Alt+ArrowUp' : undefined}
           {...rest}
+          {...fieldFocus<HTMLTextAreaElement>(rest)}
           aria-label={
             rest['aria-label'] ??
             (rest['aria-labelledby'] ? undefined : 'Message')

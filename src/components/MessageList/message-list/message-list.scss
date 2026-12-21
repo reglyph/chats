@@ -20,7 +20,7 @@ $block: '.#{variables.$ns}message-list';
   &__row {
     min-inline-size: 0;
 
-    @include focus.indicator;
+    @include focus.indicator(inset 3px 0 var(--rg-text-muted, #596170));
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -59,9 +59,18 @@ $block: '.#{variables.$ns}message-list';
     gap: var(--rg-spacing-4, 8px);
     color: var(--rg-text-muted, #596170);
     text-align: center;
+
+    // Keep keyboard focus in view without scrolling to the auto-load threshold.
+    &:has([data-rg-older]:focus-visible) {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: var(--rg-surface, #fff);
+    }
   }
 
   &__state button,
+  &__start button,
   &__action,
   &__shortcut button {
     border: 0;
@@ -80,6 +89,28 @@ $block: '.#{variables.$ns}message-list';
     display: block;
     clear: both;
     margin-inline-start: auto;
+  }
+
+  &__start {
+    position: sticky;
+    inset-block-start: 4px;
+    block-size: 0;
+    text-align: end;
+    z-index: 1;
+
+    button {
+      inline-size: 32px;
+      block-size: 32px;
+      border-radius: 50%;
+      background: var(--rg-surface, #fff);
+      color: var(--rg-text, #191d28);
+      text-decoration: none;
+
+      &:not(:focus) {
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
+    }
   }
 
   &__shortcut {

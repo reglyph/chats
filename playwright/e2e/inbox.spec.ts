@@ -21,6 +21,103 @@ function inbox(page: Page) {
   };
 }
 
+test('Tab enters the inbox through search and skips the list and message rows', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The focus scenarios only read the seeded history. Reuse its room.
+  await page.goto('/?view=http&identity=agent&room=focus-' + browserName);
+  const { rows, field, log, list, alex, guest, search } = inbox(page);
+  await expect(rows).toHaveCount(30);
+  await expect(field).toBeEnabled();
+  const older = log.getByRole('button', { name: 'Load older messages' });
+  await expect(older).toBeVisible();
+  await field.click();
+  await page.keyboard.press('Tab');
+  await expect(search).toBeFocused();
+  const top = await log.evaluate((node) => node.scrollTop);
+  await page.getByRole('button', { name: 'HTTP', exact: true }).press('Tab');
+  await expect(search).toBeFocused();
+  await expect(alex).toHaveAttribute('tabindex', '-1');
+  await expect(guest).toHaveAttribute('tabindex', '-1');
+  await search.press('ArrowDown');
+  await expect(alex).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(guest).toBeFocused();
+  await expect(alex).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await search.fill('gue');
+  await search.press('Tab');
+  await expect(older).toBeFocused();
+  await expect(rows).toHaveCount(30);
+  await expect.poll(() => log.evaluate((node) => node.scrollTop)).toBe(top);
+  await expect(log).toHaveAttribute('tabindex', '-1');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Attach file' })).toBeFocused();
+  await expect(log.locator(':focus')).toHaveCount(0);
+  await expect(list.locator(':focus')).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(search).not.toBeFocused();
+  await expect(field).not.toBeFocused();
+  await search.press('Enter');
+  await expect(guest).toHaveAttribute('aria-current', 'true');
+  await expect(log).toHaveText('No messages yet');
+  await expect(search).toHaveValue('gue');
+});
+
+test('focus styles follow the entry method and replies have a keyboard path', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?view=http&identity=agent&room=focus-' + browserName);
+  const { field, rows, log, search } = inbox(page);
+  await expect(rows).toHaveCount(30);
+  await expect(field).toBeEnabled();
+  for (const input of [search, field]) {
+    const idle = await input.evaluate(
+      (node) => getComputedStyle(node).borderBottomColor,
+    );
+    await input.click();
+    await page.keyboard.type('draft');
+    await expect(input).toHaveCSS('border-bottom-color', idle);
+    await expect(input).toHaveCSS('box-shadow', 'none');
+    await expect(input).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(input).toBeFocused();
+    await expect(input).not.toHaveCSS('border-bottom-color', idle);
+    await expect(input).toHaveCSS('border-top-color', idle);
+    if (input === search) await search.press('Escape');
+  }
+  const replies = log.getByRole('button', { name: 'Reply', exact: true });
+  const count = await replies.count();
+  expect(count).toBeGreaterThan(1);
+  expect(
+    await replies.evaluateAll((nodes) =>
+      nodes.every((node) => node.tabIndex === -1),
+    ),
+  ).toBe(true);
+  await field.press('Alt+ArrowUp');
+  await expect(replies.last()).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(replies.nth(count - 2)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('draft');
+  await field.press('Alt+ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Cancel reply' }),
+  ).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('draft');
+});
+
 test('filtering and keyboard selection preserve the active draft and reading position', async ({
   page,
   browserName,
@@ -100,7 +197,7 @@ test('an inactive guest preview stays unread until the agent opens the chat', as
   }
 });
 
-test('at 320px Back restores focus to the selected card and keeps the filter', async ({
+test('at 320px Back restores focus to search and keeps the filter', async ({
   page,
   browserName,
 }) => {
@@ -110,18 +207,18 @@ test('at 320px Back restores focus to the selected card and keeps the filter', a
   await expect(log).toContainText('Central Station');
   await expect(list).toBeHidden();
   await back.click();
-  await expect(alex).toBeFocused();
+  await expect(search).toBeFocused();
   await expect(field).toBeHidden();
   expect(
     await list.evaluate((node) => node.scrollWidth - node.clientWidth),
   ).toBeLessThanOrEqual(1);
   await search.fill('gue');
-  await guest.press('Enter');
+  await search.press('Enter');
   await expect(log).toHaveText('No messages yet');
   await expect(back).toBeFocused();
   await expect(list).toBeHidden();
   await back.press('Enter');
-  await expect(guest).toBeFocused();
+  await expect(search).toBeFocused();
   await expect(guest).toHaveAttribute('aria-current', 'true');
   await expect(search).toHaveValue('gue');
   await expect(alex).toHaveCount(0);

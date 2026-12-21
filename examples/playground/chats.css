@@ -40,20 +40,6 @@
   --rg-accent: #d53555;
   --rg-on-accent: white;
 }
-.messenger .skip-history {
-  position: absolute;
-  z-index: 2;
-  padding: 8px 12px;
-  background: var(--rg-accent);
-  color: var(--rg-on-accent);
-  font: inherit;
-}
-.messenger .skip-history:not(:focus) {
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  padding: 0;
-}
 .chats-canvas .messenger,
 .messenger .chat-detail {
   --chats-highlight: color-mix(
@@ -224,6 +210,9 @@
   .messenger .typing-dots {
     animation: chats-typing 1.2s ease-in-out infinite alternate;
   }
+  .messenger .rg-chat-input__send:enabled {
+    animation: chats-send-in 160ms ease-out;
+  }
   .messenger :is(.thread-options, .thread-menu button, .chats-back) {
     transition:
       color 140ms ease,
@@ -235,38 +224,56 @@
     opacity: 0.3;
   }
 }
+@keyframes chats-send-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
 .messenger .rg-chat-input {
   margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
   padding: 0;
   gap: 0;
   border-radius: var(--rg-radius-input, 8px);
   background-color: var(--rg-surface-muted);
 }
-.messenger .rg-chat-input__send {
-  order: 1;
-  min-width: 44px;
+.messenger
+  .rg-chat-input:has(
+    > .rg-chat-input__field:focus-visible:not([data-rg-pointer])
+  ) {
+  outline: 1px solid var(--rg-text-muted);
+  outline-offset: -1px;
 }
-.messenger .rg-chat-input__send:disabled {
-  cursor: default;
+@media (forced-colors: active) {
+  .messenger
+    .rg-chat-input:has(
+      > .rg-chat-input__field:focus-visible:not([data-rg-pointer])
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 .messenger .rg-chat-input__field {
-  flex: 1;
-  order: 2;
-  padding-inline: 0;
+  padding-inline: 16px 8px;
   font-size: 16px;
+  line-height: 1.25;
 }
-.messenger
-  .rg-chat-input:has(.rg-chat-input__send:enabled)
-  .rg-chat-input__field {
-  padding-inline-start: 10px;
+.messenger .rg-chat-input_files .rg-chat-input__field {
+  padding-inline-start: 2px;
 }
-.messenger .rg-chat-input:not(.rg-chat-input_files) .rg-chat-input__field {
-  padding-inline-end: 10px;
+.messenger .rg-chat-input__field:focus-visible:not([aria-invalid='true']) {
+  border-block-end-color: transparent;
+  outline: none;
 }
-.messenger .rg-chat-input__picker {
-  order: 3;
+.messenger :is(.rg-chat-input__attach, .rg-chat-input__send) {
+  min-inline-size: 46px;
+  min-block-size: 46px;
+}
+.messenger .rg-chat-input__send {
+  padding: 6px;
+  border-width: 5px;
+  border-radius: calc(var(--rg-radius-input, 8px) + 3px);
+  background-clip: padding-box;
 }
 .messenger .rg-chat-input__attach {
   color: var(--rg-text);
@@ -274,18 +281,11 @@
 .messenger .rg-chat-input__attach:enabled:hover {
   color: var(--rg-accent);
 }
-.messenger .rg-chat-input__limits {
-  inset-inline: auto 0;
-}
 .messenger
   :is(.rg-chat-input__tray, .rg-chat-input__drop, .rg-chat-input__error) {
   box-sizing: border-box;
-  flex: 0 0 100%;
   min-width: 0;
   padding: 8px;
-}
-.messenger .rg-chat-input__error {
-  order: 4;
 }
 @container (max-width: 1000px) {
   .chats-demo .controls {

@@ -13,7 +13,9 @@
     "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "main": "./dist/chats.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -27,7 +29,10 @@
     },
     "./widget.js": "./dist/widget.js"
   },
-  "sideEffects": ["**/*.css", "./dist/widget.js"],
+  "sideEffects": [
+    "**/*.css",
+    "./dist/widget.js"
+  ],
   "keywords": [
     "component",
     "design-system",
@@ -51,8 +56,9 @@
     "build:landing": "vite build --config vite.playground.config.ts --mode landing --base /playground/ --outDir dist-landing",
     "build": "npm run build:ui && npm run build:widget",
     "build:ui": "vite build && tsc -p tsconfig.build.json && sass styles/styles.scss dist/styles.css --no-source-map --style=compressed",
-    "build:widget": "vite build --config vite.widget.config.ts",
+    "build:widget": "vite build --config vite.widget.config.ts && node scripts/package/notices.mjs",
     "pack:release": "node scripts/package/pack.mjs",
+    "rehearse:release": "node scripts/package/rehearse.mjs",
     "test:release": "node --test scripts/package/release.test.mjs",
     "test:package": "node scripts/package/test.mjs",
     "test:performance": "node scripts/performance/test.mjs",
@@ -114,6 +120,7 @@
     "@types/react": "^18.3.27",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^5.1.1",
+    "axe-core": "^4.11.0",
     "@vitest/browser-playwright": "^4.1.12",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.1",

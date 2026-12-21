@@ -19,6 +19,12 @@ engines with their system dependencies. CI uses Ubuntu 24.04 for native
 Playwright 1.57 runs. For Storybook alone install Chromium with
 `npm exec --no -- playwright install --with-deps chromium`.
 
+Open [First message](http://localhost:6006/?path=/story/components-chatcontainer--first-message)
+to see a keyboard send in a narrow dark panel. Select **Interactions**
+to replay the assertions. The [website guide](website/README.md) explains
+how to edit the API tables and check the live examples using the website's
+own Node version and lockfile.
+
 Run `npm run dev` for the [interactive playground](examples/playground).
 Keep its React and CSS imports public. The [Vite config](vite.playground.config.ts)
 maps the package name and stylesheet to their source entry points during
@@ -71,12 +77,37 @@ Unit tests run in jsdom. Storybook uses Chromium and checks accessibility.
 [Visual tests](playwright/README.md) run in Linux Docker. Review snapshot
 changes separately and attach the comparison to your PR.
 
+### First contribution exercise
+
+Work in a disposable branch from `develop`. Start with
+[Avatar](src/components/Avatar). Add a shape variant, render it with a
+failed image and a custom fallback and preserve the accessible name.
+Update the props table and add a story under `__stories__`. Check that a
+forwarded ref still points to the outer span after the image fails.
+Add a component screenshot following the [Image test](src/components/Image/__tests__/Image.visual.test.tsx).
+
+```sh
+npm run test:unit -- src/components/Avatar/
+npm run test:stories -- Avatar
+npm run playwright:docker -- --grep Avatar
+```
+
+The first screenshot check should fail on the missing reference. Inspect
+the result, then run `npm run playwright:docker:update -- --grep Avatar`
+for the intended baseline and repeat the normal check. Attach the reviewed
+PNG changes, commands and any confusing steps. Keep practice variants on
+the trial branch until a maintainer agrees to the public API change.
+
+Report bugs with a [small reproduction](.github/ISSUE_TEMPLATE/bug_report.md).
+Use the [private reporting instructions](.github/SECURITY.md) for security issues.
+
 ## Checking the distribution
 
 ```sh
 npm run build
 npm run test:package
 npm run test:package -- --legacy
+npm run test:performance
 npm run playwright:install
 npm run test:widget
 npm run test:e2e
@@ -95,6 +126,9 @@ Build the nested playground with `npm run build:landing`. The
 separate landing checkout. Keep both generated builds out of commits.
 The package test checks NodeNext without Vite’s global CSS declaration,
 bundler resolution, SSR and browser interactions. Run it from a fresh build.
+
+See the [release checklist](RELEASING.md) for a clean rehearsal of both
+archives, the one-tag installation, human checks and rollback.
 
 ## Publishing @reglyph/chats
 
@@ -153,7 +187,8 @@ For a regression, stop new pushes and pin consumers to the last working
 version. A maintainer can move `latest` back with
 `npm dist-tag add @reglyph/chats@<known-good-version> latest` after
 substituting the verified version. Restore the matching hosted `widget.js`
-separately. A rollback of `latest` stops automatic patch increments. To resume,
+separately. For 0.2.0 remove the tag and restore a contact link.
+A rollback of `latest` stops automatic patch increments. To resume,
 set the reviewed fix to a version above every published stable version
 and merge it to `master`. Never reuse a published version.
 
@@ -167,6 +202,10 @@ checks and validate the message with the project's commitlint configuration.
 Describe the user-visible change, public types and styling impact. Include
 the commands you ran, evidence for visual changes and the steps to reproduce
 any bug. Use synthetic fixtures. For dependency updates, run
-`npm run lint:security` and review the full npm audit report.
+`npm run lint:security` and `npm --prefix website audit`. Review both reports.
+[Dependabot](.github/dependabot.yml) proposes weekly version updates for
+the two npm trees and GitHub Actions against `develop`. Review security
+updates separately on the default branch. Check the target branch before
+merging any dependency PR.
 The glob override is scoped to the current Storybook docgen plugin.
 Remove it when the plugin accepts the patched glob version directly.

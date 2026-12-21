@@ -69,6 +69,50 @@ viewer to choose `incoming` or `outgoing`. Keep delivery state on outgoing
 rows only. Pass a new array to [MessageList](/components/message-list/)
 after applying updates.
 
+For a text-only conversation, start with the record your service returns
+after a successful send. This mapper uses the same fields as the widget's
+[`RemoteMessage`](/html-widget/javascript-api/#connect-a-custom-api).
+
+```ts title="toRow.ts"
+import type { ChatMessage, RemoteMessage } from '@reglyph/chats';
+
+export function toRow(
+  record: RemoteMessage,
+  viewerId: string,
+  rowId = record.id,
+): ChatMessage {
+  const row = {
+    id: rowId,
+    text: record.unavailable ? '' : record.body,
+    createdAt: record.createdAt,
+    unavailable: record.unavailable,
+  };
+  if (record.kind === 'system') return { ...row, type: 'system' };
+  if (record.senderId !== viewerId) return { ...row, type: 'incoming' };
+  return { ...row, type: 'outgoing', delivery: record.delivery };
+}
+```
+
+For an optimistic send, pass the pending row's key as `rowId` when you
+receive the matching `clientId`. Update that row in place in the ordering
+and return a new array. Keep the server ID for replies and read receipts.
+Use the same merge logic when a change event arrives before the POST
+response. [Handle a lost confirmation](/guides/error-handling/) before
+enabling automatic retries.
+
+## Test against your own API
+
+1. Sign in as two test users in separate browser contexts. Scope the
+   message list, draft and pending requests to the signed-in user and dialog.
+2. Send a unique line, confirm the other user sees one incoming copy and
+   reload both windows. The saved row should remain in the same position.
+3. Delay a confirmation while switching conversations. Confirm the next
+   draft stays in its own conversation. Sign out while a request is pending
+   and check that another user cannot see the previous user's draft.
+4. Add [uploads](/guides/attachments/) and quoted replies after the text
+   flow works. A server rejection should leave an editable draft and a
+   clear recovery action.
+
 ## Follow one message through the code
 
 - `examples/playground/HttpDemo.tsx` subscribes to the active chat and schedules polling.

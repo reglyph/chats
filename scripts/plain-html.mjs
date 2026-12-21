@@ -1,30 +1,55 @@
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { build } from 'vite';
+import { join, resolve } from 'node:path';
+import { build, normalizePath } from 'vite';
 import { testArchive } from './package/archive.mjs';
 
-function packagedScript() {
-  const temp = mkdtempSync(join(tmpdir(), 'reglyph-widget-'));
+// Build the React agent from the same package as the visitor's script.
+// The temporary install shares the host's React and BEM dependencies.
+export async function packagedDemo(config) {
+  const temp = mkdtempSync(resolve('node_modules/.reglyph-widget-'));
   try {
     const archive = join(temp, testArchive(temp));
-    return execFileSync('tar', ['-xOf', archive, 'package/dist/widget.js']);
+    execFileSync('tar', ['-xzf', archive, '-C', temp, 'package/dist']);
+    const asset = (file) => normalizePath(join(temp, 'package/dist', file));
+    const ui = asset('chats.js');
+    const css = asset('styles.css');
+    await build({
+      ...config,
+      resolve: {
+        alias: [
+          { find: /^@reglyph\/chats$/, replacement: ui },
+          { find: /^@reglyph\/chats\/styles\.css$/, replacement: css },
+        ],
+      },
+      plugins: [
+        {
+          name: 'check-archive-imports',
+          buildEnd(error) {
+            if (!error && (!this.getModuleInfo(ui) || !this.getModuleInfo(css)))
+              this.error(
+                'The React agent must import the packaged UI and stylesheet',
+              );
+          },
+        },
+      ],
+    });
+    return readFileSync(asset('widget.js'));
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 
-export async function plainHtml(test, api) {
-  const script = test
-    ? packagedScript()
-    : (
-        await build({
-          configFile: 'vite.widget.config.ts',
-          build: { write: false },
-        })
-      )[0].output[0].code;
+export async function plainHtml(api, packaged) {
+  const script =
+    packaged ??
+    (
+      await build({
+        configFile: 'vite.widget.config.ts',
+        build: { write: false },
+      })
+    )[0].output[0].code;
   const hostStyles = readFileSync('examples/plain-html/page.css', 'utf8');
   const files = new Map([
     ['/plain-html/', 'index.html'],

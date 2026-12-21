@@ -35,7 +35,7 @@ $block: '.#{variables.$ns}chat-input';
     transition: opacity 150ms ease;
 
     :where(button) {
-      transition: background-color 140ms, color 140ms, filter 140ms;
+      transition: background-color 140ms, color 140ms, filter 140ms, opacity 140ms;
     }
   }
 
@@ -85,9 +85,7 @@ $block: '.#{variables.$ns}chat-input';
       opacity: 1;
     }
 
-    &:focus-visible {
-      border-color: var(--rg-text-muted, #596170);
-    }
+    @include focus.field;
 
     &[aria-invalid='true'] {
       border-color: var(--rg-danger, #b42338);

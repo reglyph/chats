@@ -60,6 +60,7 @@ export type MessageListLabels = Record<
   string
 > & {
   reply?: string;
+  jumpToStart?: string;
   openQuote?: string;
   quoteUnavailable?: string;
   messageUnavailable?: string;

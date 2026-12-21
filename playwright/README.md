@@ -61,8 +61,13 @@ Use `npm run test:e2e -- inbox.spec content.spec support.spec --workers 3`
 for conversation switches, reply and upload races, minimized support and
 focus restoration. The tests hold real responses to control their ordering.
 Run `npm run build` and `npm run test:widget` separately. The widget suite
-extracts `dist/widget.js` from a fresh npm archive with `tar` and serves
-the two plain HTML examples under a nonce policy. It uses the same
+builds the React agent with the ESM and CSS from the npm archive and serves
+both plain HTML examples with that archive's `widget.js` under a nonce policy.
+Set `REGLYPH_ARCHIVE` to an absolute tarball path to use a specific candidate.
+The [accessibility checks](widget/accessibility.spec.ts) exercise both themes,
+keyboard recovery and a simulated visual viewport change in all three engines.
+Chromium also runs axe on the connection error and the loaded conversation.
+The widget suite uses the same
 4189 and 4192 ports as the playground E2E suite. Run them sequentially.
 [Exchange](widget/exchange.spec.ts) pairs two visitors with a React agent
 over real HTTP. [Lifecycle](widget/lifecycle.spec.ts) checks session

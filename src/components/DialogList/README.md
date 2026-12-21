@@ -17,6 +17,13 @@ import { DialogList } from '@reglyph/chats';
 
 Pass the filtered items yourself. ↑, ↓, Home and End move focus. Enter activates the focused card.
 
+Inside a [ChatSidebar](../ChatSidebar/README.md#keyboard-navigation) with
+an enabled Search, Tab skips the rows. For custom cards, spread `cardProps`
+on DialogCard or forward `cardProps.tabIndex` to your button or link.
+With the default styles the searchable sidebar scrolls as one region
+with search pinned above the results. Attach scroll listeners to ChatSidebar
+in that layout. Standalone lists scroll on the `ul`.
+
 ## Custom cards
 
 Keep the supplied selection handler and active state when adding a badge.

@@ -10,7 +10,6 @@ const paths = {
   pin: 'm14 3 7 7m-6-6-7 6H5l-1 1 9 9 1-1v-3l6-7M8 16l-5 5',
   mute: 'M12 4 6 9H3v6h3l6 5V4Zm5 6 5 5m0-5-5 5',
   more: 'M5 12h.2M12 12h.2M19 12h.2',
-  pencil: 'm4 20 4-1L20 7l-3-3L5 16Zm11-14 3 3',
   checks: 'm2 12 4 4 10-10m-5 9 2 2L22 7',
   network:
     'M8 3H3v5h5ZM21 16h-5v5h5ZM8 5.5h8a2.5 2.5 0 0 1 0 5H8a4 4 0 0 0 0 8h8',

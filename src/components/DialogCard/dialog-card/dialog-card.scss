@@ -22,7 +22,7 @@ $block: '.#{variables.$ns}dialog-card';
   line-height: var(--rg-line-height-body, 1.25);
   cursor: pointer;
 
-  @include focus.indicator;
+  @include focus.indicator(inset 0 -2px var(--rg-text-muted, #596170));
 
   @media (prefers-reduced-motion: no-preference) {
     transition: background-color 140ms ease, border-color 140ms ease;

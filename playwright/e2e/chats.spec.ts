@@ -1,4 +1,114 @@
 import { expect, test } from '@playwright/test';
+import axe from 'axe-core';
+
+test('the inbox is reachable from a click and the history stays out of the tab order', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 800 });
+  if (browserName === 'chromium')
+    await page.addInitScript({ content: axe.source });
+  await page.goto('/?view=chats');
+  const chats = page.getByRole('region', { name: 'Chats preview' });
+  const log = chats.getByRole('log');
+  const field = chats.getByRole('textbox');
+  const search = chats.getByRole('searchbox');
+  const inbox = chats.getByRole('navigation');
+  const results = inbox.getByRole('list').getByRole('button');
+  await field.click();
+  await page.keyboard.press('Tab');
+  await expect(search).toBeFocused();
+  const header = await search.boundingBox();
+  await page.keyboard.press('ArrowUp');
+  await expect(results.last()).toBeFocused();
+  await expect(results.last()).toBeInViewport();
+  expect(await inbox.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  expect(await search.boundingBox()).toEqual(header);
+  await page.keyboard.press('Home');
+  await expect(results.first()).toBeFocused();
+  await expect(results.first()).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  if (browserName === 'chromium') {
+    const violations = await chats.evaluate(async (node) => {
+      const engine = (window as Window & { axe?: typeof axe }).axe!;
+      const result = await engine.run(node, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      });
+      return result.violations.map(({ id, nodes }) => ({
+        id,
+        targets: nodes.map((entry) => entry.target),
+      }));
+    });
+    expect(violations).toEqual([]);
+  }
+  await page.keyboard.press('Tab');
+  await expect(chats.locator('.thread-options')).toBeFocused();
+  await expect(log).toHaveAttribute('tabindex', '-1');
+  const before = await log.evaluate((el) => el.scrollTop);
+  expect(before).toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  await expect(
+    log.getByRole('button', { name: 'Go to the first message' }),
+  ).toBeFocused();
+  expect(await log.evaluate((el) => el.scrollTop)).toBe(before);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+});
+
+test('the composer shows one keyboard outline and only offers Send for a draft', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?view=chats');
+  const chats = page.getByRole('region', { name: 'Chats preview' });
+  const composer = chats.locator('.rg-chat-input');
+  const field = composer.getByRole('textbox');
+  const attach = composer.getByRole('button', { name: 'Attach file' });
+  const send = composer.getByRole('button', { name: 'Send', exact: true });
+
+  await field.click();
+  await expect(composer.getByRole('button')).toHaveCount(1);
+  await expect(attach).toBeVisible();
+  await expect(composer).toHaveCSS('outline-style', 'none');
+  const idleBorder = await field.evaluate(
+    (el) => getComputedStyle(el).borderBottomColor,
+  );
+  await attach.press('Tab');
+  await expect(field).toBeFocused();
+  await expect(composer).toHaveCSS('outline-style', 'solid');
+  await expect(field).toHaveCSS('outline-style', 'none');
+  await expect(field).toHaveCSS('border-bottom-color', idleBorder);
+
+  const idle = await field.boundingBox();
+  const clip = await attach.boundingBox();
+  expect(clip!.x + clip!.width).toBeLessThanOrEqual(idle!.x);
+  const row = await composer.boundingBox();
+  await page.keyboard.type('On my way!');
+  await expect(send).toBeEnabled();
+  await expect(send).toHaveCSS('animation-name', 'chats-send-in');
+  const draft = await field.boundingBox();
+  expect(draft!.x).toBe(idle!.x);
+  expect((await send.boundingBox())!.x).toBeGreaterThanOrEqual(
+    draft!.x + draft!.width,
+  );
+  expect(await composer.boundingBox()).toEqual(row);
+  await send.click();
+  await expect(field).toHaveValue('');
+  await expect(send).toHaveCount(0);
+  await expect(attach).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await composer.locator('input[type=file]').setInputFiles({
+    name: 'note.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('See you tomorrow'),
+  });
+  await expect(send).toBeEnabled();
+  await expect(send).toHaveCSS('animation-name', 'none');
+});
 
 test('switches conversations without losing drafts or files', async ({
   page,
@@ -355,7 +465,7 @@ test('opens the conversation and returns to search on a narrow screen', async ({
   if (info.project.name === 'chromium')
     await page.screenshot({ path: info.outputPath('chats-mobile.png') });
   await chats.getByRole('button', { name: 'Back to chats' }).click();
-  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);

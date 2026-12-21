@@ -14,7 +14,7 @@ $block: '.#{variables.$ns}chat-scrollbar';
     display: none;
   }
 
-  @include focus.indicator;
+  @include focus.indicator(inset 3px 0 var(--rg-text-muted, #596170));
 
   // The zero-height anchor stays at the top of the scrollport without
   // adding a column or changing the available message width.

@@ -154,20 +154,6 @@
   width: fit-content;
   padding-block: 3px;
 }
-.exchange .skip-history {
-  position: absolute;
-  z-index: 2;
-  padding: 8px 12px;
-  background: var(--rg-accent);
-  color: var(--rg-on-accent);
-  font: inherit;
-}
-.exchange .skip-history:not(:focus) {
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  padding: 0;
-}
 .update-error {
   text-align: center;
   font-size: 13px;

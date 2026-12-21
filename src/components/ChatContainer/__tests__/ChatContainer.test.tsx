@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { ChatContainer } from '../index.js';
 import { ChatInput } from '../../ChatInput/index.js';
 import { MessageList } from '../../MessageList/index.js';
@@ -42,6 +42,56 @@ it('provides names and a placeholder without requiring extra configuration', () 
   expect(screen.getByRole('textbox')).toHaveAccessibleName('Reply');
   expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '');
   expect(screen.getByRole('button')).toHaveAccessibleName('Submit');
+});
+
+it('preserves keyboard access to history when the composer is disabled or absent', () => {
+  const messages = [
+    {
+      id: 'm1',
+      type: 'incoming' as const,
+      text: 'Ready to collect',
+      createdAt: '2026-03-04T20:30:00Z',
+    },
+  ];
+  const view = (disabled: boolean, reply = true) => (
+    <ChatContainer>
+      <MessageList messages={messages} onReply={reply ? vi.fn() : undefined} />
+      <ChatInput
+        value=""
+        onValueChange={vi.fn()}
+        onSend={vi.fn()}
+        disabled={disabled}
+      />
+    </ChatContainer>
+  );
+  const { rerender } = render(view(false));
+  const input = screen.getByRole('textbox');
+  const log = screen.getByRole('log');
+  const reply = screen.getByRole('button', { name: 'Reply' });
+  expect(log.tabIndex).toBe(-1);
+  expect(reply.tabIndex).toBe(-1);
+  expect(reply).toHaveAccessibleDescription(messages[0].text);
+  input.focus();
+  fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true, isComposing: true });
+  expect(input).toHaveFocus();
+  fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true });
+  expect(reply).toHaveFocus();
+  fireEvent.keyDown(reply, { key: 'ArrowDown' });
+  expect(input).toHaveFocus();
+  rerender(view(true));
+  expect(log.tabIndex).toBe(0);
+  expect(reply.tabIndex).toBe(0);
+  rerender(view(false, false));
+  fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true });
+  expect(log).toHaveFocus();
+  fireEvent.keyDown(log, { key: 'Escape' });
+  expect(input).toHaveFocus();
+  rerender(
+    <ChatContainer>
+      <MessageList messages={messages} />
+    </ChatContainer>,
+  );
+  expect(log.tabIndex).toBe(0);
 });
 
 it('keeps the name, ref, dimensions and theme local to each section', () => {

@@ -55,6 +55,7 @@ export function pack(directory) {
     'styles.css',
     'styles.css.d.ts',
     'widget.js',
+    'THIRD_PARTY_NOTICES.txt',
   ]) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
@@ -73,7 +74,7 @@ export function pack(directory) {
     }
     assert.match(
       file,
-      /^(package\.json|README\.md|LICENSE|dist\/.+\.(js|css|d\.ts))$/,
+      /^(package\.json|README\.md|LICENSE|dist\/THIRD_PARTY_NOTICES\.txt|dist\/.+\.(js|css|d\.ts))$/,
     );
     assert.doesNotMatch(
       file,

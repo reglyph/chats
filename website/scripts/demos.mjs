@@ -32,6 +32,9 @@ await build({
   build: { outDir: resolve(output, 'widget'), emptyOutDir: true },
 });
 
+const { writeNotices } = await import('../../scripts/package/notices.mjs');
+writeNotices(resolve(output, 'widget'));
+
 await copyFile(
   'website/src/examples/widget.html',
   resolve(output, 'widget/index.html'),

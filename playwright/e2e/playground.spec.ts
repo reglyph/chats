@@ -13,6 +13,7 @@ function conversations(page: Page) {
 test('keeps multiline drafts and sends exactly once per action', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const { direct, support, mode } = conversations(page);
   await mode('Compare').click();
@@ -30,6 +31,7 @@ test('keeps multiline drafts and sends exactly once per action', async ({
   await field.press('Enter');
   await expect(field).toHaveValue('   ');
   await field.fill('First line');
+  await expect(button).toHaveCSS('transition-property', /opacity/);
   await field.press('Shift+Enter');
   await page.keyboard.insertText('Second line\nThird line');
   const text = 'First line\nSecond line\nThird line';

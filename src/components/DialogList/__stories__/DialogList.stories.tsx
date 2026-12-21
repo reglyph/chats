@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn } from 'storybook/test';
 import { ChatContainer } from '../../ChatContainer/index.js';
+import { ChatSidebar } from '../../ChatSidebar/index.js';
 import { DialogCard } from '../../DialogCard/index.js';
 import { Search } from '../../Search/index.js';
 import { DialogList, type DialogListProps } from '../index.js';
@@ -12,19 +13,21 @@ function Inbox(props: DialogListProps) {
   const term = query.trim().toLowerCase();
   return (
     <ChatContainer theme="dark" style={{ maxWidth: 300 }}>
-      <Search value={query} onValueChange={setQuery} />
-      <DialogList
-        {...props}
-        activeId={activeId}
-        filtered={Boolean(term)}
-        items={props.items.filter((item) =>
-          item.title.toLowerCase().includes(term),
-        )}
-        onSelect={(id) => {
-          setActiveId(id);
-          props.onSelect(id);
-        }}
-      />
+      <ChatSidebar>
+        <Search value={query} onValueChange={setQuery} />
+        <DialogList
+          {...props}
+          activeId={activeId}
+          filtered={Boolean(term)}
+          items={props.items.filter((item) =>
+            item.title.toLowerCase().includes(term),
+          )}
+          onSelect={(id) => {
+            setActiveId(id);
+            props.onSelect(id);
+          }}
+        />
+      </ChatSidebar>
     </ChatContainer>
   );
 }

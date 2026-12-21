@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
-import { build, createServer, preview } from 'vite';
+import { createServer, preview } from 'vite';
 import { startApi } from '../examples/api/server.mjs';
-import { plainHtml } from './plain-html.mjs';
+import { packagedDemo, plainHtml } from './plain-html.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -23,11 +23,11 @@ const server = {
   port,
   strictPort: true,
 };
-const plugins = [await plainHtml(test, url)];
 const define = { 'import.meta.env.VITE_API_URL': JSON.stringify(url) };
+const script = test ? await packagedDemo({ configFile, define }) : undefined;
+const plugins = [await plainHtml(url, script)];
 const api = await startApi(apiPort, base);
 try {
-  if (test) await build({ configFile, define });
   const app = test
     ? await preview({ configFile, plugins, preview: server })
     : await createServer({ configFile, plugins, server, define });
