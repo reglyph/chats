@@ -15,8 +15,8 @@ const zones = intl.supportedValuesOf?.('timeZone') ?? [
   'America/Los_Angeles',
   'America/New_York',
   'Asia/Tokyo',
+  'Europe/Berlin',
   'Europe/London',
-  'Europe/Moscow',
   'Pacific/Auckland',
 ];
 

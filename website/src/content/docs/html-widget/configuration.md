@@ -13,8 +13,8 @@ script and load the same build for every instance on a page.
   data-widget-id="store"
   data-api="/api/support"
   data-theme="dark"
-  data-locale="en-GB"
-  data-labels='{"open":"Contact us","heading":"Order support","send":"Submit"}'
+  data-locale="de-DE"
+  data-labels='{"open":"Support öffnen","heading":"Bestellungen","send":"Senden"}'
 ></script>
 ```
 
@@ -27,7 +27,7 @@ script and load the same build for every instance on a page.
 | `data-locale`    | BCP 47 locale used for dates and times, default `en-GB`.                                                                                                                                                 |
 | `data-labels`    | JSON object of plain strings. Supply translated labels separately from the locale.                                                                                                                       |
 
-See the [label defaults](https://github.com/reglyph/chats/blob/develop/src/widget/labels.ts)
+See the [label defaults](https://github.com/reglyph/chats/blob/master/src/widget/labels.ts)
 and the exported `WidgetLabels` type for all keys. Keep `{count}` in unread
 and limit messages, `{author}` in `replyingTo` and `{size}` in file limits.
 Use `unreadOne` and `fileLimit` for singular forms.
@@ -63,7 +63,7 @@ on the script. The widget copies the script nonce to its shadow stylesheet.
 Allow the API under `connect-src` and `blob:` under `img-src` for file
 previews. Keep the rest of the site's policy intact.
 
-The [standard adapter](https://github.com/reglyph/chats/blob/develop/examples/api/README.md#standalone-widget)
+The [standard adapter](https://github.com/reglyph/chats/blob/master/examples/api/README.md#standalone-widget)
 uses same-origin credentials for the initial session request and the issued
 bearer token thereafter. For a separate origin, allow the page origin,
 methods and headers on the API. Cross-origin requests omit cookies. Use

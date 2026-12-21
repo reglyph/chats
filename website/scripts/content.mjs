@@ -63,12 +63,15 @@ function checkReference(name, body, types) {
 
 const home = await read('README.md');
 const components = home.matchAll(
-  /\[(\w+)\]\((?:https:\/\/github\.com\/reglyph\/chats\/blob\/develop\/)?(src\/components\/\w+)\/README\.md\)\s*\|/g,
+  /^\|\s*\[(\w+)\]\(([^)]+\/components\/[^)]+)\)\s*\|/gm,
 );
 await mkdir(resolve(output, 'components'), { recursive: true });
 
 let order = 0;
-for (const [, name, dir] of components) {
+for (const [, name, url] of components) {
+  if (!url.endsWith('/components/' + slug(name) + '/'))
+    throw new Error('Check the README link for ' + name);
+  const dir = 'src/components/' + name;
   const source = (await read(dir + '/README.md')).trim();
   const [, summary, body] =
     source.match(/^# [^\n]+\n+([^\n]+)\n+(## Usage\n[\s\S]+)$/) || [];
@@ -81,7 +84,7 @@ for (const [, name, dir] of components) {
         '(/components/' + slug(target) + '/' + (hash ?? '') + ')',
     )
     .replace(/\]\((\.\.?\/[^)]+)\)/g, (_, path) => {
-      const base = 'https://github.com/reglyph/chats/blob/develop/';
+      const base = 'https://github.com/reglyph/chats/blob/master/';
       return '](' + new URL(path, base + dir + '/').href + ')';
     });
   const page = [

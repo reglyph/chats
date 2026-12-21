@@ -1,46 +1,29 @@
 ---
 title: Migration
-description: Update styles, message types and custom renderers when moving from 0.2.0 to 0.19.x.
+description: Upgrade from 0.2.0 to 0.19.x and update imports, message types and send callbacks.
 ---
 
-These steps cover the move from `0.2.0` to [0.19.x](/getting-started/installation/). Check the
-[changelog](/changelog/) for recent changes.
+## Upgrade from 0.2.0
 
-## Check the runtime and imports
+Check the [React and Node.js requirements](/getting-started/installation/),
+then upgrade the package in your app.
 
-Use matching versions of React and React DOM (`^18.3.1` or `^19.1.0`).
-Import components and types from `@reglyph/chats` in an ES module.
-Replace deep imports from `dist/` with the root export. Use
-`@reglyph/chats/styles.css` for styles and copy the exported
-`@reglyph/chats/widget.js` asset for a plain HTML page.
-The HTTP demo and its client live only in the repository.
+```sh
+npm install @reglyph/chats@0.19
+```
 
-## Replace a development preview tag
-
-Version 0.2.0 had no standalone script. Keep a working contact link on
-the host page so you can disable the tag during a rollback.
-
-If you used the single-script preview, add `data-api` to connect a
-[compatible service](/html-widget/configuration/) or switch to
-[manual mounting](/html-widget/javascript-api/). Focus moves to the panel
-on open. Use `destroy()` on sign-out to clear the visitor's session.
-
-## Load the theme explicitly
-
-Version 0.2.0 included its styles automatically. To keep the default theme,
-add this import once to your app entry.
+Import components and types from the ESM entry `@reglyph/chats`. Replace
+deep imports from `dist/`. The built-in theme now requires an explicit
+stylesheet import in your app entry.
 
 ```tsx
 import '@reglyph/chats/styles.css';
 ```
 
-[ChatContainer](/components/chat-container/) scopes the tokens with
-`data-rg-theme`. For standalone parts, put `data-rg-theme="light"` or
-`data-rg-theme="dark"` on a wrapper. Skip the stylesheet if your app
-[provides all styles](/customization/unstyled-mode/).
-
-Both `Message.Sender` and `MessageSender` remain available. The same
-applies to `Message.Body` and `MessageBody`.
+[ChatContainer](/components/chat-container/) scopes the theme. For standalone
+parts, put `data-rg-theme="light"` or `data-rg-theme="dark"` on a wrapper.
+Both `Message.Sender` and `MessageSender` remain available, as do
+`Message.Body` and `MessageBody`.
 
 ## Update message types
 
@@ -85,16 +68,11 @@ Pass immutable messages and reuse unchanged rows. If you enable `virtualize`,
 keep persistent row state in your app and test keyboard navigation. Browser
 search and screen readers can only reach the mounted rows.
 
-## Verify the migration
+## Add the standalone widget
 
-Check both themes, try a failed send and load an older page. In the
-repository, `scripts/package/legacy.tsx` exercises both forms of the message
-parts. With Playwright's Chromium installed, run the same example against
-the published version (`--legacy`) and the local archive from the repository
-root.
+The [HTML script](/html-widget/installation/) is a separate entry point,
+`@reglyph/chats/widget.js`. For automatic mounting, provide both
+`data-widget-id` and `data-api`. For a custom backend, [mount with an adapter](/html-widget/javascript-api/).
+Call `destroy()` on sign-out.
 
-```sh
-npm run build
-npm run test:package -- --legacy
-npm run test:package
-```
+See the [changelog](/changelog/) for the full list of changes.

@@ -1,22 +1,20 @@
 ---
 title: React quick start
-description: Build a local chat with a controlled draft and an append-only message list.
+description: Render a chat, control the draft and append messages in React state.
 ---
 
 import ComponentDemo from '../../../components/ComponentDemo';
 
-Try sending the draft below. This preview starts with a sample order
-conversation and keeps new messages in memory.
+[Install the package](/getting-started/installation/) in your React app.
 
-<ComponentDemo name="ChatContainer" client:visible />
+```sh
+npm install @reglyph/chats
+```
 
 ## Create a conversation
 
-[Install the package](/getting-started/installation/) in a React app.
-Save this minimal version as `Chat.tsx` and render `<Chat />`. It starts
-with an empty history.
-If your framework distinguishes server and client components, render this
-example on the client.
+Save this as `Chat.tsx` and render `<Chat />` in a client component.
+The fixed height lets the message list scroll between the header and input.
 
 ```tsx title="Chat.tsx"
 import { useState } from 'react';
@@ -30,21 +28,22 @@ import {
 import '@reglyph/chats/styles.css';
 
 export function Chat() {
+  const [draft, setDraft] = useState('Hello!');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
 
   return (
-    <ChatContainer aria-label="Support" style={{ height: 480 }}>
+    <ChatContainer aria-label="Support" style={{ height: 420 }}>
       <ChatHeader heading="Support" />
-      <MessageList aria-label="Support history" messages={messages} />
+      <MessageList messages={messages} />
       <ChatInput
         value={draft}
         onValueChange={setDraft}
         onSend={({ text }) => {
+          const id = crypto.randomUUID();
           const createdAt = new Date().toISOString();
           setMessages((rows) => [
             ...rows,
-            { id: String(rows.length), type: 'outgoing', createdAt, text },
+            { id, type: 'outgoing', text, createdAt },
           ]);
           setDraft('');
         }}
@@ -54,17 +53,16 @@ export function Chat() {
 }
 ```
 
-The container gives the conversation a fixed height. The list takes the
-remaining space between the header and the composer. The array length
-works as a local ID here because the example only appends rows. Use
-[stable IDs](/guides/message-history/) when you load older pages or retry sends.
+Press **Enter** to send or **Shift + Enter** to insert a line break.
+The example keeps messages in React state until you reload the page.
 
-## Check the interaction
+## Try it with sample messages
 
-1. In your app, type a line, press **Shift + Enter**, then type a second line.
-2. Press **Enter**. Both lines appear in one bubble and the draft clears.
-3. Reload the page. The conversation starts empty because it lives in React state.
+<ComponentDemo name="ChatContainer" client:visible />
 
-When you add a backend, clear the field as soon as your queue accepts the
-message. A slow confirmation should leave the next draft untouched.
-See [error handling](/guides/error-handling/) for failures and retries.
+## Connect your backend
+
+Keep message [IDs stable](/guides/message-history/) across confirmations and retries.
+Clear the draft when your app accepts the message. If it rejects the draft,
+return `false` from `onSend` and leave the text in place.
+See [API integration](/guides/connecting-your-api/) and [error handling](/guides/error-handling/).

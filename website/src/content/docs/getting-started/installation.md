@@ -1,61 +1,37 @@
 ---
 title: Installation
-description: Install Reglyph Chats from npm or a local archive and load its default styles in a React app.
+description: Install @reglyph/chats from npm and choose the React, CSS or standalone widget entry point.
 ---
 
-These guides target `@reglyph/chats` 0.19.x. Check the [npm package](https://www.npmjs.com/package/@reglyph/chats)
-for available versions. Once 0.19.0 is published, install it in your React app.
+Run this in your application directory.
 
 ```sh
-npm install @reglyph/chats@^0.19.0
+npm install @reglyph/chats
 ```
 
-For unreleased changes, use the local archive below. You can also try
-the [playground](/playground/) in your browser.
+## Requirements
 
-## Build the package
+- **Node.js** `^20.19.0`, `^22.13.0` or `>=24.0.0`.
+- **React apps** need matching `react` and `react-dom` versions in `^18.3.1` or `^19.1.0`.
+  Use an ESM bundler with CSS support. The package includes TypeScript declarations.
+- **Plain HTML** pages can load the [standalone widget](/html-widget/installation/).
+  The script includes React and its own styles.
 
-Use Node.js 22.17.0, the version pinned in `.nvmrc`, or a version supported
-by the repository's `package.json`. Run these commands at the repository root.
+## React imports
 
-```sh
-npm ci
-npm run build
-npm pack
-```
-
-The build produces the React entry, TypeScript declarations, `styles.css`
-and `widget.js` in `dist/`. The final command prints the name of the
-`.tgz` archive.
-
-## Install in your React app
-
-Use matching versions of `react` and `react-dom`. The repository tests
-18.3.1 and 19.1.0. Copy the archive into your app directory and install it
-there. Substitute the filename printed by `npm pack` if it differs.
-
-```sh
-npm install ./reglyph-chats-0.19.0.tgz
-```
-
-Import the default stylesheet once in the app entry point.
+Import components and types from the package root. Load the stylesheet
+once in your app entry point for the built-in light and dark themes.
 
 ```tsx
+import {
+  ChatContainer,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 ```
 
-You can skip that import when using [your own styles](/customization/unstyled-mode/).
-Next, [render a conversation](/getting-started/react-quick-start/).
-
-## Try the repository examples
-
-Run these commands individually at the repository root after `npm ci`.
-
-| Command        | What opens                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`  | The local playground with a JSX editor and sample messages                                  |
-| `npm run demo` | The playground and an in-memory API for [two browser windows](/guides/connecting-your-api/) |
-| `npm start`    | The Storybook component catalog on port 6006                                                |
-
-For a site without React, the [HTML quick start](/getting-started/html-quick-start/)
-uses the built `widget.js` file with your API or adapter.
+Skip the CSS import for [unstyled mode](/customization/unstyled-mode/).
+Follow the [React quick start](/getting-started/react-quick-start/) to send a message,
+or [migrate from 0.2.0](/migration/) if you're upgrading.

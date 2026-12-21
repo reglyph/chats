@@ -69,7 +69,6 @@ export default defineConfig({
         },
         {
           label: 'HTML widget',
-          badge: { text: 'Preview', variant: 'note' },
           items: [
             'html-widget/installation',
             'html-widget/configuration',

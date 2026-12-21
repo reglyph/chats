@@ -79,12 +79,6 @@ resets both files. Reload the page to clear your messages.
 
 ## Exchange messages over HTTP
 
-The **HTTP** tab needs the local demo server. To try it, run the following
-command from the repository root and use the visitor URL it prints.
-
-```sh
-npm run demo
-```
-
-[Connect a visitor and an agent](/guides/connecting-your-api/) to test
-pagination, delivery status and recovery after a failed send.
+The **HTTP** tab needs the repository's demo server. Follow the
+[local setup](/guides/connecting-your-api/#run-the-local-demo) to exchange
+messages between a visitor and an agent, load history and test retries.

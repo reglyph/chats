@@ -18,47 +18,34 @@ Give the panel a height so the message list can scroll. Inside [SupportWidget](.
 
 ## Time zone and message display
 
-Set `timeZone` on one panel or share settings across panels and standalone
-lists with `ChatProvider`. A nested panel inherits omitted settings.
+Set `locale` and `timeZone` on one panel or share them with `ChatProvider`.
+This example formats dates in German and groups messages by day in Berlin.
 
 ```tsx
 import { ChatContainer, ChatProvider, MessageList } from '@reglyph/chats';
 
-<ChatProvider
-  locale="ru-RU"
-  timeZone="Europe/Moscow"
-  dateSeparators="relative"
-  messageAnimation="slide"
->
-  <ChatContainer>
-    <MessageList messages={messages} />
-  </ChatContainer>
-  <ChatContainer timeZone="default">
-    <MessageList messages={localMessages} dateSeparators="date" />
+<ChatProvider locale="de-DE" timeZone="Europe/Berlin">
+  <ChatContainer style={{ height: 420 }}>
+    <MessageList
+      messages={messages}
+      labels={{ today: 'Heute', yesterday: 'Gestern' }}
+    />
   </ChatContainer>
 </ChatProvider>;
 ```
 
-Pass ISO timestamps with a UTC suffix or offset. The clock uses the selected
-IANA time zone for message times, native tooltips, dialog cards and day
-boundaries. `"default"` and unsupported zones use the client's time zone.
-Server-rendered chats use calendar dates and fall back to UTC when no zone
-is specified. After hydration, the browser applies local time and relative
-headings. Pass an explicit zone to keep the same clock on both sides.
-
-`locale` sets the language and date format for times, calendar headings and
-tooltips. Invalid language tags fall back to the inherited locale. Supply
-translations for actions and relative headings through each component's
-`labels` prop.
-
-For an inbox, call `const formatTime = useDialogTime()` inside your component
-and pass `formatTime` to `DialogList`. It shows the time for today's chats
-and the date for other days in the provider's time zone.
-
-Automatic headings show **Today**, **Yesterday** or the calendar date.
-Choose `"date"` for dates alone or `false` to hide headings. New messages
-fade in unless the reader prefers reduced motion. A [MessageList](../MessageList/README.md)
-can override both settings.
+- Pass ISO timestamps with `Z` or an offset. `locale` formats dates, times and
+  tooltips. Translate actions and relative headings with `labels`.
+- Nested panels inherit settings. Set `timeZone="default"` to use the browser's
+  zone. Unsupported zones also fall back to local time. Invalid locales inherit
+  the parent locale.
+- Server rendering uses calendar dates and defaults to UTC. After hydration,
+  the browser applies local time and relative headings. Set an explicit zone
+  for consistent day boundaries.
+- Pass the result of `useDialogTime()` to `DialogList` as `formatTime` to
+  show times for today's chats and dates for older ones.
+- Override `dateSeparators` or `messageAnimation` on an individual
+  [MessageList](../MessageList/README.md#dates-and-animation).
 
 ## Open a popup
 
@@ -116,7 +103,7 @@ The ref and native attributes go to `<section>`. Import `chatAccents` for the li
 | ------------------ | ----------------------------- | ------------ | ------------------------------------------------------------------------------------------------ |
 | `children`         | `ReactNode`                   | —            | Chat parts in display order.                                                                     |
 | `locale`           | `string`                      | `"en-GB"`    | BCP 47 language tag for the clock, dates and tooltips.                                           |
-| `timeZone`         | `string`                      | `"default"`  | IANA zone such as `"Asia/Tokyo"`, or the client clock.                                           |
+| `timeZone`         | `string`                      | `"default"`  | IANA zone such as `"Europe/Berlin"`, or the client clock.                                        |
 | `dateSeparators`   | `DateSeparators`              | `"relative"` | Use `"relative"`, `"date"` or `false`.                                                           |
 | `messageAnimation` | `MessageAnimation`            | `"fade"`     | Use `"fade"`, `"slide"`, `"scale"` or `false`.                                                   |
 | `withScrollbar`    | `boolean`                     | `true`       | Show [overlay scrollbars](../ChatScrollbar/README.md) on hover. Lists can override this setting. |

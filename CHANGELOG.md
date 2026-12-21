@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0 (unreleased)
+## 0.19.0
 
 Upgrading from 0.2.0? Import `@reglyph/chats/styles.css` once and review
 the [migration guide](https://docs.reglyph.dev/chats/migration/).

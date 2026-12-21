@@ -3,25 +3,10 @@ title: In-app chat
 description: Switch between conversations without losing drafts or mixing message histories.
 ---
 
-Suppose a customer has two open cases. They start typing about a return,
-switch to an order, then come back. Keep the two drafts in the parent and
-give each conversation its own [MessageList](/components/message-list/) key.
-To restore the reading position too, save `onAnchorChange` values by
-conversation ID and pass the saved `initialAnchor` on the next mount.
-
-For a searchable inbox, compose [ChatSidebar](/components/chat-sidebar/),
-[Search](/components/search/) and [DialogList](/components/dialog-list/).
-Keep the active ID in the host so filtering a card out preserves its draft.
-
-In the sidebar, Tab enters search and skips the individual conversations.
-Type a name and press Enter to open the first match, or use ↑ and ↓ to
-browse the results. Escape returns to the query. When the inbox replaces
-the thread on a narrow screen, restore focus to search on Back.
-
-In the [Chats playground](/demos/playground/?view=chats),
-Tab also jumps from a clicked, empty composer to the visible inbox search.
-This shortcut is local to the example. Keyboard navigation through the
-composer can continue to the rest of the page.
+Store drafts and errors by conversation ID. Derive distinct keys for
+[MessageList](/components/message-list/) and [ChatInput](/components/chat-input/)
+from that ID to reset their internal state when switching threads. To restore scroll position,
+save `onAnchorChange` by ID and pass the saved `initialAnchor` on remount.
 
 ## Separate drafts by conversation
 
@@ -74,17 +59,21 @@ export function Inbox({ histories, enqueue }: Props) {
         ))}
       />
       <MessageList
-        key={active}
+        key={'history-' + active}
         aria-label={active + ' history'}
         messages={histories[active]}
       />
       <ChatInput
+        key={'input-' + active}
         value={drafts[active]}
         error={errors[active]}
         onValueChange={edit}
         onSend={({ text }) => {
-          if (enqueue(active, text)) edit('');
-          else setErrors((all) => ({ ...all, [active]: 'Try again.' }));
+          if (!enqueue(active, text)) {
+            setErrors((all) => ({ ...all, [active]: 'Try again.' }));
+            return false;
+          }
+          edit('');
         }}
       />
     </ChatContainer>
@@ -96,13 +85,12 @@ Use stable conversation IDs as keys in a real inbox. If a delayed response
 comes back for **Orders** while **Returns** is visible, apply it to the
 original order history. Clear per-user data when someone signs out.
 
-## Try it with two conversations
+## Add a searchable inbox
 
-Start the [local HTTP demo](/guides/connecting-your-api/#run-the-local-demo)
-and select **Open as agent**. Type a draft in **Alex**, switch
-to **Guest** and type a second draft. Switch back to
-check that the first one is still there.
+Compose [ChatSidebar](/components/chat-sidebar/#keyboard-navigation),
+[Search](/components/search/) and [DialogList](/components/dialog-list/).
+Keep the active ID separate from the filtered list. Press **Enter** in
+search to open the first match or use the arrow keys to browse results.
 
-The repository's `examples/playground/HttpDemo.tsx` uses
-`integration/reference/client.ts` to keep a separate draft, history and
-pagination cursor for each conversation.
+Try switching between drafts in the [Chats playground](/demos/playground/?view=chats)
+or in the [local agent inbox](/guides/connecting-your-api/#run-the-local-demo).

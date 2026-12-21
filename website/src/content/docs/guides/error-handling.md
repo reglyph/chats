@@ -9,9 +9,8 @@ be typing the next message.
 
 ## Keep rejected drafts editable
 
-This example takes a synchronous `commit` function from your app.
-Return `false` if the queue cannot accept the message. [ChatInput](/components/chat-input/)
-displays the error and keeps the original text available for editing.
+Return `false` from `onSend` when your queue rejects a message. Leave the
+controlled text unchanged and pass an `error` to [ChatInput](/components/chat-input/).
 
 ```tsx
 import { useState } from 'react';
@@ -32,21 +31,21 @@ export function Composer({ commit }: Props) {
         setError('');
       }}
       onSend={(payload) => {
-        if (commit(payload)) {
-          setText('');
-          setError('');
-        } else {
+        if (!commit(payload)) {
           setError('Could not queue this message. Try again.');
+          return false;
         }
+        setText('');
+        setError('');
       }}
     />
   );
 }
 ```
 
-In the [playground](/playground/), open **…** in the chat header, enable
-**Reject next message** and select **Done**. Send a draft twice to see it
-survive the first attempt and clear on the second.
+For an async queue, return a Promise. The composer stays read-only until
+it settles. Resolving to `false` preserves the selection. Rejecting the
+Promise also shows `labels.sendFailed`.
 
 ## Recover a queued message
 

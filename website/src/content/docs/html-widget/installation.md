@@ -1,28 +1,19 @@
 ---
 title: Installation
-description: Load the standalone support panel on a plain HTML page and verify the build.
+description: Copy the standalone widget from the npm package and load it with a classic script tag.
 ---
 
-The classic script includes React, React DOM, styles and icons. Serve it
-on your site and connect your own [support API](/html-widget/configuration/).
-For an existing backend, use the [custom adapter](/html-widget/javascript-api/).
-
-## Choose a source
-
-### From the repository
-
-Install the dependencies and build only the widget at the repository root.
+Install the package in the project that builds your site.
 
 ```sh
-npm ci
-npm run build:widget
+npm install @reglyph/chats
 ```
 
-The output is `dist/widget.js`. The full `npm run build` command also creates this file. Run `npm run demo` to serve both HTML examples and the local HTTP API.
+## Copy the widget
 
-### From the installed package
-
-If you already [installed the archive](/getting-started/installation/), copy the exported script into your site's static assets during the build. For a site that publishes `public/` at the root, run this script with `node copy-widget.mjs` from the site directory.
+If your site serves `public/` at the root, save the following as
+`copy-widget.mjs` and run `node copy-widget.mjs` during your build.
+Ship the third-party notices alongside the script.
 
 ```js title="copy-widget.mjs"
 import { copyFile, mkdir } from 'node:fs/promises';
@@ -36,13 +27,10 @@ await copyFile(
 );
 ```
 
-For production, serve both files at a versioned path such as
-`/chats/0.19.0/`. Keep your previous path available while rolling out
-a new version. Check `window.ReglyphChats.version` after the script loads.
-
 ## Add it to your page
 
-Serve the file at `/widget.js` on your site, or change `src` to its actual URL. Add a classic script with a [widget ID](/html-widget/configuration/).
+Use a classic script so the widget can read its settings from `document.currentScript`.
+React, styles and icons are bundled.
 
 ```html
 <script
@@ -53,10 +41,14 @@ Serve the file at `/widget.js` on your site, or change `src` to its actual URL. 
 ></script>
 ```
 
-Keep the script in classic mode. It reads its ID from `document.currentScript`, which is unavailable inside a module.
+Point `data-api` at a [compatible API](/html-widget/configuration/#site-and-api-policies)
+or [mount with your own adapter](/html-widget/javascript-api/#connect-a-custom-api).
 
 ## Verify the result
 
-Compare your page with the [live HTML quick start](/getting-started/html-quick-start/). The launcher should appear in the bottom corner. On first open, look for a session request followed by a history page. No separate stylesheet or React download is required.
+Check `window.ReglyphChats.version` after the script loads. Open the launcher
+and look for a session request followed by a history request. If the launcher
+is missing, check the script URL and [configuration errors](/html-widget/configuration/#troubleshooting).
 
-If the button is missing, verify that the script URL returns JavaScript and check the console for a [configuration error](/html-widget/configuration/#troubleshooting).
+For versioned assets, serve both files under the same directory, such as
+`/chats/0.19.0/`, and update the script URL on each release.

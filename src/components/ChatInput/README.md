@@ -15,7 +15,8 @@ export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
       value={text}
       onValueChange={setText}
       onSend={(draft) => {
-        if (send(draft)) setText('');
+        if (!send(draft)) return false;
+        setText('');
       }}
     />
   );

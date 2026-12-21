@@ -1,66 +1,135 @@
 # Reglyph Chats examples
 
-[Back to Reglyph Chats](../README.md) · [Online playground](https://reglyph.dev/playground) · [Documentation](https://docs.reglyph.dev/chats/)
+[Online playground](https://reglyph.dev/playground) · [Documentation](https://docs.reglyph.dev/chats/) · [Local demo](#exchange-messages-over-http)
 
-- [Edit a conversation locally](#try-it-locally)
-- [Exchange messages over HTTP](#exchange-messages-over-http)
-- [Reply and send a file](#reply-and-send-a-file)
-- [Build a React chat](#react-usage)
-- [Compose an inbox and a React support widget](#compose-an-inbox-and-a-react-support-widget)
-- [Customize the theme or migrate an existing app](#components-and-styling)
-- [Add a support widget to plain HTML](#standalone-support-widget)
+## React usage
+
+Install the package in your app.
+
+```sh
+npm install @reglyph/chats
+```
+
+Start with [Chat.tsx](../README.md#quick-start). Use matching `react` and
+`react-dom` versions (`^18.3.1` or `^19.1.0`). Import components and types
+from `@reglyph/chats` and load `@reglyph/chats/styles.css` once.
+
+| Task                                          | Example                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Control a draft and reject a send             | [Conversation.tsx](playground/Conversation.tsx)                                         |
+| Render an order inside a message              | [Demo.tsx](playground/Demo.tsx) and [OrderCard.tsx](playground/OrderCard.tsx)           |
+| Search conversations and keep drafts separate | [AgentInbox.tsx](playground/AgentInbox.tsx) and [HttpDemo.tsx](playground/HttpDemo.tsx) |
+| Show a floating React support panel           | [WidgetPreview.tsx](playground/WidgetPreview.tsx)                                       |
+| Use your own CSS                              | [unstyled.tsx](playground/unstyled.tsx) and [custom.css](playground/custom.css)         |
+| Connect a plain HTML page                     | [Automatic tag](plain-html/index.html) or [manual adapter](plain-html/adapter.js)       |
+
+## Compose an inbox and a React support widget
+
+The [consumer app](../scripts/package/consumer.tsx) uses the public npm
+exports for an inbox, file uploads and a support panel.
+
+- Filter `DialogSummary` values before passing them to `DialogList`. Keep the
+  active ID independent of search. Store drafts, uploads and scroll anchors
+  by user and conversation.
+- Wrap a chat in [SupportWidget](../src/components/SupportWidget/README.md).
+  Control `open`, `onOpenChange` and `unreadCount`. Minimizing keeps the
+  conversation mounted. Clear the session on sign-out.
+- For [long histories](../src/components/MessageList/README.md#long-conversations),
+  reuse unchanged rows and enable `virtualize` when off-screen rows can unmount.
+
+## Components and styling
+
+Set `theme="dark"` or `accent="mint"` on one panel. Override
+[CSS variables](https://docs.reglyph.dev/chats/customization/css-variables/)
+for custom colors and spacing. Use `locale="de-DE"` and `timeZone="Europe/Berlin"`
+on [ChatContainer or ChatProvider](../src/components/ChatContainer/README.md#time-zone-and-message-display)
+to format dates in German and group messages by Berlin time.
+
+See the [component reference](../README.md#components-and-styling) and
+[migration guide](https://docs.reglyph.dev/chats/migration/).
 
 ## Try it locally
 
-Use Node 22.17.0 from `.nvmrc`. Run these commands in a checkout of
-[develop](https://github.com/reglyph/chats/tree/develop).
+The playground and demo API live in this repository. From the repository
+root, use Node.js from `.nvmrc` and run the following commands.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Choose **Chats** to search the inbox, pin
-or mute conversations and try separate drafts. Select **Edit code** to
-change [supported props in Chats.jsx](playground/editor/parseChats.ts),
-such as the search placeholder or the conversation heading. Switch to
-`chats.json` to edit the selected contact and their history. Each message
-uses `minutesAgo` relative to the time you opened the example.
+Open the URL printed by Vite. Choose **Chats** for the inbox, **Compare** for
+two conversations or **Performance** to compare virtualization with up to
+3,000 messages. Use **Chat settings** to change the time zone, date
+separators or message animation.
 
-Open **Performance** (`?view=performance`) to generate 1 to 3,000 local
-messages. Switch **Virtualization** while scrolling and watch **Rows in DOM**.
-**Measure both modes** mounts the same history twice at the current reading
-position and reports one timing per mode, including layout. Local sends and
-your draft survive changes to the generated sample. The development build
-includes React's extra checks. Use `npm run test:performance` after building
-for repeatable production measurements.
+### Live editor
 
-Use **Customize** in **Chats**, **Support**, **Direct chat** or **Compare** to
-change the theme, accent, bubble radius, timestamps and read receipts. In
-**Chats**, the controls apply to all conversations in that inbox. **Reset**
-restores the selected appearance. Switching modes preserves drafts and messages.
+Edit [Chat.jsx](playground/editor/parseChat.ts) and `messages.json` in a
+conversation, or [Chats.jsx](playground/editor/parseChats.ts) and `chats.json`
+in the inbox. Each message needs a unique ID, a type, text and an ISO
+timestamp with an offset. Inbox examples use `minutesAgo` relative to the
+time you opened the page.
 
-Open **Chat settings** next to the Playground heading to try time zones,
-day labels and message animations. In React, set `locale`, `timeZone`, `dateSeparators`
-and `messageAnimation` on [ChatContainer or ChatProvider](../src/components/ChatContainer/README.md#time-zone-and-message-display).
-The default clock uses the client’s time zone.
+The editor accepts supported JSX props and literal values. It keeps the last
+valid preview when parsing fails. Use **Restore example** to reset the files
+or **Undo** to recover your edits. Reloading clears local state.
 
-Press Enter to send or Shift+Enter for a line break. Use the **…** button
-to disable input or reject one send. A rejected message stays in the editor
-for retry. The examples store messages in memory until the page reloads.
-**View source** opens the read-only source files with syntax highlighting.
+## Exchange messages over HTTP
 
-Try the paperclip, drop files onto a chat or paste a screenshot. In **Chat.jsx**,
-set `withAttachments={false}` on `ChatInput` to turn attachments off.
-The built-in picker returns `files` in `onSend`. Put the resulting descriptors
-in `ChatMessage.attachments` to show a photo mosaic and downloadable documents.
+After `npm ci`, run `npm run demo` at the repository root. Open the
+[visitor](http://127.0.0.1:5189/?view=http&identity=visitor) and select
+**Open as agent**. Use sample data only. Restarting the in-memory
+[API](api/README.md) clears messages and files.
 
-Hover over a scrollable history to reveal its draggable scrollbar. The overlay
-keeps the full message width. Set `withScrollbar={false}` on `ChatContainer`
-or a single `MessageList` to hide it. See [ChatScrollbar](../src/components/ChatScrollbar/README.md)
-for styling options.
+1. Send a question, then reply as the agent. Scroll up to load older pages.
+   Select **New messages** to return to the newest row.
+2. Pause polling and set **Next send** to **Drop after saving**. Send a
+   message, type a second draft and select **Retry**. Resume polling. Each
+   side should show one copy of the message and the new draft should remain.
+3. Disable **Idempotent sends** and repeat. This resets the session.
+   Select **Check history** to confirm the saved message without resending.
 
-### Run the playground inside the Reglyph landing page
+See the [reference client](../integration/reference/client.ts) for the send
+queue, separate drafts and retries.
+
+## Reply and send a file
+
+In the HTTP demo, reply to a confirmed message and enter a caption. Set
+**Upload handler** to **Custom · hide filenames** and enable **Fail next upload**.
+Attach sample images or documents, then select **Retry upload**. Send the
+message and open the quote in the other window.
+
+The [custom uploader](playground/HttpDemo.tsx) renames files and preserves
+their contents. For your own uploads, pass `onFilesSelect`, `attachments`
+and `filePolicy` to [ChatInput](../src/components/ChatInput/README.md#upload-before-sending).
+See the [attachment guide](https://docs.reglyph.dev/chats/guides/attachments/).
+
+## Standalone support widget
+
+[Copy the script and notices](https://docs.reglyph.dev/chats/html-widget/installation/)
+from the installed npm package. Serve `widget.js` as a classic script and
+provide the [standard routes](api/README.md#standalone-widget) under `data-api`.
+
+```html
+<script
+  defer
+  src="/widget.js"
+  data-widget-id="store"
+  data-api="/api/support"
+></script>
+```
+
+For a different backend, set `data-auto="false"` and
+[mount with an adapter](https://docs.reglyph.dev/chats/html-widget/javascript-api/).
+Call `destroy()` before switching users.
+
+To try both modes locally, run `npm run demo`. Open the
+[agent inbox](http://127.0.0.1:5189/?view=http&identity=agent) alongside
+the [single-tag page](http://127.0.0.1:5189/plain-html/) for **Alex Morgan**
+or the [manual page](http://127.0.0.1:5189/plain-html/manual.html) for **Guest**.
+
+## Run the playground inside the Reglyph landing page
 
 Check out [reglyph/landing](https://github.com/reglyph/landing) alongside
 this repository as `reglyph-landing`. Use `master` for the landing and
@@ -75,259 +144,3 @@ The site consumes the output of `npm run build:landing` from
 in the landing repository after changing the chat source. On other site
 origins the static build exposes Support, Direct chat, Chats, Compare and Performance.
 The separate `npm run dev` and `npm run demo` commands here still work.
-
-### Exchange messages over HTTP
-
-Run `npm run demo` to start the playground and an in-memory API on
-different loopback origins. Open the [visitor](http://127.0.0.1:5189/?view=http&identity=visitor)
-and choose **Open as agent**. Place the windows side by side. The two
-clients start with different API formats and use the same React components.
-
-1. Send a question from the visitor and reply from the agent. Scroll up
-   for two older pages. Stay there while the other client sends a message,
-   then select **New messages** to jump back and mark it read.
-2. Select **Pause polling** and set **Next send** to **Drop after saving**.
-   Send a message. The outgoing row shows **Confirmation pending**.
-   Type another draft and select **Retry**. The client reuses the saved
-   request key. Resume polling. Both clients show a single copy and your
-   draft stays in the editor. **Reject before saving** produces **Send failed**.
-3. Turn off **Idempotent sends** and repeat with polling paused. The client
-   shows **Confirmation pending** and offers **Check history**. Sending
-   again could create a duplicate.
-4. As the agent, select **Guest** in the inbox and start another draft.
-   Switch to **Alex Morgan**, then return to **Guest**. Each conversation
-   keeps its draft and reading position. On narrow screens, choose **Back**
-   to open the inbox. Changing identity, API format or idempotency starts
-   a fresh session and clears drafts.
-5. In the [support widget](http://127.0.0.1:5189/?view=http&widget=1),
-   enter pickup instructions and open the chat. Press Escape, send a reply
-   from the agent window and reopen the widget to read it.
-
-Use synthetic data only. Restarting the service clears its history and files.
-See the [example](playground/HttpDemo.tsx) and [API guide](api/README.md).
-The reference client lives in the repository
-and stays outside the React bundle. `npm run dev` still runs the local
-editor on its own.
-
-### Reply and send a file
-
-1. In the **HTTP** playground, select the reply arrow on a confirmed message.
-   Type a caption. Set **Upload handler** to **Custom · hide filenames** and
-   enable **Fail next upload**. Pick up to ten sample images and documents
-   of up to 10 MiB each. The failure keeps the caption, quote and other files in place.
-2. Select **Retry upload**. The host gives the file a generic name such as
-   `image.png` before uploading. It leaves file contents and metadata intact.
-   Send with or without a caption. Open the file in the other window and
-   select the quote to jump to the original. To test deletion, reply to
-   your own message and select **Delete original** in the draft preview.
-3. Remove any draft file and choose **Disabled** to see a text-only editor.
-   This turns off new selections and retries. Existing uploads can finish
-   and ready files stay sendable. Changing the handler affects the next
-   selection or retry. Reselect a file to change its uploaded name.
-
-**View code** starts at `HttpDemo.tsx` in HTTP mode. Look for `privateNames`
-to replace the upload function. The [reference client](../integration/reference/client.ts)
-and [upload callback type](../integration/reference/files.ts) are examples in this
-repository. In your own app, wire [ChatInput](../src/components/ChatInput/README.md#reply-with-a-file)
-to your state through `withAttachments`, `onFilesSelect`, `attachments` and `filePolicy`. Customize
-[MessageList](../src/components/MessageList/README.md#replies-and-attachments)
-with `renderAttachment`, `renderQuote` and `renderReplyButton`.
-
-### Live editor
-
-Edit **Chat.jsx** below either chat to see changes immediately. Try changing
-`heading="Mia Chen"` to `heading="Order support"`, or use `accent="blue"`
-to select a matching background and text color. The names `theme`, `accent` and `radius`
-follow the Customize controls. Literal values override those controls.
-On wide screens, **Side by side** puts the code next to a single chat.
-Tab indents code. Press Escape followed by Tab to leave the editor.
-
-Use **messages.json** to edit the sample history. Each message needs a
-unique string `id`, a `type` (`incoming`, `outgoing` or `system`), `text`
-and an ISO `createdAt` timestamp with a time zone. The `local-` prefix
-is reserved for messages sent in the preview.
-
-The editor accepts [supported JSX elements and props](playground/editor/parseChat.ts),
-literal values and the bindings shown in the example. It does not execute
-JavaScript expressions or imports. Each file keeps its last valid preview
-while you fix errors. **Restore example** restores both files for that chat
-and keeps your draft and sent messages. Select **Undo** to recover the
-edits in both files after a reset. Reloading clears all changes.
-
-- [Conversation](playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
-- [Demo](playground/Demo.tsx) replaces message content with an [order card](playground/OrderCard.tsx) while keeping time and status.
-- [Custom CSS](playground/unstyled.tsx) uses only [host styles](playground/custom.css) and shows a keyboard focus ring on the send button.
-
-## React usage
-
-These examples target `@reglyph/chats` 0.19.x. Use `npm install @reglyph/chats@^0.19.0`
-once available on [npm](https://www.npmjs.com/package/@reglyph/chats). To test a
-local build, run `npm run build` and `npm pack`, then install the printed
-archive path in your app with `npm install /path/to/reglyph-chats-0.19.0.tgz`.
-The tested React and React DOM pairs are 18.3.1 and 19.1.0. The archive
-provides ESM, TypeScript declarations and a separate CSS entry with its
-own declaration for strict side-effect imports. Your bundler loads the CSS.
-
-```tsx
-import { useState } from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
-  ChatInput,
-  MessageList,
-  type ChatMessage,
-} from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
-
-export function Chat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
-
-  return (
-    <ChatContainer aria-label="Support" style={{ height: 480 }}>
-      <ChatHeader heading="Support" />
-      <MessageList messages={messages} />
-      <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id: String(rows.length), type: 'outgoing', createdAt, text },
-          ]);
-          setDraft('');
-        }}
-      />
-    </ChatContainer>
-  );
-}
-```
-
-This append-only example uses the array length as a local ID. For server
-history, supply stable unique IDs and ISO timestamps in chronological order.
-Clear the draft when the host accepts the send into its queue.
-
-### Compose an inbox and a React support widget
-
-The [consumer app](../scripts/package/consumer.tsx) renders a searchable inbox
-next to a support launcher and a host field. The order chat supplies its own
-header, order card, send button and asynchronous file handler. The billing
-chat keeps the defaults. Run `npm run test:package -- 19.1.0` after building
-to exercise this setup in a clean project.
-
-For [long conversations](../src/components/MessageList/README.md#long-conversations),
-reuse unchanged row objects and consider `<MessageList virtualize messages={rows} />` when
-off-screen rows can be unmounted. After `npm run build`, run
-`npm run test:performance` with Playwright Chromium installed. It reports
-production medians for 3,000 messages and 1,000 dialogs, checks renderer
-calls, scroll measurements and the size of the virtualized DOM. It also
-measures input latency with 500 messages, 20 arrivals and 30 edits. Each
-mode reports the 95th percentile from input to the next animation frame
-for three runs after warm-up. Compare timings on the same machine. CI
-checks the counts independent of CPU speed.
-
-For an inbox, filter loaded `DialogSummary` values with `Search` and pass
-them to `DialogList` inside `ChatSidebar`. Keep the active ID separate from
-the filter. Store drafts, quotes, files and reading anchors by session and
-conversation. The [agent view](playground/AgentInbox.tsx) restores
-focus to the selected card or the search field when the filter hides it.
-
-For React support, wrap a conversation in `SupportWidget`. Keep the session
-and unread count in the host so they survive minimizing. This example uses
-the local `Chat` above. Supply a connected conversation for remote messages.
-
-```tsx
-import { useState } from 'react';
-import { SupportWidget } from '@reglyph/chats';
-
-export function Support({ unread }: { unread: number }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <SupportWidget
-      open={open}
-      onOpenChange={setOpen}
-      unreadCount={unread}
-      theme="dark"
-      accent="violet"
-    >
-      <Chat />
-    </SupportWidget>
-  );
-}
-```
-
-Opening focuses the nonmodal panel. Escape inside it returns focus to the
-launcher. Closing preserves the mounted children. On sign-out, dispose of
-the previous client and unmount its conversation before showing another user.
-The [HTTP composition](playground/HttpDemo.tsx) shows how to refresh
-badges while minimized and mark messages read only when the latest row is visible.
-
-## Components and styling
-
-See the [component reference](../README.md#components-and-styling) for usage examples and props.
-
-Use `theme="dark"` on a container or widget. The `accent` presets are
-`red`, `orange`, `lime`, `mint`, `blue`, `violet` and `pink`.
-For a custom palette set `--rg-accent`,
-`--rg-on-accent`, `--rg-radius-message` and `--rg-spacing-base` on a single
-instance. See the [theme defaults](../styles/themes/common/_index.scss).
-The package loads no remote fonts.
-
-When migrating from 0.2.0, import `@reglyph/chats/styles.css` explicitly
-for the built-in theme. Both `Message.Sender` and `MessageSender` work,
-as do `Message.Body` and `MessageBody`. The [migration fixture](../scripts/package/legacy.tsx)
-runs against the published version and the local archive.
-
-`ChatMessage` is now a discriminated union. Use an
-intersection such as `ChatMessage & { orderId?: string }` to add fields.
-Render callbacks receive the base type. Look up extra fields by stable ID.
-Only outgoing messages accept `delivery` and `retryable`. The built-in
-metadata includes delivery when supplied. See the [changelog](../CHANGELOG.md).
-
-## Standalone support widget
-
-Run `npm run demo` and open the [single-tag page](http://127.0.0.1:5189/plain-html/)
-and [React agent inbox](http://127.0.0.1:5189/?view=http&identity=agent) in
-separate windows. Send a sample photo with a question. Minimize support,
-reply with a quote in **Alex Morgan** and reopen the panel. Reload to see
-the confirmed history. Repeat on the [manual page](http://127.0.0.1:5189/plain-html/manual.html)
-with the **Guest** conversation. Its [custom adapter](plain-html/adapter.js)
-posts to the alternate API and renames uploads. Restart the demo to clear its data.
-
-For your own site, serve `dist/widget.js` from the archive and provide the
-[HTTP contract](api/README.md#standalone-widget)
-at the chosen base URL. The classic script includes React, React DOM,
-styles and icons. It requests a session on first open.
-
-```html
-<script
-  defer
-  src="/widget.js"
-  data-widget-id="store"
-  data-api="/api/support"
-  data-theme="light"
-  data-locale="en-GB"
-></script>
-```
-
-To use your own JavaScript functions, load the same script with
-`data-auto="false"` and call `window.ReglyphChats.mount({ widgetId: 'store', adapter })`
-after it loads. Import `SupportAdapter`, `RemoteMessage`, `WidgetOptions`,
-`WidgetLabels` and `WidgetHandle` as types from `@reglyph/chats`.
-The React entry never starts the script.
-
-```js
-const support = window.ReglyphChats.get('store');
-support.open();
-support.update({ theme: 'dark', labels: { send: 'Submit' } });
-support.close(); // Keeps the draft and watches for new messages.
-support.destroy(); // On logout or before leaving the route.
-```
-
-The widget ID is public. Authenticate the visitor on your server and
-authorize access to each conversation and file. Destroy the old instance
-before switching users, even in a hidden tab. The [integration guide](../website/src/content/docs/html-widget/configuration.md)
-covers labels, CSS parts, allowed origins and nonce policies.
-
-See [Contributing](../CONTRIBUTING.md) for checks and Storybook.

@@ -51,11 +51,10 @@ alone preserves the previous user's data.
 
 ## Connect a custom API
 
-The [working guest adapter](https://github.com/reglyph/chats/blob/develop/examples/plain-html/adapter.js)
-maps a second wire format, handles authorization and renames files.
-The [HTML quick start](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent)
-runs it against the local service. The package exports the contract as types.
-Importing them does not load the widget.
+Implement `SupportAdapter` to use your own endpoints and authentication.
+Load `widget.js` with `data-auto="false"` before calling `startSupport`.
+The [guest adapter](https://github.com/reglyph/chats/blob/master/examples/plain-html/adapter.js)
+shows a working integration with the [local demo](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent).
 
 ```ts
 import type { SupportAdapter, WidgetHandle } from '@reglyph/chats';
@@ -82,5 +81,5 @@ multiple files uses ordered `attachmentIds`. Honor each request's `signal`.
 Reject with `AdapterError` to distinguish session expiry, conversation or
 resource denial and operation errors. Set `rejected: true` only when a write
 definitely did not happen. The widget offers a history check for uncertain
-sends. See the [type definitions](https://github.com/reglyph/chats/blob/develop/src/widget/types.ts)
+sends. See the [type definitions](https://github.com/reglyph/chats/blob/master/src/widget/types.ts)
 and [error handling guide](/guides/error-handling/).

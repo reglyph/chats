@@ -10,21 +10,21 @@ confirms an outgoing message, even if it assigns a separate database ID.
 
 ## Choose a time zone
 
-Set an IANA zone on [ChatContainer](/components/chat-container/) or wrap
-several conversations in `ChatProvider`. By default the browser supplies the
-zone. Times, day boundaries and the native timestamp tooltip use that clock.
+Set `timeZone` on [ChatContainer](/components/chat-container/#time-zone-and-message-display)
+or share it across conversations with `ChatProvider`. The browser's zone is
+the default. The example uses Berlin time for timestamps and day boundaries.
 
 ```tsx
-<ChatProvider timeZone="Europe/London" messageAnimation="slide">
-  <MessageList messages={messages} dateSeparators="relative" />
-</ChatProvider>
+import { ChatContainer, MessageList } from '@reglyph/chats';
+
+<ChatContainer locale="de-DE" timeZone="Europe/Berlin" style={{ height: 420 }}>
+  <MessageList messages={messages} dateSeparators="date" />
+</ChatContainer>;
 ```
 
-The default headings show **Today**, **Yesterday** and older dates. Use
-`dateSeparators="date"` for dates alone or `dateSeparators={false}` to
-hide automatic headings. Manual separators stay visible. A new message can
-fade, slide or scale into view. Set `messageAnimation={false}` to switch
-the effect off. Older pages load without animation.
+`locale` formats calendar dates. For the default relative headings, translate
+**Today** and **Yesterday** with `labels={{ today: 'Heute', yesterday: 'Gestern' }}`.
+Use `dateSeparators={false}` to hide automatic headings. Manual separators stay visible.
 
 ## Load older messages
 

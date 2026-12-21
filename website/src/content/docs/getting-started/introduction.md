@@ -1,36 +1,22 @@
 ---
 title: Introduction
-description: Choose a React chat, a plain HTML widget, or a local two-person demo.
+description: Choose React components or a standalone HTML support widget for your application.
 ---
 
-`@reglyph/chats` provides the visual parts of a conversation. Your application
-decides which messages to show, where to store drafts and what happens when
-someone presses **Send**.
+`@reglyph/chats` provides the UI for conversations, inboxes and support panels.
+Your application supplies the messages, handles sends and stores the history.
 
-## Choose a starting point
+| Goal                                            | Start here                                               |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| Install the npm package and check compatibility | [Installation](/getting-started/installation/)           |
+| Send a message in React                         | [React quick start](/getting-started/react-quick-start/) |
+| Embed support on a plain HTML page              | [HTML quick start](/getting-started/html-quick-start/)   |
+| Connect a backend                               | [API integration](/guides/connecting-your-api/)          |
+| Edit a working chat in the browser              | [Playground](/playground/)                               |
 
-| I want to…                                         | Start here                                               |
-| -------------------------------------------------- | -------------------------------------------------------- |
-| Try a chat in the browser and edit its JSX         | [Playground](/playground/)                               |
-| Send a local message in my React app               | [React quick start](/getting-started/react-quick-start/) |
-| Add a floating support button to a plain HTML page | [HTML quick start](/getting-started/html-quick-start/)   |
-| Exchange messages between a visitor and an agent   | [Connecting your API](/guides/connecting-your-api/)      |
+## React data flow
 
-The HTML script connects to your support API on first open. Use the
-[manual JavaScript API](/html-widget/javascript-api/) to supply a custom adapter.
-
-## How a chat fits together
-
-1. [ChatContainer](/components/chat-container/) sets the available space and
-   theme. [ChatHeader](/components/chat-header/) identifies the conversation.
-2. [MessageList](/components/message-list/) renders your rows in chronological
-   order and keeps the reader's place when older messages arrive.
-3. [ChatInput](/components/chat-input/) reports edits and sends the current
-   draft to your callback. Accept the message into your queue before clearing
-   the draft.
-4. Update the outgoing row as your service confirms delivery. Keep its ID
-   stable so a receipt updates the existing bubble.
-
-You can start with the built-in [themes](/customization/themes/), replace a
-[single part](/customization/custom-components/) such as the send button,
-or bring [your own CSS](/customization/unstyled-mode/).
+1. Set the height and [theme](/customization/themes/) on [ChatContainer](/components/chat-container/).
+2. Pass messages to [MessageList](/components/message-list/) in chronological order.
+3. Control the draft with [ChatInput](/components/chat-input/). Clear it when your app accepts the send.
+4. Update the outgoing row by ID when your service confirms delivery.
