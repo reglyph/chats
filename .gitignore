@@ -13,6 +13,7 @@ dist-ssr
 /examples/playground/dist-landing/
 *.local
 /docs/
+/npm-package/
 
 # Editor directories and files
 .vscode/*

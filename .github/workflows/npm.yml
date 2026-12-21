@@ -1,0 +1,71 @@
+name: Publish to npm
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# Serialize version selection, testing and upload so two pushes cannot
+# reserve the same patch or cancel an in-flight publish.
+concurrency:
+  group: reglyph-chats-npm
+  queue: max
+
+jobs:
+  checks:
+    if: github.repository == 'reglyph/chats' && !github.event.deleted
+    uses: ./.github/workflows/checks.yml
+
+  publish:
+    needs: checks
+    if: needs.checks.outputs.publish == 'true' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.checks.outputs.version }}
+      INTEGRITY: ${{ needs.checks.outputs.integrity }}
+    steps:
+      # No source checkout, dependency installation or package scripts in this job.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: npm-package
+          path: npm-package
+      - name: Verify the tested archive and publish through npm trusted publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          archive="./npm-package/reglyph-chats-$VERSION.tgz"
+          test "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$INTEGRITY"
+          tar -xOf "$archive" package/package.json | jq -e \
+            '.name == "@reglyph/chats" and .version == env.VERSION and .gitHead == env.GITHUB_SHA
+            and .publishConfig == {"access":"public","registry":"https://registry.npmjs.org/"}'
+
+          # A previous attempt may have completed the write before losing its response.
+          registry='https://registry.npmjs.org/@reglyph%2fchats'
+          metadata=$(curl -fsS --retry 3 "$registry")
+          exists=$(jq -er '.versions | has(env.VERSION) | tostring' <<< "$metadata")
+          if [[ "$exists" == false ]]; then
+            npm publish "$archive" --ignore-scripts --access public --registry=https://registry.npmjs.org/
+          fi
+
+          for delay in 0 2 5 10 20; do
+            sleep "$delay"
+            if curl -fsS "$registry/$VERSION" | jq -e \
+              '.dist.integrity == env.INTEGRITY and .gitHead == env.GITHUB_SHA'; then
+              echo "Verified @reglyph/chats@$VERSION ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::The registry did not confirm the expected archive and commit."
+          exit 1

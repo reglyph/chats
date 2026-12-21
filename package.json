@@ -1,8 +1,17 @@
 {
   "name": "@reglyph/chats",
-  "version": "0.0.3",
-  "private": true,
-  "description": "Reglyph Chats UI base styling and components",
+  "version": "0.19.0",
+  "description": "Composable React chat components and a standalone support widget for plain HTML.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reglyph/chats.git"
+  },
+  "homepage": "https://docs.reglyph.dev/chats/",
+  "bugs": "https://github.com/reglyph/chats/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "files": ["dist"],
   "main": "./dist/chats.js",
@@ -43,6 +52,8 @@
     "build": "npm run build:ui && npm run build:widget",
     "build:ui": "vite build && tsc -p tsconfig.build.json && sass styles/styles.scss dist/styles.css --no-source-map --style=compressed",
     "build:widget": "vite build --config vite.widget.config.ts",
+    "pack:release": "node scripts/package/pack.mjs",
+    "test:release": "node --test scripts/package/release.test.mjs",
     "test:package": "node scripts/package/test.mjs",
     "test:performance": "node scripts/performance/test.mjs",
     "test:e2e": "playwright test --config=playwright/e2e.config.ts",
@@ -55,7 +66,7 @@
     "test:stories": "vitest run --config vite.config.ts --project storybook",
     "start": "storybook dev -p 6006",
     "build-storybook": "storybook build -c .storybook -o storybook-static",
-    "lint:js": "eslint src integration scripts examples/api examples/playground playwright .storybook *.config.ts vitest.setup.ts",
+    "lint:js": "eslint src integration scripts examples/api examples/plain-html examples/playground playwright .storybook *.config.ts vitest.setup.ts",
     "lint:js:fix": "npm run lint:js -- --fix",
     "lint:styles": "stylelint \"{styles,src,playwright/playwright}/**/*.scss\"",
     "lint:styles:fix": "npm run lint:styles -- --fix",
@@ -116,6 +127,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "sass": "^1.97.1",
+    "semver": "^7.8.6",
     "storybook": "^10.6.11",
     "stylelint": "^16.26.1",
     "stylelint-config-standard": "^39.0.1",

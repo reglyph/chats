@@ -96,6 +96,67 @@ separate landing checkout. Keep both generated builds out of commits.
 The package test checks NodeNext without Vite’s global CSS declaration,
 bundler resolution, SSR and browser interactions. Run it from a fresh build.
 
+## Publishing @reglyph/chats
+
+[Publish to npm](.github/workflows/npm.yml) runs on pushes to `master`
+in `reglyph/chats`. It waits for the [checks](.github/workflows/checks.yml)
+on the same commit, including the React 18 and 19 consumers, Storybook,
+unit, browser and visual tests. Pull requests and `develop` build and test
+the package without permission to publish it.
+
+### One-time setup
+
+1. In [GitHub environments](https://github.com/reglyph/chats/settings/environments)
+   create `npm`. Under deployment branches and tags allow only the branch
+   `master`. Keep the release workflow and branch under maintainer review.
+2. When the first release is ready, open the settings for
+   [@reglyph/chats](https://www.npmjs.com/package/@reglyph/chats). Add a
+   [trusted publisher](https://docs.npmjs.com/trusted-publishers/) for
+   **GitHub Actions**. Use owner `reglyph`, repository `chats`, workflow
+   filename `npm.yml` and environment `npm`. Allow direct `npm publish`.
+   The job uses OIDC without an npm token or dist-tag management.
+   npm requires a first successful publish within two days of setup.
+3. Before merging the first release, confirm the old pnpm
+   `.github/workflows/publish.yml` is absent from the merge result.
+   After the first successful OIDC release, retire the old `NPM_TOKEN`
+   if no other process uses it.
+
+### Release and recovery
+
+Set the first version of each stable release line in `package.json` and
+`package-lock.json`. The current line starts at `0.19.0`. Use
+`npm version 0.20.0 --no-git-tag-version` for a future minor, for example.
+Update the changelog with changes since the previous release.
+
+Each successful push to `master` publishes the requested version if it
+is newer than npm. Otherwise CI increments the patch in the same line.
+The version and commit SHA are set in the runner before building the widget.
+CI never pushes version commits back to the repository. Check the registry
+for the exact patch a user installed.
+
+To inspect a candidate locally, run the following from the repository root.
+
+```sh
+npm run test:release
+npm run build
+npm run pack:release
+npm run test:package
+```
+
+The `npm-package` artifact contains the tested tarball. The publish job
+checks its SHA-512 integrity, name, version and commit before sending it
+to npm. The job compares npm's `dist.integrity` and `gitHead` with that
+artifact after upload. Re-running an already published commit leaves it
+alone. If a failed job's artifact has expired, re-run the entire workflow.
+
+For a regression, stop new pushes and pin consumers to the last working
+version. A maintainer can move `latest` back with
+`npm dist-tag add @reglyph/chats@<known-good-version> latest` after
+substituting the verified version. Restore the matching hosted `widget.js`
+separately. A rollback of `latest` stops automatic patch increments. To resume,
+set the reviewed fix to a version above every published stable version
+and merge it to `master`. Never reuse a published version.
+
 ## Before opening a PR
 
 Run `npm run typecheck`, `npm run lint`, `npm run test:coverage` and

@@ -157,8 +157,10 @@ and keeps your draft and sent messages. Reloading clears all changes.
 
 ## React usage
 
-The development package is private. Run `npm run build` and `npm pack`,
-then run `npm install /path/to/reglyph-chats-0.0.3.tgz` in your React app.
+These examples target `@reglyph/chats` 0.19.x. Use `npm install @reglyph/chats@^0.19.0`
+once available on [npm](https://www.npmjs.com/package/@reglyph/chats). To test a
+local build, run `npm run build` and `npm pack`, then install the printed
+archive path in your app with `npm install /path/to/reglyph-chats-0.19.0.tgz`.
 The tested React and React DOM pairs are 18.3.1 and 19.1.0. The archive
 provides ESM, TypeScript declarations and a separate CSS entry with its
 own declaration for strict side-effect imports. Your bundler loads the CSS.

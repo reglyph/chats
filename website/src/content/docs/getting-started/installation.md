@@ -1,12 +1,17 @@
 ---
 title: Installation
-description: Build the development package, install its npm archive, and load the default styles in a React app.
+description: Install Reglyph Chats from npm or a local archive and load its default styles in a React app.
 ---
 
-These guides cover the private development build in the
-[Reglyph Chats repository](https://github.com/reglyph/chats). Install the
-local archive to try this version. To explore the UI without installing
-anything, open the [playground](/playground/).
+These guides target `@reglyph/chats` 0.19.x. Check the [npm package](https://www.npmjs.com/package/@reglyph/chats)
+for available versions. Once 0.19.0 is published, install it in your React app.
+
+```sh
+npm install @reglyph/chats@^0.19.0
+```
+
+For unreleased changes, use the local archive below. You can also try
+the [playground](/playground/) in your browser.
 
 ## Build the package
 
@@ -30,7 +35,7 @@ Use matching versions of `react` and `react-dom`. The repository tests
 there. Substitute the filename printed by `npm pack` if it differs.
 
 ```sh
-npm install ./reglyph-chats-0.0.3.tgz
+npm install ./reglyph-chats-0.19.0.tgz
 ```
 
 Import the default stylesheet once in the app entry point.
