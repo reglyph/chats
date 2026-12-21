@@ -122,8 +122,13 @@ test('older page failure keeps the history and draft available for a keyboard re
   await page.route(/messages\?.*before=/, (route) => route.abort(), {
     times: 1,
   });
-  await log.focus();
-  await log.press('Home');
+  await field.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Attach file' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(
+    log.getByRole('button', { name: 'Load older messages' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(log.getByRole('alert')).toHaveText(
     'Could not load older messages.',
   );
