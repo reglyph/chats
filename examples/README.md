@@ -282,20 +282,47 @@ metadata includes delivery when supplied. See the [changelog](../CHANGELOG.md).
 
 ## Standalone support widget
 
-After `npm run build`, open [the HTML example](plain-html/index.html).
-Select **Support** to open the panel and press **Escape** to return focus
-to the launcher. To try it on your own page, serve `dist/widget.js` at
-`/widget.js` and add a single script tag.
+Run `npm run demo` and open the [single-tag page](http://127.0.0.1:5189/plain-html/)
+and [React agent inbox](http://127.0.0.1:5189/?view=http&identity=agent) in
+separate windows. Send a sample photo with a question. Minimize support,
+reply with a quote in **Alex Morgan** and reopen the panel. Reload to see
+the confirmed history. Repeat on the [manual page](http://127.0.0.1:5189/plain-html/manual.html)
+with the **Guest** conversation. Its [custom adapter](plain-html/adapter.js)
+posts to the alternate API and renames uploads. Restart the demo to clear its data.
+
+For your own site, serve `dist/widget.js` from the archive and provide the
+[HTTP contract](api/README.md#standalone-widget)
+at the chosen base URL. The classic script includes React, React DOM,
+styles and icons. It requests a session on first open.
 
 ```html
-<script defer src="/widget.js" data-widget-id="store"></script>
+<script
+  defer
+  src="/widget.js"
+  data-widget-id="store"
+  data-api="/api/support"
+  data-theme="light"
+  data-locale="en-GB"
+></script>
 ```
 
-The standalone script in this branch previews the launcher and panel.
-To exchange messages with the React inbox, run `npm run demo` and open
-the [React support widget](http://127.0.0.1:5189/?view=http&widget=1) and
-the [agent inbox](http://127.0.0.1:5189/?view=http&identity=agent) in separate
-windows. Send a question, minimize the widget, and reply in **Alex Morgan**.
-Reopen the widget to read the reply.
+To use your own JavaScript functions, load the same script with
+`data-auto="false"` and call `window.ReglyphChats.mount({ widgetId: 'store', adapter })`
+after it loads. Import `SupportAdapter`, `RemoteMessage`, `WidgetOptions`,
+`WidgetLabels` and `WidgetHandle` as types from `@reglyph/chats`.
+The React entry never starts the script.
+
+```js
+const support = window.ReglyphChats.get('store');
+support.open();
+support.update({ theme: 'dark', labels: { send: 'Submit' } });
+support.close(); // Keeps the draft and watches for new messages.
+support.destroy(); // On logout or before leaving the route.
+```
+
+The widget ID is public. Authenticate the visitor on your server and
+authorize access to each conversation and file. Destroy the old instance
+before switching users, even in a hidden tab. The [integration guide](../website/src/content/docs/html-widget/configuration.md)
+covers labels, CSS parts, allowed origins and nonce policies.
 
 See [Contributing](../CONTRIBUTING.md) for checks and Storybook.

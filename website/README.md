@@ -64,9 +64,10 @@ edits outside these generated files.
 ## Interactive examples
 
 The website builds the existing Vite playground and widget into isolated
-directories. The HTML preview uses [the plain HTML example](../examples/plain-html/index.html)
-with a local script URL and a stylesheet for the sample host page. Open
-**Support** and press **Escape** to check focus recovery.
+directories. The [static HTML demo](src/examples/widget.html) loads the script
+with an [in-memory adapter](public/widget-demo.js). Open support, send a
+local message and press **Escape** to check focus recovery. For the two
+real HTTP examples, start `npm run demo` at the repository root.
 
 The static playground's HTTP tab explains how to start a local session.
 Run `npm run demo` in the repository root and use its visitor URL to test

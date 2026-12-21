@@ -60,8 +60,13 @@ go to `playwright/test-results-e2e/`.
 Use `npm run test:e2e -- inbox.spec content.spec support.spec --workers 3`
 for conversation switches, reply and upload races, minimized support and
 focus restoration. The tests hold real responses to control their ordering.
-Run `npm run build` and `npm run test:widget` separately for the standalone
-script prototype.
+Run `npm run build` and `npm run test:widget` separately. The widget suite
+extracts `dist/widget.js` from a fresh npm archive with `tar` and serves
+the two plain HTML examples under a nonce policy. It uses the same
+4189 and 4192 ports as the playground E2E suite. Run them sequentially.
+[Exchange](widget/exchange.spec.ts) pairs two visitors with a React agent
+over real HTTP. [Lifecycle](widget/lifecycle.spec.ts) checks session
+boundaries, cancellation and repeated SPA navigation.
 
 ## Landing integration
 

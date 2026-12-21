@@ -1,4 +1,4 @@
-import type { AdapterError, InboxAdapter } from '../types.js';
+import type { AdapterError, InboxAdapter, SupportAdapter } from '../types.js';
 import { filePolicy as demoPolicy } from '../../../examples/api/filePolicy.mjs';
 import {
   attachment,
@@ -28,14 +28,45 @@ export interface HttpOptions {
 
 /** Create a separate adapter for each session. The tokens are synthetic demo data. */
 export function createHttpAdapter({
-  baseUrl,
   identity,
-  authorization = `Bearer demo-${identity}`,
-  format,
-  idempotentSend = true,
   nextFailure,
   nextUploadFailure,
+  ...options
 }: HttpOptions): InboxAdapter {
+  return createAdapter({
+    ...options,
+    authorization: options.authorization ?? `Bearer demo-${identity}`,
+    sendHeaders() {
+      const fault = nextFailure?.();
+      return {
+        'X-Demo-Idempotent': String(options.idempotentSend ?? true),
+        ...(fault && { 'X-Demo-Failure': fault }),
+      };
+    },
+    uploadHeaders: () =>
+      nextUploadFailure?.() ? { 'X-Demo-Failure': 'upload' } : undefined,
+  });
+}
+
+/** Bootstrap from the site's session. Subsequent requests use only the issued token. */
+export function createSupportAdapter(baseUrl: string): SupportAdapter {
+  return createAdapter({ baseUrl, format: 'standard' });
+}
+
+function createAdapter({
+  baseUrl,
+  authorization,
+  format,
+  idempotentSend = true,
+  sendHeaders,
+  uploadHeaders,
+}: Pick<
+  HttpOptions,
+  'baseUrl' | 'format' | 'idempotentSend' | 'authorization'
+> & {
+  sendHeaders?: () => Record<string, string>;
+  uploadHeaders?: () => Record<string, string> | undefined;
+}): InboxAdapter {
   const alternate = format === 'alternate';
   const base = baseUrl.replace(/\/$/, '') + (alternate ? '/alt' : '');
   const dialog = (id: string) => `/dialogs/${encodeURIComponent(id)}`;
@@ -56,11 +87,13 @@ export function createHttpAdapter({
       response = await fetch(base + path, {
         ...init,
         signal,
-        credentials: 'omit',
+        credentials:
+          path === '/session' && !authorization ? 'same-origin' : 'omit',
         redirect: 'error',
         headers: {
-          Authorization:
-            path === '/session' ? authorization : `Bearer ${token}`,
+          ...(path === '/session'
+            ? authorization && { Authorization: authorization }
+            : { Authorization: `Bearer ${token}` }),
           ...init.headers,
         },
       });
@@ -132,7 +165,7 @@ export function createHttpAdapter({
         signal,
       );
       const previous = alternate ? data.previous : data.before;
-      const items = messages(alternate ? data.rows : data.items, alternate);
+      const items = messages(alternate ? data.rows : data.items, format);
       return {
         items: items.sort((a, b) => a.seq - b.seq),
         before: previous === null ? null : field(previous),
@@ -144,7 +177,7 @@ export function createHttpAdapter({
       const query = new URLSearchParams({ after });
       const data = await request(`${dialog(dialogId)}/events?${query}`, signal);
       return {
-        items: messages(alternate ? data.updates : data.items, alternate),
+        items: messages(alternate ? data.updates : data.items, format),
         after: field(alternate ? data.next : data.after),
       };
     },
@@ -167,7 +200,6 @@ export function createHttpAdapter({
           rejected: true,
         } satisfies AdapterError;
       }
-      const fault = nextFailure?.();
       const data = await request(
         `${dialog(dialogId)}/messages`,
         signal,
@@ -180,12 +212,9 @@ export function createHttpAdapter({
               reference_key: replyToId,
             }
           : { clientId, text, attachmentId, attachmentIds, replyToId },
-        {
-          'X-Demo-Idempotent': String(idempotentSend),
-          ...(fault && { 'X-Demo-Failure': fault }),
-        },
+        sendHeaders?.(),
       );
-      const saved = message(alternate ? data.record : data, alternate);
+      const saved = message(alternate ? data.record : data, format);
       const expected = attachmentIds ?? (attachmentId ? [attachmentId] : []);
       const confirmed =
         saved.attachments ?? (saved.attachment ? [saved.attachment] : []);
@@ -213,9 +242,9 @@ export function createHttpAdapter({
         `${dialog(dialogId)}/attachments`,
         signal,
         form,
-        nextUploadFailure?.() ? { 'X-Demo-Failure': 'upload' } : undefined,
+        uploadHeaders?.(),
       );
-      return attachment(alternate ? data.asset : data, alternate);
+      return attachment(alternate ? data.asset : data, format);
     },
 
     async download({ dialogId, attachmentId, signal }) {

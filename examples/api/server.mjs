@@ -4,12 +4,12 @@ import { ApiError, createStore } from './store.mjs';
 import { filePolicy } from './filePolicy.mjs';
 import { readUpload } from './upload.mjs';
 
-const origins = new Set([
+const defaultOrigins = [
   'http://127.0.0.1:5189',
   'http://127.0.0.1:5188',
   'http://127.0.0.1:5173',
   'http://localhost:4189',
-]);
+];
 
 function alternateDialog(dialog) {
   return {
@@ -77,13 +77,18 @@ async function readJson(request) {
   throw new ApiError(400, 'INVALID_JSON');
 }
 
-async function handle(request, response, store) {
+async function handle(request, response, store, origins) {
   const { method, headers } = request;
   const { origin, authorization } = headers;
   const failure = headers['x-demo-failure'];
   const url = new URL(request.url, 'http://127.0.0.1');
   const alternate = url.pathname.startsWith('/alt/');
-  const path = alternate ? url.pathname.slice(4) : url.pathname;
+  const standalone = url.pathname.startsWith('/support/');
+  const path = standalone
+    ? url.pathname.slice('/support'.length)
+    : alternate
+      ? url.pathname.slice(4)
+      : url.pathname;
   const send = (data, status = 200) => {
     response.writeHead(status, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify(data));
@@ -108,7 +113,11 @@ async function handle(request, response, store) {
     if (failure === 'offline') throw new ApiError(503, 'OFFLINE');
     if (method === 'POST' && path === '/session') {
       const body = await readJson(request);
-      const session = store.open(authorization, body.widgetId);
+      // Only the local single-tag example bootstraps a synthetic visitor.
+      const session = store.open(
+        standalone ? 'Bearer demo-visitor' : authorization,
+        body.widgetId,
+      );
       return send(
         alternate
           ? {
@@ -246,10 +255,14 @@ async function handle(request, response, store) {
   }
 }
 
-export async function startApi(port = 4192) {
+export async function startApi(port = 4192, demoOrigin) {
+  const origins = new Set(defaultOrigins);
+  if (demoOrigin) origins.add(demoOrigin);
   const store = createStore();
   const server = createServer((request, response) => {
-    handle(request, response, store).catch(() => response.writeHead(500).end());
+    handle(request, response, store, origins).catch(() =>
+      response.writeHead(500).end(),
+    );
   });
   server.listen(port, '127.0.0.1');
   await once(server, 'listening');

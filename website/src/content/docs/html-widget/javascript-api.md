@@ -1,49 +1,86 @@
 ---
 title: JavaScript API
-description: Open, close and remove a preview panel through window.ReglyphChats.
+description: Mount support with a custom adapter and manage the session throughout a page or SPA route.
 ---
 
-The [classic script](/html-widget/installation/) registers each panel in `window.ReglyphChats`. Look it up by the same ID you supplied in `data-widget-id`. This interface belongs to the standalone prototype and may change.
+The classic script registers `window.ReglyphChats`. Use `version` to identify
+the build and `get(widgetId)` to find the handle for a tag or manual mount.
+An unknown or destroyed ID returns `undefined`.
 
-## Open from your own button
+## Manual mounting
 
-Load your controls after the widget. With both scripts deferred, the browser runs them in document order after parsing the page.
+Load the widget first. With `defer`, the browser runs these two classic scripts
+in document order after parsing the page.
 
-```html title="index.html"
-<script defer src="/widget.js" data-widget-id="store"></script>
-<script defer src="/help.js"></script>
-
-<button id="order-help" type="button">Help with this order</button>
+```html
+<script defer src="/widget.js" data-auto="false"></script>
+<script defer src="/support.js"></script>
 ```
 
-```js title="help.js"
-const help = document.getElementById('order-help');
-const panel = window.ReglyphChats?.get('store');
+```js title="support.js"
+const support = window.ReglyphChats.mount({
+  widgetId: 'store',
+  api: '/api/support',
+  labels: { open: 'Contact us' },
+});
 
-if (panel) {
-  help.addEventListener('click', () => panel.open());
-} else {
-  help.hidden = true;
+document.querySelector('#help')?.addEventListener('click', () => {
+  support.open();
+});
+```
+
+Supply exactly one of `api` or `adapter`. Passing the same ID and initial
+settings again returns the original handle. Use the same adapter object
+for repeated calls. Invalid options throw a short configuration error.
+
+| Method                              | Effect                                                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `open()`                            | Show the panel and focus it. The first open starts the session and requests history.                                                                         |
+| `close()`                           | Minimize and keep the draft. The launcher shows unread messages from the loaded conversation. Polling pauses in hidden tabs and resumes at the saved cursor. |
+| `update({ theme, locale, labels })` | Merge appearance settings and individual labels while preserving conversation state.                                                                         |
+| `destroy()`                         | Cancel pending work, dispose the adapter, release temporary URLs and remove the instance. Calling it again is safe.                                          |
+
+```js
+const panel = window.ReglyphChats.get('store');
+panel?.update({ theme: 'dark', labels: { send: 'Submit' } });
+```
+
+On sign-out or route teardown, call `panel?.destroy()` immediately, including
+in a hidden tab. Create a fresh instance when the next user signs in. Closing
+alone preserves the previous user's data.
+
+## Connect a custom API
+
+The [working guest adapter](https://github.com/reglyph/chats/blob/develop/examples/plain-html/adapter.js)
+maps a second wire format, handles authorization and renames files.
+The [HTML quick start](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent)
+runs it against the local service. The package exports the contract as types.
+Importing them does not load the widget.
+
+```ts
+import type { SupportAdapter, WidgetHandle } from '@reglyph/chats';
+
+export function startSupport(adapter: SupportAdapter): WidgetHandle {
+  if (!window.ReglyphChats) throw new Error('Load widget.js first');
+  return window.ReglyphChats.mount({ widgetId: 'store', adapter });
 }
 ```
 
-Opening moves focus to **Close**. When the panel closes, focus returns to its built-in **Support** launcher, even if a different button opened it.
+| Adapter member          | Contract                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openSession`           | Return `viewerId`, `dialogId` and optional `filePolicy` with accepted MIME types, `maxBytes` and optional `maxFiles`.                                                        |
+| `history`               | Return `items`, `before` (or `null`) and `after`. Use `before` to load older pages.                                                                                          |
+| `changes`               | Fetch changes from `after`. Return `items` and the next `after`.                                                                                                             |
+| `send`                  | Return the saved `RemoteMessage`. Keep the request's `clientId` on the response and corresponding events.                                                                    |
+| `idempotentSend`        | Set to `true` only if retrying the same key cannot create a duplicate.                                                                                                       |
+| `upload` and `download` | Optional. Return an `Attachment` from `upload(file, context)` and a `Blob` from `download` for protected files. The picker requires both an upload method and a file policy. |
+| `read` and `dispose`    | Optional. Advance the server read marker and release resources on teardown.                                                                                                  |
 
-## Instance methods
-
-| Call                          | Effect                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `window.ReglyphChats.get(id)` | Returns the handle for a registered ID, or `undefined` if it is missing. |
-| `panel.open()`                | Shows this panel.                                                        |
-| `panel.close()`               | Hides this panel and keeps its launcher available.                       |
-| `panel.destroy()`             | Unmounts the panel, removes its launcher and releases the ID.            |
-
-## Remove a panel
-
-When leaving a route that owns a widget, remove its instance. Other IDs stay registered.
-
-```js
-window.ReglyphChats?.get('store')?.destroy();
-```
-
-Calling `destroy()` twice is harmless. The old handle no longer opens a panel. To reuse the ID, load a new script tag with that ID and look up the new handle. The prototype exposes no separate mount method.
+Return stable IDs, positive `seq` and `version` values, ISO timestamps and
+plain text. A single-file policy uses `attachmentId`. A policy allowing
+multiple files uses ordered `attachmentIds`. Honor each request's `signal`.
+Reject with `AdapterError` to distinguish session expiry, conversation or
+resource denial and operation errors. Set `rejected: true` only when a write
+definitely did not happen. The widget offers a history check for uncertain
+sends. See the [type definitions](https://github.com/reglyph/chats/blob/develop/src/widget/types.ts)
+and [error handling guide](/guides/error-handling/).

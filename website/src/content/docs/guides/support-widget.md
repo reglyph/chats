@@ -5,7 +5,7 @@ description: Open a working React conversation from a floating support button an
 
 For a React app, combine the [quick start chat](/getting-started/react-quick-start/)
 with a launcher that your app controls. If you only need to test the separate
-script on a plain page, use the [HTML widget preview](/getting-started/html-quick-start/).
+script on a plain page, use the [HTML widget](/getting-started/html-quick-start/).
 
 ## Open a React support panel
 

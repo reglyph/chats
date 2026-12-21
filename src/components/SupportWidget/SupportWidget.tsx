@@ -128,13 +128,10 @@ export const SupportWidget = React.forwardRef<
       } else if (wasOpen.current && panel.current) {
         // A host can minimize the widget after focus has moved to its own form.
         const node = panel.current;
-        const active = (node.getRootNode() as Document | ShadowRoot)
-          .activeElement;
-        if (
-          !active ||
-          active === node.ownerDocument.body ||
-          node.contains(active)
-        ) {
+        const active =
+          (node.getRootNode() as Document | ShadowRoot).activeElement ??
+          node.ownerDocument.activeElement;
+        if (active === node.ownerDocument.body || node.contains(active)) {
           launcher.current?.focus({ preventScroll: true });
         }
       }

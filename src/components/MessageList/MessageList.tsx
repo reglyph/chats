@@ -11,36 +11,8 @@ import { formatFileSize as fileSize } from '../Message/file.js';
 import { Loader } from '../Loader/index.js';
 import type { Group } from './groups.js';
 import { useViewport } from './useViewport.js';
-import type { MessageListLabels, MessageListProps } from './types/common.js';
-
-const defaults: Required<MessageListLabels> = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  sending: 'Sending',
-  sent: 'Sent',
-  delivered: 'Delivered',
-  seen: 'Seen',
-  failed: 'Send failed',
-  unknown: 'Confirmation pending',
-  retry: 'Retry',
-  check: 'Check history',
-  reply: 'Reply',
-  openQuote: 'Go to original message',
-  quoteUnavailable: 'Original message unavailable',
-  messageUnavailable: 'Message unavailable',
-  openFile: 'Open',
-  fileUnavailable: 'File unavailable',
-  previewUnavailable: 'Image preview unavailable',
-  downloadFile: 'Download',
-  closePreview: 'Close preview',
-  nextImage: 'Next image',
-  previousImage: 'Previous image',
-  loading: 'Loading messages',
-  empty: 'No messages yet',
-  older: 'Load older messages',
-  loadingOlder: 'Loading older messages',
-  jump: 'New messages',
-};
+import type { MessageListProps } from './types/common.js';
+import { defaults } from './labels.js';
 
 const History = React.forwardRef<HTMLDivElement, MessageListProps>(
   (props, ref) => {

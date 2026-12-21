@@ -11,7 +11,7 @@ const fileTypes = new Map([
 ]);
 
 // Keep the advertised limit exact even when the file size formatter rounds.
-function limit(bytes: number) {
+export function limit(bytes: number) {
   if (bytes % 1048576 === 0) return `${bytes / 1048576} MiB`;
   if (bytes % 1024 === 0) return `${bytes / 1024} KiB`;
   return `${bytes} B`;

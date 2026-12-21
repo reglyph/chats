@@ -78,14 +78,25 @@ class Dialog {
 }
 
 function normalize(error: unknown): AdapterError {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'scope' in error &&
-    'code' in error &&
-    'retryable' in error
-  )
-    return error as AdapterError;
+  if (error && typeof error === 'object') {
+    const { scope, code, retryable, rejected } = error as Partial<AdapterError>;
+    if (
+      (scope === 'session' ||
+        scope === 'dialog' ||
+        scope === 'operation' ||
+        scope === 'resource') &&
+      typeof code === 'string' &&
+      typeof retryable === 'boolean'
+    ) {
+      // Snapshot each failure, even when an adapter reuses its error object.
+      return {
+        scope,
+        code,
+        retryable,
+        ...(typeof rejected === 'boolean' && { rejected }),
+      };
+    }
+  }
   return { scope: 'operation', code: 'unavailable', retryable: true };
 }
 
@@ -112,6 +123,10 @@ export class ChatClient {
   };
 
   getSnapshot = () => this.snapshot;
+
+  get viewerId() {
+    return this.viewer;
+  }
 
   private publish(state: Conversation) {
     this.snapshot = state;

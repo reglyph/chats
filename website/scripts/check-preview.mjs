@@ -45,6 +45,15 @@ try {
     await controls.getByRole('button', { name: 'Reset example' }).click();
   }
 
+  await page.goto('/demos/widget/');
+  await page.getByRole('button', { name: 'Open support' }).click();
+  const field = page.getByRole('textbox', { name: 'Message' });
+  await field.fill('A local question');
+  await field.press('Enter');
+  await page.getByRole('log').getByText('A local question').waitFor();
+  await field.press('Escape');
+  await page.getByRole('button', { name: 'Open support' }).waitFor();
+
   await page.goto('/demos/playground/');
   await page.getByRole('button', { name: 'HTTP', exact: true }).click();
   const setup = page.getByRole('region', { name: 'HTTP setup' });

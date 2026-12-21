@@ -1,4 +1,4 @@
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
@@ -32,13 +32,7 @@ await build({
   build: { outDir: resolve(output, 'widget'), emptyOutDir: true },
 });
 
-const example = await readFile('examples/plain-html/index.html', 'utf8');
-await writeFile(
+await copyFile(
+  'website/src/examples/widget.html',
   resolve(output, 'widget/index.html'),
-  example
-    .replace('../../dist/widget.js', './widget.js')
-    .replace(
-      '</head>',
-      '  <link rel="stylesheet" href="/widget-preview.css" />\n  </head>',
-    ),
 );

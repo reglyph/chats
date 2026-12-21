@@ -1,9 +1,9 @@
 ---
 title: Events
-description: Handle script loading and check the keyboard and focus behavior of the HTML preview.
+description: Handle script loading and check the keyboard and focus behavior of the HTML widget.
 ---
 
-The preview supports browser script events and keyboard interaction. It does not publish widget events for opening, closing, messages or delivery.
+The widget supports browser script events and keyboard interaction. It does not publish widget events for opening, closing, messages or delivery.
 
 ## Detect script loading
 
@@ -13,6 +13,7 @@ If your app loads the widget on demand, attach listeners before inserting the sc
 const script = document.createElement('script');
 script.src = '/widget.js';
 script.dataset.widgetId = 'store';
+script.dataset.api = '/api/support';
 
 script.addEventListener('load', () => {
   const panel = window.ReglyphChats?.get('store');
@@ -34,9 +35,9 @@ Use this in place of the static tag from [Installation](/html-widget/installatio
 
 ## Check keyboard behavior
 
-1. In the [standalone example](/demos/widget/), press **Tab** to focus **Support**.
-2. Press **Enter** or **Space**. The launcher reports `aria-expanded="true"` and focus moves to **Close**.
-3. Press **Escape** while focus is inside the widget. The panel closes and focus returns to **Support**.
-4. Open it again and activate **Close**. The launcher reports `aria-expanded="false"`.
+1. In the [standalone example](/demos/widget/), press **Tab** to focus **Open support**.
+2. Press **Enter** or **Space**. The launcher reports `aria-expanded="true"` and focus moves to the panel.
+3. Press **Escape** while focus is inside the widget. The panel closes and focus returns to **Open support**.
+4. Open it again and activate **Close support**. The launcher reports `aria-expanded="false"`.
 
 For application-level callbacks, use the React components. [ChatInput](/components/chat-input/) reports draft changes and send requests, while [MessageList](/components/message-list/) reports scroll position and retry requests.

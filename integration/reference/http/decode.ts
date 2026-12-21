@@ -1,7 +1,7 @@
 import type { Attachment, FilePolicy, Quote } from '@reglyph/chats';
 import type { AdapterError, DialogSummary, RemoteMessage } from '../types.js';
 
-function invalid(): never {
+export function invalid(): never {
   throw {
     scope: 'operation',
     code: 'INVALID_RESPONSE',
@@ -78,16 +78,23 @@ export function filePolicy(
   };
 }
 
-export function attachment(data: unknown, alternate: boolean): Attachment {
+type Source = 'standard' | 'alternate' | 'custom';
+
+export function attachment(data: unknown, source: Source): Attachment {
+  const alternate = source === 'alternate';
+  const custom = source === 'custom';
   const item = object(data);
   const kind = alternate ? item.category : item.kind;
   if (kind !== 'image' && kind !== 'file') invalid();
-  // Never follow a server-supplied link. Downloads use the authenticated route.
+  // HTTP responses cannot provide links. Only a host adapter can supply a URL,
+  // still subject to the UI's scheme and origin checks.
   return {
     id: field(alternate ? item.key : item.id),
     kind,
     name: field(alternate ? item.label : item.name),
     size: positiveInt(alternate ? item.bytes : item.size),
+    ...(custom && item.url !== undefined && { url: field(item.url) }),
+    ...(custom && item.alt !== undefined && { alt: field(item.alt) }),
   };
 }
 
@@ -106,13 +113,30 @@ function quote(data: unknown, alternate: boolean): Quote {
   };
 }
 
-export function message(data: unknown, alternate: boolean): RemoteMessage {
+export function message(data: unknown, source: Source): RemoteMessage {
+  const alternate = source === 'alternate';
+  const custom = source === 'custom';
   const row = object(data);
+  if (custom && row.kind === 'system') {
+    return {
+      kind: 'system',
+      id: field(row.id),
+      seq: positiveInt(row.seq),
+      version: positiveInt(row.version),
+      body: field(row.body),
+      createdAt: timestamp(row.createdAt, false),
+    };
+  }
   const clientId = alternate ? row.request_id : row.clientId;
   const delivery = alternate
     ? ['sent', 'delivered', 'seen'][positiveInt(row.receipt) - 1]
     : row.delivery;
-  if (delivery !== 'sent' && delivery !== 'delivered' && delivery !== 'seen')
+  if (
+    !(custom && delivery === undefined) &&
+    delivery !== 'sent' &&
+    delivery !== 'delivered' &&
+    delivery !== 'seen'
+  )
     invalid();
   const unavailable = alternate ? row.deleted : row.unavailable;
   if (unavailable !== undefined && typeof unavailable !== 'boolean') invalid();
@@ -121,7 +145,7 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
   let attachments: Attachment[] | undefined;
   if (!unavailable && files !== undefined) {
     if (file !== undefined || !Array.isArray(files) || !files.length) invalid();
-    attachments = files.map((item) => attachment(item, alternate));
+    attachments = files.map((item) => attachment(item, source));
     if (new Set(attachments.map((item) => item.id)).size !== attachments.length)
       invalid();
   }
@@ -142,7 +166,7 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
     ...(unavailable && { unavailable }),
     ...(attachments && { attachments }),
     ...(!unavailable &&
-      file !== undefined && { attachment: attachment(file, alternate) }),
+      file !== undefined && { attachment: attachment(file, source) }),
     ...(!unavailable &&
       reference !== undefined && { replyTo: quote(reference, alternate) }),
     createdAt: timestamp(alternate ? row.timestamp : row.createdAt, alternate),
@@ -150,9 +174,9 @@ export function message(data: unknown, alternate: boolean): RemoteMessage {
   };
 }
 
-export function messages(data: unknown, alternate: boolean) {
+export function messages(data: unknown, source: Source) {
   if (!Array.isArray(data)) invalid();
-  return data.map((item) => message(item, alternate));
+  return data.map((item) => message(item, source));
 }
 
 export function failure(

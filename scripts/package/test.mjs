@@ -10,7 +10,8 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { npm, testArchive } from './archive.mjs';
+import { join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
 import { build as viteBuild, preview } from 'vite';
@@ -29,70 +30,6 @@ assert(
     (!choice || legacy || Object.hasOwn(reactTypes, choice)),
   'Usage: npm run test:package -- [18.3.1 | 19.1.0 | --legacy]',
 );
-
-function npm(cwd, ...args) {
-  // npm.cmd is a shell script on Windows. Use the same CLI as npm run.
-  const cli =
-    process.env.npm_execpath ??
-    (process.platform === 'win32'
-      ? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
-      : undefined);
-  return execFileSync(
-    cli ? process.execPath : 'npm',
-    cli ? [cli, ...args] : args,
-    {
-      cwd,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
-  );
-}
-
-function pack(directory) {
-  const [archive] = JSON.parse(
-    npm(
-      root,
-      'pack',
-      '--json',
-      '--ignore-scripts',
-      // npm 10 can still run prepare. Keep Husky output out of the JSON.
-      '--foreground-scripts=false',
-      '--pack-destination',
-      directory,
-    ),
-  );
-  const paths = archive.files.map((file) => file.path);
-  assert.deepEqual(archive.bundled, [], 'No bundled npm dependencies');
-  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json')));
-  assert.deepEqual(Object.keys(dependencies), ['@bem-react/classname']);
-  for (const name of [
-    'chats.js',
-    'index.d.ts',
-    'styles.css',
-    'styles.css.d.ts',
-    'widget.js',
-  ]) {
-    assert(paths.includes('dist/' + name), 'Missing ' + name);
-  }
-  for (const file of paths) {
-    if (file.endsWith('.js') && file !== 'dist/widget.js') {
-      assert.doesNotMatch(
-        readFileSync(join(root, file), 'utf8'),
-        /\b(fetch|ChatClient|createHttpAdapter)\b/,
-        'Keep the transport out of ' + file,
-      );
-    }
-    assert.match(
-      file,
-      /^(package\.json|README\.md|LICENSE|dist\/.+\.(js|css|d\.ts))$/,
-    );
-    assert.doesNotMatch(
-      file,
-      /__tests__|__stories__|__snapshots__|\.test\.|\.stories\.|\/integration\/|\/examples\//,
-    );
-  }
-  return 'file:../' + archive.filename;
-}
 
 async function checkTreeShaking(dir) {
   const entry = join(dir, 'avatar-only.js');
@@ -182,6 +119,10 @@ function build(dir) {
     copyFileSync(
       join(import.meta.dirname, 'consumer.tsx'),
       join(dir, 'consumer.tsx'),
+    );
+    copyFileSync(
+      join(import.meta.dirname, 'widget.ts'),
+      join(dir, 'widget.ts'),
     );
     writeFileSync(join(dir, 'consumer.html'), page('consumer'));
     writeFileSync(
@@ -420,7 +361,7 @@ async function checkBrowser(dir) {
 
 const workspace = mkdtempSync(join(tmpdir(), 'reglyph-consumer-'));
 try {
-  const library = legacy ? '0.2.0' : pack(workspace);
+  const library = legacy ? '0.2.0' : 'file:../' + testArchive(workspace);
   const versions = legacy
     ? ['19.1.0']
     : choice

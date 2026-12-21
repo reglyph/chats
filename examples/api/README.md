@@ -1,7 +1,8 @@
 # Local conversation API
 
 Run `npm run demo` from the repository root to start the playground on
-port 5189 and its API on 4191.
+port 5189 and its API on 4191. If another demo is running, use
+`npm run demo -- --port 5190 --api-port 4194` and follow the printed URLs.
 For the API alone, use `node examples/api/server.mjs` and check
 [its health endpoint](http://127.0.0.1:4192/health).
 
@@ -50,6 +51,31 @@ Subsequent requests carry the returned bearer token in memory. The adapter
 omits cookies and refuses redirects. The fixture accepts browser requests
 from `http://127.0.0.1` on ports 5189, 5188 and 5173 and `http://localhost:4189`. A real deployment
 needs its own authentication, access checks and storage.
+
+## Standalone widget
+
+Open the [plain page](http://127.0.0.1:5189/plain-html/) after starting
+`npm run demo`. Its `data-api` points to `http://127.0.0.1:4191/support`.
+The fixture maps `POST /support/session` to a synthetic visitor. All other
+`/support` requests require the issued token and use the standard routes
+below. The [manual example](../plain-html/adapter.js) uses the guest
+identity and the alternate routes. Open the [agent inbox](http://127.0.0.1:5189/?view=http&identity=agent)
+to reply in **Alex Morgan** or **Guest**.
+
+On a real site, implement the standard routes under your API base.
+Authenticate the initial `POST /session` from your site's session. The
+single-tag client allows same-origin credentials only on that request.
+It uses the returned token as `Authorization: Bearer <token>` in memory,
+omits cookies on subsequent requests and refuses redirects. Treat
+`widgetId` as public configuration. Validate access on the server and
+enforce idempotency per sender, conversation and `clientId`. The widget
+uses history, events, sends, read receipts and optional attachments. It
+does not fetch the agent's dialog list.
+
+Allow the page origin, `GET` and `POST`, and the `Authorization` and
+`Content-Type` headers for a cross-origin API. Provide your own adapter
+when authentication requires a custom handshake. Never ship the demo
+identities or expose this local server in production.
 
 ## Wire contract
 

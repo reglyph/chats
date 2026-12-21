@@ -24,6 +24,11 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['examples/plain-html/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,

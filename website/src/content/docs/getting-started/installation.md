@@ -53,4 +53,4 @@ Run these commands individually at the repository root after `npm ci`.
 | `npm start`    | The Storybook component catalog on port 6006                                                |
 
 For a site without React, the [HTML quick start](/getting-started/html-quick-start/)
-only needs the built `widget.js` file.
+uses the built `widget.js` file with your API or adapter.

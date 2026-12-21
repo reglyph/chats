@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Standalone support widget
+
+- Replaced the launcher preview with a full chat. Automatic tags now need
+  `data-api` alongside `data-widget-id`. The first open connects to the API.
+- Added manual mounting with a typed `SupportAdapter`, file transfers, quoted
+  replies, unread counts, session recovery and appearance updates. Call
+  `destroy()` before signing another user in.
+- Added single-tag and custom-adapter examples to `npm run demo`. The
+  standalone script supports nonce-based styles and scoped CSS parts.
+
 ### Chat components and performance
 
 - Fixed retry and history actions under captionless albums, ambiguous file
@@ -93,5 +103,4 @@
   `renderBody` to preserve the built-in timestamp, delivery and retry controls.
 - Added a repository-only [HTTP playground](README.md#exchange-messages-over-http)
   with two API formats, in-memory history and repeatable send failures.
-  The React entry still makes no requests. The single-script preview remains
-  an isolated lifecycle example.
+  The React entry still makes no requests.

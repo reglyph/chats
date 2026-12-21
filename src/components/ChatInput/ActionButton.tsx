@@ -12,7 +12,7 @@ interface ActionButtonProps {
 
 export function ActionButton({ icon, buttonProps, render }: ActionButtonProps) {
   const defaultNode = (
-    <button {...buttonProps}>
+    <button part={icon} {...buttonProps}>
       <svg
         className={chatInput('icon')}
         aria-hidden="true"

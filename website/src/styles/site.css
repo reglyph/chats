@@ -74,7 +74,7 @@ site-search button[data-open-modal] {
   border-radius: 0.85rem;
 }
 .sl-markdown-content iframe[src='/demos/widget/'] {
-  height: 18rem;
+  height: 38rem;
 }
 .sl-markdown-content iframe[src='/demos/playground/unstyled.html'] {
   height: 43rem;

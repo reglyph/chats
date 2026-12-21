@@ -10,6 +10,7 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/index.ts',
+        'src/widget/**/*.{ts,tsx}',
         'src/components/**/*.{ts,tsx}',
         'integration/reference/**/*.{ts,tsx}',
       ],

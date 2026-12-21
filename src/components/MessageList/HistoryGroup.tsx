@@ -126,7 +126,7 @@ const RowContent = React.memo(function RowContent({
     ? renderMeta({ message, defaultNode: defaultMeta })
     : defaultMeta;
   const defaultNode = (
-    <Message type={type}>
+    <Message type={type} part="message">
       {first && author && <Message.Sender name={author.name} />}
       {quotePreview(message)}
       {(message.attachment || !!message.attachments?.length) && (

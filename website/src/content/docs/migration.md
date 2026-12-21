@@ -7,6 +7,13 @@ These steps cover the move from the published `0.2.0` package to the
 [current development archive](/getting-started/installation/). Check the
 [changelog](/changelog/) for recent changes.
 
+## Replace a development preview tag
+
+If you used the single-script preview, add `data-api` to connect a
+[compatible service](/html-widget/configuration/) or switch to
+[manual mounting](/html-widget/javascript-api/). Focus moves to the panel
+on open. Use `destroy()` on sign-out to clear the visitor's session.
+
 ## Load the theme explicitly
 
 Version 0.2.0 included its styles automatically. To keep the default theme,

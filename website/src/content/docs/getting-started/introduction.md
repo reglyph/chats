@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: Choose a React chat, a plain HTML widget preview, or a local two-person demo.
+description: Choose a React chat, a plain HTML widget, or a local two-person demo.
 ---
 
 `@reglyph/chats` provides the visual parts of a conversation. Your application
@@ -16,8 +16,8 @@ someone presses **Send**.
 | Add a floating support button to a plain HTML page | [HTML quick start](/getting-started/html-quick-start/)   |
 | Exchange messages between a visitor and an agent   | [Connecting your API](/guides/connecting-your-api/)      |
 
-The HTML script currently opens and closes a preview panel. For a working
-conversation, use the React components with local state or your own service.
+The HTML script connects to your support API on first open. Use the
+[manual JavaScript API](/html-widget/javascript-api/) to supply a custom adapter.
 
 ## How a chat fits together
 

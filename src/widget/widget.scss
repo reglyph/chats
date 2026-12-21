@@ -1,0 +1,72 @@
+@use '../../styles/themes';
+@use '../components';
+
+:host {
+  @include themes.r-theme-common;
+
+  color-scheme: light;
+}
+
+:host([data-rg-theme='dark']) {
+  @include themes.r-theme-dark;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// Hosts share the fixed edge of the screen. The panel and all its popovers
+// stay in this shadow tree, including while a photo is in the top layer.
+.rg-support-widget {
+  position: relative;
+  inset: auto;
+  margin: var(--rg-widget-inset, 16px);
+  margin-block-end: calc(
+    var(--rg-widget-inset, 16px) + var(--rg-widget-viewport-bottom, 0px)
+  );
+}
+
+.rg-widget-action {
+  min-block-size: 32px;
+  padding-inline: var(--rg-spacing-4);
+  border: 0;
+  border-radius: var(--rg-radius-input, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: -2px;
+  }
+}
+
+[part='header'] {
+  border-block-end: 1px solid var(--rg-border);
+}
+
+[part='close'] {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 50%;
+  background: var(--rg-surface-muted);
+}
+
+.rg-widget-error {
+  padding: var(--rg-spacing-3) var(--rg-spacing-8);
+  color: var(--rg-danger);
+  overflow-wrap: anywhere;
+}

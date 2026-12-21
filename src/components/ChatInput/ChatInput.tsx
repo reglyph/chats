@@ -78,7 +78,8 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     const failure = files.drafts.find((draft) => draft.state === 'failed');
     function showFailure() {
       if (!failure) return;
-      const preview = root.current?.ownerDocument.getElementById(
+      const tree = root.current?.getRootNode() as Document | ShadowRoot;
+      const preview = tree?.getElementById?.(
         fileId + '-' + files.drafts.indexOf(failure),
       );
       preview?.parentElement?.scrollIntoView?.({
@@ -170,7 +171,8 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       'disabled': !canSend,
       // A second pointer press can blur the field after the button is disabled.
       'onPointerDown': (event) => {
-        if (event.currentTarget.ownerDocument.activeElement === field.current) {
+        const tree = event.currentTarget.getRootNode() as Document | ShadowRoot;
+        if (tree.activeElement === field.current) {
           event.preventDefault();
         }
       },

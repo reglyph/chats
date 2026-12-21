@@ -20,6 +20,8 @@ import {
 } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
+if (window.ReglyphChats) throw new Error('Unexpected script initialization');
+
 const imageProps: ImageProps = {
   alt: 'Support',
   src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
