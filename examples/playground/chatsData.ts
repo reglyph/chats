@@ -1,7 +1,54 @@
 import type { ChatMessage, DialogSummary } from '@reglyph/chats';
 import sample from './chats.json?raw';
 
-export const files = { 'chats.json': sample };
+export const files = {
+  'Chats.jsx': `<ChatContainer
+  theme={theme}
+  accent={accent}
+  withScrollbar={scrollbar}
+>
+  <ChatSidebar>
+    <Search
+      placeholder="Search"
+      value={query}
+      onValueChange={setQuery}
+    />
+    <DialogList
+      items={matches}
+      activeId={active}
+      onSelect={open}
+      filtered={filtered}
+      formatTime={formatTime}
+      renderCard={renderCard}
+    />
+  </ChatSidebar>
+  <ChatContainer
+    style={{ '--rg-radius-message': radius }}
+  >
+    <ChatHeader
+      heading={heading}
+      subtitle={presence}
+      avatar={portrait}
+      actions={actions}
+    />
+    <MessageList
+      messages={messages}
+      renderMessage={renderMessage}
+      renderMeta={renderMeta}
+    />
+    <ChatInput
+      placeholder="Type something..."
+      withAttachments={attachments}
+      disabled={disabled}
+      value={draft}
+      onValueChange={setDraft}
+      onSend={send}
+      renderSendButton={renderSendButton}
+    />
+  </ChatContainer>
+</ChatContainer>`,
+  'chats.json': sample,
+};
 
 export type Entry = ChatMessage & {
   forwarded?: { name: string; lines: string[] }[];

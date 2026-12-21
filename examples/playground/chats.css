@@ -1,7 +1,3 @@
-.demo.chats-demo:not([hidden]) {
-  --height: clamp(660px, calc(100dvh - 242px), 790px);
-  grid-template-columns: minmax(0, 1fr) 282px;
-}
 .chats-demo .inspector {
   padding-inline: 20px;
 }
@@ -12,6 +8,21 @@
 .chats-demo .switches {
   gap: 12px;
   padding-top: 16px;
+}
+@media (max-height: 870px) {
+  @container (width > 1000px) {
+    .chats-demo .controls {
+      gap: 10px;
+      padding-block: 10px;
+    }
+    .chats-demo .caption {
+      margin-block-end: 8px;
+    }
+    .chats-demo .switches {
+      gap: 8px;
+      padding-top: 10px;
+    }
+  }
 }
 .canvas.chats-canvas {
   container-type: inline-size;
@@ -26,7 +37,7 @@
   --rg-border: #dedede;
 }
 .chats-demo [data-rg-accent='pink'] {
-  --rg-accent: #f05270;
+  --rg-accent: #d53555;
   --rg-on-accent: white;
 }
 .messenger .skip-history {
@@ -77,14 +88,15 @@
   font-size: 16px;
 }
 .messenger .portrait {
+  position: relative;
   background-color: var(--rg-accent);
   font-size: 26px;
   font-weight: 400;
   color: var(--rg-on-accent);
 }
 .messenger .portrait-photo {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   background: url('./portraits.webp') no-repeat;
   background-size: 300% 300%;
 }
@@ -276,15 +288,6 @@
   order: 4;
 }
 @container (max-width: 1000px) {
-  .demo.chats-demo:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .chats-demo .live-editor {
-    grid-row: 3;
-  }
-  .chats-demo .inspector {
-    min-height: 0;
-  }
   .chats-demo .controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -299,7 +302,6 @@
 }
 @container (max-width: 650px) {
   .canvas.chats-canvas {
-    height: clamp(465px, calc(100dvh - 274px), 680px);
     padding: 6px;
   }
   .chats-canvas .messenger,

@@ -10,29 +10,54 @@ export interface Appearance {
   receipts: boolean;
 }
 
-interface ToolbarProps {
+export interface AppearanceControls {
   appearance: Appearance;
   onChange: (next: Appearance) => void;
   onReset: () => void;
-  children?: ReactNode;
+  extraSwitches?: ReactNode;
+}
+interface ToolbarProps extends AppearanceControls {
+  context?: string;
+  onPreview: () => void;
 }
 
 export function Toolbar({
+  context,
   appearance,
   onChange,
   onReset,
-  children,
+  extraSwitches,
+  onPreview,
 }: ToolbarProps) {
   const { theme, accent, radius, timestamps, receipts } = appearance;
   return (
-    <div className="inspector">
+    <div
+      className="inspector"
+      tabIndex={-1}
+      role="group"
+      aria-label={context ? `Customize ${context}` : 'Customize'}
+    >
       <div className="inspector-head">
         <h2>
           <Icon name="sliders" size={19} />
-          Customize
+          {context ?? 'Customize'}
         </h2>
-        <button type="button" className="reset" onClick={onReset}>
+        <button
+          type="button"
+          className="reset"
+          onClick={onReset}
+          title="Reset appearance"
+        >
           <Icon name="reset" size={14} /> Reset
+        </button>
+        <button
+          type="button"
+          className="jump"
+          title="Back to preview"
+          aria-label="Back to preview"
+          onClick={onPreview}
+        >
+          <Icon name="up" />
         </button>
       </div>
       <div className="controls">
@@ -110,7 +135,7 @@ export function Toolbar({
               onChange={() => onChange({ ...appearance, receipts: !receipts })}
             />
           </label>
-          {children}
+          {extraSwitches}
         </div>
       </div>
       <a

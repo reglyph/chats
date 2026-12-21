@@ -33,13 +33,13 @@ export function Preferences({
       <button
         type="button"
         className="preferences-button"
-        title="Chat settings"
+        title="Chat settings · Time zone, dates and animations"
         aria-label="Chat settings"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
       >
-        <Icon name="sliders" size={18} />
+        <Icon name="settings" size={18} />
       </button>
       {anchor && (
         <ChatPopup

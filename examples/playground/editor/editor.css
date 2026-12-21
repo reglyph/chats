@@ -2,8 +2,12 @@
   container-type: inline-size;
   --editor-bg: #101113;
   --editor-height: clamp(284px, 42vh, 480px);
+  --heading-height: 0px;
   grid-column: 1 / -1;
-  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: calc(var(--editor-height) + var(--heading-height) + 84px);
   min-width: 0;
   position: relative;
   color: #e2e4e9;
@@ -12,8 +16,49 @@
   font: 13px/1.6 var(--mono);
   align-self: start;
 }
+.editor-loading {
+  flex: 1;
+}
+/* While the editor chunk is pending, nested size containers can leave WebKit
+   using the previous viewport's media rules after typing and rotating. */
+.demo:has(.editor-loading) :is(.live-editor, .rg-chat-input_files) {
+  container-type: normal;
+}
 .live-editor:focus-within {
   border-color: #676767;
+}
+.editor-heading {
+  display: none;
+  align-items: center;
+  flex: none;
+  height: var(--heading-height);
+  padding-inline: 14px 6px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  font: 15px var(--sans);
+}
+.editor-heading > svg {
+  color: var(--brand);
+}
+.editor-heading button {
+  min-height: 36px;
+  margin-inline-start: auto;
+  padding-inline: 8px;
+  color: #ddd;
+  font: 12px var(--mono);
+}
+.editor-heading button:hover {
+  background: #282828;
+  color: white;
+}
+.compare .live-editor {
+  --heading-height: 42px;
+}
+.compare .editor-heading {
+  display: flex;
+}
+.compare .return-preview {
+  display: none;
 }
 .editor-bar,
 .editor-tools,
@@ -23,6 +68,7 @@
   align-items: center;
 }
 .editor-bar {
+  flex: none;
   border-bottom: 1px solid var(--line);
   background: #0c0c0c;
   min-height: 46px;
@@ -62,6 +108,9 @@
   width: 34px;
   height: 34px;
 }
+.editor-tools button span {
+  display: none;
+}
 .live {
   gap: 8px;
   font-size: 12px;
@@ -82,6 +131,7 @@
   background: var(--brand);
 }
 .editor-status {
+  flex: none;
   min-height: 34px;
   gap: 18px;
   background: #0c0c0c;
@@ -90,8 +140,28 @@
   border-top: 1px solid var(--line);
   font-size: 11px;
 }
-.editor-status span:first-child {
+.editor-hint {
+  min-width: 0;
   margin-inline-end: auto;
+}
+.editor-status .jump-contact {
+  display: block;
+  max-width: 100%;
+  min-height: 34px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #92cdff;
+}
+.editor-status .return-preview {
+  width: 34px;
+  height: 34px;
+  margin-inline-end: -6px;
+  flex: none;
+}
+.editor-status button:hover {
+  background: #282828;
+  color: white;
 }
 .leave,
 .code-pane:focus-within + .editor-status .instructions {
@@ -101,15 +171,19 @@
   display: inline;
 }
 .editor-error {
+  flex: none;
+  max-height: 28%;
+  overflow: auto;
   color: #ff9a92;
   background: #261212;
   padding: 10px 16px;
   overflow-wrap: anywhere;
+  font-size: 12px;
 }
 .copy-result {
   position: absolute;
   right: 12px;
-  top: 54px;
+  top: calc(var(--heading-height) + 54px);
   padding: 5px 10px;
   background: #303030;
   border: 1px solid #575757;
@@ -117,8 +191,29 @@
   pointer-events: none;
   z-index: 3;
 }
+.copy-result button {
+  pointer-events: auto;
+  margin-inline-start: 10px;
+  padding: 4px;
+  color: white;
+  text-decoration: underline;
+}
+.editor-error + .copy-result {
+  top: auto;
+  bottom: 42px;
+}
+.editor-file:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.code-pane {
+  flex: 1;
+  min-height: 0;
+}
 .code-pane .cm-editor {
-  height: var(--editor-height);
+  height: 100%;
   outline: none;
 }
 .code-pane .cm-scroller {
@@ -190,8 +285,19 @@
 }
 
 @media (min-width: 801px) {
+  .compare .live-editor {
+    --editor-height: clamp(180px, calc(51dvh - 166px), 424px);
+  }
+  .compare[data-code-first='true'] .live-editor {
+    grid-row: 2;
+  }
   .gallery:not(.compare) .demo:has(.live-editor.split) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 1080px) {
+    .gallery:not(.compare) .chats-demo:has(.live-editor.split) {
+      grid-template-columns: minmax(0, 1fr) 35%;
+    }
   }
   .gallery:not(.compare) .live-editor.split {
     grid-row: 1;
@@ -205,7 +311,7 @@
   .gallery:not(.compare) .demo:has(.split) .controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
+    align-items: start;
     column-gap: 48px;
   }
   .gallery:not(.compare) .demo:has(.split) .switches {
@@ -217,6 +323,22 @@
   display: none;
 }
 @media (max-width: 800px) {
+  .live-editor {
+    --heading-height: 42px;
+    --editor-height: clamp(268px, calc(100svh - 284px), 580px);
+  }
+  .editor-heading {
+    display: flex;
+  }
+  .return-preview {
+    display: none;
+  }
+  .gallery:not(.compare) .live-editor.split {
+    grid-row: 2;
+  }
+  .compare[data-code-first='true'] .live-editor {
+    order: -1;
+  }
   .editor-tools .split-toggle {
     display: none;
   }
@@ -247,5 +369,37 @@
   }
   .code-pane .cm-line {
     padding-inline-start: 6px;
+  }
+}
+@container (max-width: 350px) {
+  .editor-error {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  .editor-bar .file {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .editor-tools button {
+    width: 32px;
+    height: 40px;
+  }
+  .editor-status {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 800px) {
+  .editor-tools button {
+    width: 50px;
+    height: 44px;
+    flex-direction: column;
+    gap: 2px;
+    font: 11px/1.2 var(--sans);
+    color: #ccc;
+  }
+  .editor-tools button span {
+    display: block;
   }
 }

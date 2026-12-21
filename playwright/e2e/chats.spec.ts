@@ -162,6 +162,7 @@ test('edits chats.json, keeps the last valid preview and restores the sample', a
   await page.goto('/?view=chats');
   const demo = page.getByRole('region', { name: 'Chats', exact: true });
   const preview = demo.getByRole('region', { name: 'Chats preview' });
+  await demo.getByRole('button', { name: 'chats.json' }).click();
   const editor = demo.getByRole('textbox', { name: 'JSON editor' });
   const edit = async (json: string) => {
     await editor.click();
@@ -197,6 +198,139 @@ test('edits chats.json, keeps the last valid preview and restores the sample', a
   await expect(demo.getByRole('alert')).toHaveCount(0);
   await expect(preview.locator('.rg-dialog-card')).toHaveCount(12);
   await expect(preview.getByRole('textbox')).toHaveValue('Spare draft');
+});
+
+test('Chats.jsx updates both panes without replacing a conversation or its draft', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/?view=chats');
+  const demo = page.getByRole('region', { name: 'Chats', exact: true });
+  const preview = demo.getByRole('region', { name: 'Chats preview' });
+  const composer = preview.getByRole('textbox');
+  const search = preview.getByRole('searchbox');
+  await preview.getByRole('button', { name: /Julia S\./ }).click();
+  await composer.fill('Still here');
+  await composer.press('Enter');
+  await composer.fill('Draft for Julia');
+  await preview
+    .getByRole('region', { name: 'Julia Satira' })
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'Sketch.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Hello'),
+    });
+  await demo.getByRole('button', { name: 'Edit code' }).click();
+  await expect(search).toBeInViewport();
+  await expect(composer).toBeInViewport();
+  const editor = demo.getByRole('textbox', { name: 'JSX editor' });
+  const jsx = `<ChatContainer theme="dark" accent="blue">
+    <ChatSidebar>
+      <Search placeholder="Find a friend" value={query} onValueChange={setQuery} />
+      <DialogList items={matches} activeId={active} onSelect={open} renderCard={renderCard} />
+    </ChatSidebar>
+    <ChatContainer>
+      <ChatHeader heading="Weekend plans" subtitle={<Status status="online" />} />
+      <MessageList messages={messages} dateSeparators={false} />
+      <ChatInput withAttachments placeholder="Send a note" value={draft} onValueChange={setDraft} onSend={send} />
+    </ChatContainer>
+  </ChatContainer>`;
+  const edit = async (source: string) => {
+    await editor.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(source);
+  };
+  await edit(jsx);
+  await expect(search).toHaveAttribute('placeholder', 'Find a friend');
+  await expect(composer).toHaveAttribute('placeholder', 'Send a note');
+  const header = preview.locator('.rg-chat-header:visible');
+  await expect(header).toContainText('Weekend plans');
+  await expect(preview.locator('.chat-detail:visible')).toHaveAttribute(
+    'data-rg-theme',
+    'dark',
+  );
+  await expect(preview.getByRole('log').locator('.rg-separator')).toHaveCount(
+    0,
+  );
+  for (const invalid of [
+    '<ChatContainer>',
+    jsx.replace('value={query}', 'value={query.trim()}'),
+    jsx.replace('onSelect={open}', 'onSelect={send}'),
+    jsx.replace(
+      'heading="Weekend plans"',
+      'heading={<span><MessageList messages={messages} /></span>}',
+    ),
+  ]) {
+    await edit(invalid);
+    await expect(demo.getByRole('alert')).toContainText('Line ');
+    await expect(header).toContainText('Weekend plans');
+  }
+  await edit(jsx.replace('Weekend plans', 'New title'));
+  await expect(demo.getByRole('alert')).toHaveCount(0);
+  await expect(header).toContainText('New title');
+  await expect(composer).toHaveValue('Draft for Julia');
+  await expect(preview.getByText('Sketch.txt', { exact: true })).toBeVisible();
+  await expect(preview.getByRole('log')).toContainText('Still here');
+  await search.fill('Eli');
+  await preview.getByRole('button', { name: /Eli B\./ }).click();
+  await expect(composer).toHaveValue('');
+  await search.clear();
+  await preview.getByRole('button', { name: /Julia S\./ }).click();
+  await expect(composer).toHaveValue('Draft for Julia');
+  await demo.getByRole('button', { name: 'Restore example' }).click();
+  await expect(preview.locator('.rg-chat-header:visible')).toContainText(
+    'Julia Satira',
+  );
+  await demo.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(header).toContainText('New title');
+  await expect(composer).toHaveValue('Draft for Julia');
+});
+
+test('phone editor finds the selected JSON entry and keeps errors and both file tabs on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?view=chats');
+  const preview = page.getByRole('region', { name: 'Chats preview' });
+  const panel = page.getByRole('group', { name: 'Chats editor' });
+  const data = panel.getByRole('button', { name: 'chats.json' });
+  const file = panel.getByRole('button', { name: 'Chats.jsx' });
+  await preview.getByRole('button', { name: /Julia S\./ }).click();
+  await preview.getByRole('textbox').fill('Keep me');
+  await page.getByRole('button', { name: 'Edit code' }).click();
+  await expect(panel).toBeFocused();
+  await expect(panel).toBeInViewport({ ratio: 0.99 });
+  const before = await panel.boundingBox();
+  await expect(file).toHaveAttribute('aria-pressed', 'true');
+  await data.click();
+  const julia = panel.getByText('"julia"', { exact: true });
+  await expect(julia).toBeInViewport();
+  await panel.getByRole('button', { name: 'Jump to Julia Satira' }).click();
+  const editor = panel.getByRole('textbox', { name: 'JSON editor' });
+  await expect(editor).toBeFocused();
+  await expect(julia).toBeInViewport();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('[{');
+  await expect(panel.getByRole('alert')).toContainText(
+    /Line 1, column \d+.*JSON syntax/,
+  );
+  await expect(panel.getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await expect(data).toBeInViewport({ ratio: 1 });
+  expect(await panel.boundingBox()).toEqual(before);
+  await panel.getByRole('button', { name: 'Restore example' }).click();
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  await expect(julia).toBeInViewport();
+  await panel.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(
+    panel.getByRole('button', { name: 'Restore example' }),
+  ).toBeFocused();
+  await expect(panel.getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await expect(file).toBeInViewport({ ratio: 1 });
+  await panel.getByRole('button', { name: 'Back to preview' }).click();
+  await expect(preview.getByRole('textbox')).toHaveValue('Keep me');
+  await expect(preview.getByRole('textbox')).toBeInViewport();
 });
 
 test('opens the conversation and returns to search on a narrow screen', async ({

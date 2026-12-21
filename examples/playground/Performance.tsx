@@ -211,9 +211,11 @@ export default function Performance({ hidden }: { hidden: boolean }) {
                 : formatCount.format(messages.length) + ' messages'
             }
           />
+          {/* Remount from the saved anchor when replacing virtual spacers.
+              WebKit can reset the existing scroller as its rows are swapped. */}
           {!hidden && preview && (
             <MessageList
-              key={sample.length}
+              key={`${sample.length}-${virtualize}`}
               ref={bindList}
               messages={messages}
               virtualize={virtualize}

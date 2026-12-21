@@ -282,7 +282,10 @@ test('the source panel shows the actual component and restores focus', async ({
   page,
 }) => {
   await page.goto('/');
-  const trigger = page.getByRole('button', { name: 'View code', exact: true });
+  const trigger = page.getByRole('button', {
+    name: 'View source',
+    exact: true,
+  });
   await trigger.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('code')).toContainText(

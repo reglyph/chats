@@ -12,8 +12,9 @@ import {
   Status,
 } from '@reglyph/chats';
 import type { ChatBindings } from '../Conversation';
+import type { InboxBindings } from './parseChats';
 
-type Bindings = Readonly<ChatBindings>;
+type Bindings = Readonly<Partial<ChatBindings & InboxBindings>>;
 type Resolve<T = unknown> = (bindings: Bindings) => T;
 type Check = (value: unknown) => boolean;
 type Rule =
@@ -28,8 +29,8 @@ type Tag = {
   children?: boolean;
 };
 
-const text: Check = (value) => typeof value === 'string';
-const flag: Check = (value) => typeof value === 'boolean';
+export const text: Check = (value) => typeof value === 'string';
+export const flag: Check = (value) => typeof value === 'boolean';
 const oneOf =
   (...options: string[]): Check =>
   (value) =>
@@ -150,7 +151,7 @@ function own<T>(table: Record<string, T>, key: string) {
     : undefined;
 }
 
-function fail(node: Node, reason: string): never {
+export function fail(node: Node, reason: string): never {
   const pos = node.loc!.start;
   throw new Error(`Line ${pos.line}, column ${pos.column + 1}. ${reason}`);
 }
@@ -233,9 +234,14 @@ function style(node: Node): Resolve {
   return (bindings) => resolveProps(fields, bindings);
 }
 
-function readValue(node: Node, rule: Rule, depth: number): Resolve {
+function readValue(
+  node: Node,
+  rule: Rule,
+  depth: number,
+  inline: boolean,
+): Resolve {
   if (node.type === 'JSXExpressionContainer')
-    return readValue(node.expression, rule, depth);
+    return readValue(node.expression, rule, depth, inline);
   if (typeof rule === 'object') {
     const { bind, literal: allowed } = rule;
     if (node.type === 'Identifier' && node.name === bind)
@@ -247,31 +253,23 @@ function readValue(node: Node, rule: Rule, depth: number): Resolve {
   if (rule === 'style') return style(node);
   if (node.type === 'JSXElement') {
     if (rule !== 'node') fail(node, 'JSX is not supported for this prop.');
-    return element(node, depth + 1);
+    return element(node, depth + 1, inline);
   }
   const value = literal(node);
   if (rule !== 'node' && !rule(value)) fail(node, 'Invalid prop value.');
   return () => value;
 }
 
-function element(node: JSXElement, depth: number): Resolve<React.ReactElement> {
-  const { name, attributes } = node.openingElement;
-  if (depth > 10) fail(node, 'Use at most 10 nested elements.');
-  const tag =
-    name.type === 'JSXIdentifier'
-      ? name.name
-      : name.type === 'JSXMemberExpression' &&
-          name.object.type === 'JSXIdentifier'
-        ? `${name.object.name}.${name.property.name}`
-        : '';
-  if ((tag === 'ChatContainer') !== (depth === 0))
-    fail(node, 'Use ChatContainer only as the root element.');
-  const spec = own(tags, tag);
-  if (!spec) fail(name, `Unsupported element <${tag}>.`);
-
-  const allowed: Record<string, Rule> = { ...common, ...spec.props };
+function attributes(
+  node: JSXElement,
+  tag: string,
+  rules: Record<string, Rule>,
+  required: string[],
+  depth: number,
+) {
+  const allowed: Record<string, Rule> = { ...common, ...rules };
   const props = new Map<string, Resolve>();
-  for (const attr of attributes) {
+  for (const attr of node.openingElement.attributes) {
     if (attr.type !== 'JSXAttribute' || attr.name.type !== 'JSXIdentifier')
       fail(attr, 'Use plain props without spreads.');
     const key = attr.name.name;
@@ -287,12 +285,50 @@ function element(node: JSXElement, depth: number): Resolve<React.ReactElement> {
       fail(attr, `Provide a value for "${key}".`);
     props.set(
       key,
-      attr.value ? readValue(attr.value, rule, depth) : () => true,
+      attr.value ? readValue(attr.value, rule, depth, true) : () => true,
     );
   }
-  for (const key of spec.required) {
+  for (const key of required) {
     if (!props.has(key)) fail(node, `<${tag}> requires "${key}".`);
   }
+  return props;
+}
+
+// The inbox keeps a mounted composer per contact. Compile its slot props
+// with the same validation as the single-conversation renderer.
+export function slot<Props>(
+  node: JSXElement,
+  tag: string,
+  overrides: Record<string, Rule> = {},
+  required = own(tags, tag)?.required ?? [],
+) {
+  const rules = { ...own(tags, tag)?.props, ...overrides };
+  const props = attributes(node, tag, rules, required, 0);
+  return (bindings: Bindings) => resolveProps(props, bindings) as Props;
+}
+
+function element(
+  node: JSXElement,
+  depth: number,
+  inline = false,
+): Resolve<React.ReactElement> {
+  const { name } = node.openingElement;
+  if (depth > 10) fail(node, 'Use at most 10 nested elements.');
+  const tag =
+    name.type === 'JSXIdentifier'
+      ? name.name
+      : name.type === 'JSXMemberExpression' &&
+          name.object.type === 'JSXIdentifier'
+        ? `${name.object.name}.${name.property.name}`
+        : '';
+  if ((tag === 'ChatContainer') !== (depth === 0))
+    fail(node, 'Use ChatContainer only as the root element.');
+  // Inline content such as a heading has no message history or composer state.
+  if (inline && (tag === 'MessageList' || tag === 'ChatInput'))
+    fail(node, `Use <${tag}> in the conversation, outside component props.`);
+  const spec = own(tags, tag);
+  if (!spec) fail(name, `Unsupported element <${tag}>.`);
+  const props = attributes(node, tag, spec.props, spec.required, depth);
 
   const children: Resolve[] = [];
   for (const child of node.children) {
@@ -311,7 +347,7 @@ function element(node: JSXElement, depth: number): Resolve<React.ReactElement> {
         : child.value;
       if (text) children.push(() => text);
     } else {
-      children.push(readValue(child, 'node', depth));
+      children.push(readValue(child, 'node', depth, inline));
     }
   }
   if (children.length && !spec.children)
@@ -327,7 +363,7 @@ function element(node: JSXElement, depth: number): Resolve<React.ReactElement> {
 }
 
 // Validate and capture the JSX once per edit. Only the host supplies runtime values.
-export function parseChat(source: string): Resolve<React.ReactElement> {
+export function parseRoot(source: string) {
   if (source.length > 8192)
     throw new Error('Line 1, column 1. Use at most 8192 characters.');
   let root: Node;
@@ -342,5 +378,11 @@ export function parseChat(source: string): Resolve<React.ReactElement> {
   }
   if (root.type !== 'JSXElement')
     fail(root, 'Start with a <ChatContainer> element.');
-  return element(root, 0);
+  return root;
+}
+
+export function parseChat(
+  source: string,
+): (bindings: ChatBindings) => React.ReactElement {
+  return element(parseRoot(source), 0);
 }

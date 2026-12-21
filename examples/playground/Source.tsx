@@ -1,8 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, useState } from 'react';
 import { ChatPopup } from '@reglyph/chats';
+import { Deferred } from './Deferred';
 import { Icon } from './Icon';
-
-const Highlighted = lazy(() => import('./editor/Highlighted'));
 
 const sources = import.meta.glob<string>(
   [
@@ -16,29 +15,28 @@ const sources = import.meta.glob<string>(
   {
     query: '?raw',
     import: 'default',
-    eager: true,
   },
 );
+
+// Fetch the selected file and syntax highlighter together on first use.
 const files = Object.fromEntries(
-  Object.entries(sources).map(([name, text]) => [
-    name.replace(/^\.\//, ''),
-    text,
-  ]),
+  Object.entries(sources).map(([name, load]) => {
+    const file = name.replace(/^\.\//, '');
+    const File = lazy(async () => {
+      const [text, { default: SourceViewer }] = await Promise.all([
+        load(),
+        import('./SourceViewer'),
+      ]);
+      return { default: () => <SourceViewer file={file} text={text} /> };
+    });
+    return [file, File] as const;
+  }),
 );
 
 export function Source({ initial }: { initial: string }) {
   const [anchor, setAnchor] = useState<HTMLButtonElement>();
   const [file, setFile] = useState(initial);
-  const [feedback, setFeedback] = useState('');
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(files[file]);
-      setFeedback('Copied');
-    } catch {
-      setFeedback('Select the code and copy it manually.');
-    }
-  }
+  const File = files[file];
 
   return (
     <>
@@ -47,12 +45,10 @@ export function Source({ initial }: { initial: string }) {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
-        onClick={(event) => {
-          setAnchor(anchor ? undefined : event.currentTarget);
-          setFeedback('');
-        }}
+        title="View the example source files (read only)"
+        onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
       >
-        <Icon name="code" size={18} /> View code
+        <Icon name="code" size={18} /> View source
       </button>
       {anchor && (
         <ChatPopup
@@ -65,10 +61,7 @@ export function Source({ initial }: { initial: string }) {
             <select
               aria-label="File"
               value={file}
-              onChange={(event) => {
-                setFile(event.target.value);
-                setFeedback('');
-              }}
+              onChange={(event) => setFile(event.target.value)}
             >
               {Object.keys(files).map((name) => (
                 <option key={name}>{name}</option>
@@ -76,26 +69,26 @@ export function Source({ initial }: { initial: string }) {
             </select>
             <button
               type="button"
+              aria-label="Close"
               onClick={() => {
                 setAnchor(undefined);
                 anchor.focus();
               }}
-              aria-label="Close"
             >
               <Icon name="close" size={20} />
             </button>
           </div>
-          <pre key={file} tabIndex={0}>
-            <Suspense fallback={<code>{files[file]}</code>}>
-              <Highlighted file={file} text={files[file]} />
-            </Suspense>
-          </pre>
-          <div className="source-bar">
-            <span role="status">{feedback}</span>
-            <button type="button" onClick={copy}>
-              <Icon name="copy" /> Copy code
-            </button>
-          </div>
+          <Deferred
+            key={file}
+            label="the source file"
+            fallback={
+              <div className="source-loading" role="status">
+                Loading {file}…
+              </div>
+            }
+          >
+            <File />
+          </Deferred>
         </ChatPopup>
       )}
     </>

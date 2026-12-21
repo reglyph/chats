@@ -1,0 +1,13 @@
+/* Use the newer transition implementation. Older WebKit builds can crash
+   when a cross-document snapshot is restored. */
+@supports (view-transition-group: nearest) {
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    ::view-transition-group(root) {
+      animation-duration: 200ms;
+    }
+  }
+}

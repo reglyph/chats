@@ -1,16 +1,24 @@
-import { lazy, StrictMode, Suspense, useState } from 'react';
+import { lazy, StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChatProvider, type ChatSettings } from '@reglyph/chats';
 import { Preferences } from './Preferences';
 import { Demo } from './Demo';
+import { Deferred } from './Deferred';
 import { Source } from './Source';
 import { Icon } from './Icon';
 import logo from './reglyph.svg';
-import './playground.css';
+import './editor/editor.css';
 
-const HttpDemo = lazy(() => import('./HttpDemo'));
-const Chats = lazy(() => import('./Chats'));
-const Performance = lazy(() => import('./Performance'));
+const loaders = {
+  chats: () => import('./Chats'),
+  performance: () => import('./Performance'),
+  http: () => import('./HttpDemo'),
+};
+const panels = {
+  chats: lazy(loaders.chats),
+  performance: lazy(loaders.performance),
+  http: lazy(loaders.http),
+};
 const onLanding = import.meta.env.MODE === 'landing';
 // The public site must never connect to a visitor's loopback interface.
 const showHttp = !onLanding || location.origin === 'http://127.0.0.1:5188';
@@ -32,20 +40,49 @@ const sources: Partial<Record<View, string>> = {
   http: 'HttpDemo.tsx',
 };
 
-export function Playground() {
-  const [view, setView] = useState<View>(() => {
-    const initial = new URLSearchParams(location.search).get('view');
-    return (
-      views.find(({ id }) => id === initial && (id !== 'http' || showHttp))
-        ?.id ?? 'support'
-    );
-  });
-  const [settings, setSettings] = useState<ChatSettings>({});
-  const [visitedChats, setVisitedChats] = useState(view === 'chats');
-  const [visitedPerformance, setVisitedPerformance] = useState(
-    view === 'performance',
+function currentView(): View {
+  const requested = new URLSearchParams(location.search).get('view');
+  return (
+    views.find(({ id }) => id === requested && (id !== 'http' || showHttp))
+      ?.id ?? 'support'
   );
-  const [started, setStarted] = useState(view === 'http');
+}
+
+function visit(view: View, visited = new Set<View>()) {
+  const next = new Set(visited).add(view);
+  if (view === 'compare') next.add('support').add('direct');
+  return { view, visited: next };
+}
+
+function prepare(view: View) {
+  if (view === 'chats' || view === 'performance') {
+    // A speculative request must never prevent navigation.
+    void loaders[view]().catch(() => {});
+  }
+}
+
+export function Playground() {
+  const [{ view, visited }, setPage] = useState(() => visit(currentView()));
+  const [settings, setSettings] = useState<ChatSettings>({});
+  const [codeFirst, setCodeFirst] = useState(false);
+
+  useEffect(() => {
+    function restore() {
+      const next = currentView();
+      setPage((page) => visit(next, page.visited));
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  function navigate(next: View) {
+    if (view === next) return;
+    const url = new URL(location.href);
+    if (next === 'support') url.searchParams.delete('view');
+    else url.searchParams.set('view', next);
+    history.pushState(null, '', url);
+    setPage(visit(next, visited));
+  }
 
   return (
     <>
@@ -106,12 +143,11 @@ export function Playground() {
                   type="button"
                   key={id}
                   aria-pressed={view === id}
-                  onClick={() => {
-                    if (id === 'http') setStarted(true);
-                    if (id === 'chats') setVisitedChats(true);
-                    if (id === 'performance') setVisitedPerformance(true);
-                    setView(id);
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === 'mouse') prepare(id);
                   }}
+                  onFocus={() => prepare(id)}
+                  onClick={() => navigate(id)}
                 >
                   <Icon name={icon} />
                   {label}
@@ -120,36 +156,45 @@ export function Playground() {
           </div>
         </div>
         <ChatProvider {...settings}>
-          <div className={view === 'compare' ? 'gallery compare' : 'gallery'}>
-            <Demo support hidden={view !== 'support' && view !== 'compare'} />
-            <Demo hidden={view !== 'direct' && view !== 'compare'} />
-            {visitedChats && (
-              <Suspense
-                fallback={
-                  view === 'chats' && <p role="status">Opening chats…</p>
-                }
-              >
-                <Chats hidden={view !== 'chats'} />
-              </Suspense>
+          <div
+            className={view === 'compare' ? 'gallery compare' : 'gallery'}
+            data-code-first={view === 'compare' && codeFirst}
+          >
+            {(['support', 'direct'] as const).map(
+              (id) =>
+                visited.has(id) && (
+                  <Demo
+                    key={id}
+                    support={id === 'support'}
+                    onComparePanel={
+                      view === 'compare' ? setCodeFirst : undefined
+                    }
+                    hidden={view !== id && view !== 'compare'}
+                  />
+                ),
             )}
-            {visitedPerformance && (
-              <Suspense
-                fallback={
-                  view === 'performance' && (
-                    <p role="status">Preparing messages…</p>
-                  )
-                }
-              >
-                <Performance hidden={view !== 'performance'} />
-              </Suspense>
-            )}
-            {started && (
-              <Suspense
-                fallback={view === 'http' && <p role="status">Connecting…</p>}
-              >
-                <HttpDemo hidden={view !== 'http'} />
-              </Suspense>
-            )}
+            {(['chats', 'performance', 'http'] as const).map((id) => {
+              if (!visited.has(id)) return null;
+              const Panel = panels[id];
+              return (
+                <Deferred
+                  key={id}
+                  label="this example"
+                  hidden={view !== id}
+                  fallback={
+                    view === id && (
+                      <div className={`demo loading ${id}-demo`} role="status">
+                        <div className="canvas">Loading preview…</div>
+                        <div className="inspector" aria-hidden="true" />
+                        {id === 'chats' && <div className="live-editor" />}
+                      </div>
+                    )
+                  }
+                >
+                  <Panel hidden={view !== id} />
+                </Deferred>
+              );
+            })}
           </div>
         </ChatProvider>
       </main>

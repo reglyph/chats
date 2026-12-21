@@ -21,9 +21,11 @@ npm run dev
 ```
 
 Open the URL printed by Vite. Choose **Chats** to search the inbox, pin
-or mute conversations and try separate drafts. Edit `chats.json` below the
-preview to change contacts and their histories. Each message uses `minutesAgo`
-relative to the time you opened the example.
+or mute conversations and try separate drafts. Select **Edit code** to
+change [supported props in Chats.jsx](playground/editor/parseChats.ts),
+such as the search placeholder or the conversation heading. Switch to
+`chats.json` to edit the selected contact and their history. Each message
+uses `minutesAgo` relative to the time you opened the example.
 
 Open **Performance** (`?view=performance`) to generate 1 to 3,000 local
 messages. Switch **Virtualization** while scrolling and watch **Rows in DOM**.
@@ -46,7 +48,7 @@ The default clock uses the client’s time zone.
 Press Enter to send or Shift+Enter for a line break. Use the **…** button
 to disable input or reject one send. A rejected message stays in the editor
 for retry. The examples store messages in memory until the page reloads.
-**View code** opens the playground source files with syntax highlighting.
+**View source** opens the read-only source files with syntax highlighting.
 
 Try the paperclip, drop files onto a chat or paste a screenshot. In **Chat.jsx**,
 set `withAttachments={false}` on `ChatInput` to turn attachments off.
@@ -61,8 +63,8 @@ for styling options.
 ### Run the playground inside the Reglyph landing page
 
 Check out [reglyph/landing](https://github.com/reglyph/landing) alongside
-this repository as `reglyph-landing`. Use the branches with the landing
-integration. Run `npm ci` in both directories and `npm run demo` in
+this repository as `reglyph-landing`. Use `master` for the landing and
+`develop` for Chats. Run `npm ci` in both directories and `npm run demo` in
 `reglyph-landing`. The [home page](http://127.0.0.1:5188/) opens
 [the playground](http://127.0.0.1:5188/playground) on the same origin.
 The logo returns home. The integrated HTTP demo uses its own in-memory
@@ -149,7 +151,8 @@ The editor accepts [supported JSX elements and props](playground/editor/parseCha
 literal values and the bindings shown in the example. It does not execute
 JavaScript expressions or imports. Each file keeps its last valid preview
 while you fix errors. **Restore example** restores both files for that chat
-and keeps your draft and sent messages. Reloading clears all changes.
+and keeps your draft and sent messages. Select **Undo** to recover the
+edits in both files after a reset. Reloading clears all changes.
 
 - [Conversation](playground/Conversation.tsx) wires the controlled draft to a synchronous acceptance callback.
 - [Demo](playground/Demo.tsx) replaces message content with an [order card](playground/OrderCard.tsx) while keeping time and status.

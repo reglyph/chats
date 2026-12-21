@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   createLocalAttachment,
   type ChatMessage,
@@ -6,12 +6,11 @@ import {
 } from '@reglyph/chats';
 import { Conversation } from './Conversation';
 import { OrderCard } from './OrderCard';
-import { Toolbar, type Appearance } from './Toolbar';
+import type { Appearance } from './Toolbar';
 import { personal, shop } from './data';
 import { Options } from './Options';
 import { useExample } from './editor/example';
-
-const LiveEditor = lazy(() => import('./editor/LiveEditor'));
+import { Workspace } from './Workspace';
 
 function Receipt({ local }: { local: boolean }) {
   return (
@@ -36,9 +35,11 @@ function Receipt({ local }: { local: boolean }) {
 export function Demo({
   support = false,
   hidden,
+  onComparePanel,
 }: {
   support?: boolean;
   hidden: boolean;
+  onComparePanel?: (codeFirst: boolean) => void;
 }) {
   const { heading, avatar, history } = support ? shop : personal;
   const defaults: Appearance = {
@@ -88,7 +89,16 @@ export function Demo({
   }
 
   return (
-    <section className="demo" aria-label={title} hidden={hidden}>
+    <Workspace
+      title={title}
+      hidden={hidden}
+      onComparePanel={onComparePanel}
+      files={files}
+      apply={apply}
+      appearance={appearance}
+      onChange={setAppearance}
+      onReset={() => setAppearance(defaults)}
+    >
       <div className="canvas">
         <Conversation
           renderChat={renderChat}
@@ -147,14 +157,6 @@ export function Demo({
           commit={commit}
         />
       </div>
-      <Suspense fallback={<div className="live-editor">Loading editor…</div>}>
-        <LiveEditor files={files} apply={apply} />
-      </Suspense>
-      <Toolbar
-        appearance={appearance}
-        onChange={setAppearance}
-        onReset={() => setAppearance(defaults)}
-      />
-    </section>
+    </Workspace>
   );
 }

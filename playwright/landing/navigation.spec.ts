@@ -24,7 +24,7 @@ test('the site and playground share navigation, including lazy chunks and custom
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/playground$/);
   await expect(page.getByRole('textbox', { name: 'JSX editor' })).toBeVisible();
-  await page.getByRole('button', { name: 'View code' }).click();
+  await page.getByRole('button', { name: 'View source' }).click();
   await expect(
     page.getByRole('dialog').locator('.token-keyword').first(),
   ).toBeVisible();
@@ -45,10 +45,14 @@ test('the landing serves the current Chats sample and its controls', async ({
   await page.goto('/playground?view=chats');
   const demo = page.getByRole('region', { name: 'Chats', exact: true });
   const preview = demo.getByRole('region', { name: 'Chats preview' });
+  await expect(demo.getByRole('textbox', { name: 'JSX editor' })).toContainText(
+    'ChatSidebar',
+  );
+  await preview.getByRole('button', { name: /Julia S\./ }).click();
+  await demo.getByRole('button', { name: 'chats.json' }).click();
   await expect(
     demo.getByRole('textbox', { name: 'JSON editor' }),
-  ).toBeVisible();
-  await preview.getByRole('button', { name: /Julia S\./ }).click();
+  ).toContainText('"julia"');
   await expect(
     preview.getByRole('log').locator('[data-message-id]'),
   ).toHaveCount(7);
@@ -76,7 +80,7 @@ test('the landing serves the current Chats sample and its controls', async ({
     new URL('../../examples/playground/chats.json', import.meta.url),
     'utf8',
   );
-  await page.getByRole('button', { name: 'View code' }).click();
+  await page.getByRole('button', { name: 'View source' }).click();
   const source = page.getByRole('dialog', { name: 'Source code' });
   await source.getByLabel('File').selectOption('chats.json');
   await expect(source.locator('pre')).toHaveText(sample);
