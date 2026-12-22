@@ -1,0 +1,46 @@
+@use '../../../../../styles/variables';
+
+$block: '.#{variables.$ns}message';
+
+#{$block} {
+  &__badge {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    flex: none;
+    color: #3764c7;
+
+    &_color_red {
+      color: #c33547;
+    }
+
+    &_color_green {
+      color: #187852;
+    }
+
+    &_color_orange {
+      color: #a64e18;
+    }
+
+    span {
+      position: absolute;
+      inset-block-end: 7px;
+      color: #fff;
+      font:
+        700 9px/1 system-ui,
+        sans-serif;
+    }
+  }
+
+  &_type_outgoing &__badge {
+    color: var(--rg-on-accent, #fff);
+
+    span {
+      color: var(--rg-accent, #3755cf);
+    }
+
+    path + path {
+      fill: var(--rg-accent, #3755cf);
+    }
+  }
+}

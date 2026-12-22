@@ -1,5 +1,5 @@
-@use '../../variables';
-@use '../../focus';
+@use '../../../../styles/variables';
+@use '../../../../styles/mixins/focus';
 
 $block: '.#{variables.$ns}chat-input';
 
@@ -35,7 +35,11 @@ $block: '.#{variables.$ns}chat-input';
     transition: opacity 150ms ease;
 
     :where(button) {
-      transition: background-color 140ms, color 140ms, filter 140ms, opacity 140ms;
+      transition:
+        background-color 140ms,
+        color 140ms,
+        filter 140ms,
+        opacity 140ms;
     }
   }
 

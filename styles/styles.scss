@@ -1,5 +1,5 @@
 @use './themes';
-@use './mixins';
+@use './themes/accents/palette';
 @use '../src/components';
 
 :where([data-rg-theme]) {
@@ -14,13 +14,4 @@
   color-scheme: dark;
 }
 
-@each $name, $background, $foreground in ('red', #ce2435, #fff),
-  ('orange', #ffa65e, #182237), ('lime', #d1ed6e, #182237),
-  ('mint', #5cdbad, #182237), ('blue', #7baaff, #182237),
-  ('violet', #b59aff, #182237), ('pink', #ff90cb, #182237)
-{
-  :where([data-rg-accent='#{$name}']) {
-    --rg-accent: #{$background};
-    --rg-on-accent: #{$foreground};
-  }
-}
+@include palette.accents;

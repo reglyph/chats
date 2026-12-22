@@ -1,1 +1,5 @@
 @forward './message-list/message-list';
+@use '../../shared/attachments/components/FileBadge/file-badge';
+@use './components/MessageAttachments/styles/content';
+@use './components/QuotePreview/quote-preview';
+@use './components/ReplyButton/reply-button';

@@ -1,0 +1,11 @@
+@use '../../../../styles/variables';
+
+$block: '.#{variables.$ns}message';
+
+#{$block} {
+  &__body {
+    display: inline;
+    min-inline-size: 0;
+    white-space: pre-wrap;
+  }
+}

@@ -1,0 +1,24 @@
+@use '../../../../../styles/variables';
+
+.#{variables.$ns}message {
+  &__quote {
+    inline-size: 100%;
+    border: 0;
+    border-inline-start: 2px solid currentcolor;
+    padding: var(--rg-spacing-2, 4px) var(--rg-spacing-4, 8px);
+    font: inherit;
+    font-size: var(--rg-font-size-caption, 12px);
+    color: inherit;
+    background: transparent;
+    overflow-wrap: anywhere;
+
+    strong,
+    span {
+      display: block;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+  }
+}

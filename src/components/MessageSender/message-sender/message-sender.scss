@@ -1,0 +1,12 @@
+@use '../../../../styles/variables';
+
+$block: '.#{variables.$ns}message';
+
+#{$block} {
+  &__sender {
+    display: block;
+    margin-block-end: var(--rg-spacing-2, 4px);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}

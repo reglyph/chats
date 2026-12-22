@@ -1,5 +1,5 @@
-@use '../../variables';
-@use '../../focus';
+@use '../../../../styles/variables';
+@use '../../../../styles/mixins/focus';
 
 $block: '.#{variables.$ns}message-list';
 

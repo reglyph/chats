@@ -1,5 +1,5 @@
-@use '../../variables';
-@use '../../focus';
+@use '../../../../styles/variables';
+@use '../../../../styles/mixins/focus';
 
 $block: '.#{variables.$ns}support-widget';
 $panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));

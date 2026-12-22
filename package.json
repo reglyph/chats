@@ -55,7 +55,7 @@
     "build:playground": "vite build --config vite.playground.config.ts",
     "build:landing": "vite build --config vite.playground.config.ts --mode landing --base /playground/ --outDir dist-landing",
     "build": "npm run build:ui && npm run build:widget",
-    "build:ui": "vite build && tsc -p tsconfig.build.json && sass styles/styles.scss dist/styles.css --no-source-map --style=compressed",
+    "build:ui": "vite build && tsc -p tsconfig.build.json && node scripts/package/styles.mjs",
     "build:widget": "vite build --config vite.widget.config.ts && node scripts/package/notices.mjs",
     "pack:release": "node scripts/package/pack.mjs",
     "rehearse:release": "node scripts/package/rehearse.mjs",
@@ -144,7 +144,8 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "lightningcss": "1.33.0"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.1.0",

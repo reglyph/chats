@@ -1,5 +1,5 @@
-@use '../../variables';
-@use '../../focus';
+@use '../../../../styles/variables';
+@use '../../../../styles/mixins/focus';
 
 $block: '.#{variables.$ns}dialog-card';
 
@@ -25,7 +25,9 @@ $block: '.#{variables.$ns}dialog-card';
   @include focus.indicator(inset 0 -2px var(--rg-text-muted, #596170));
 
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease;
   }
 
   &[hidden] {
@@ -43,7 +45,10 @@ $block: '.#{variables.$ns}dialog-card';
   }
 
   &_active {
-    border-inline-start-color: var(--rg-active-indicator, var(--rg-text, #191d28));
+    border-inline-start-color: var(
+      --rg-active-indicator,
+      var(--rg-text, #191d28)
+    );
   }
 
   &__avatar {

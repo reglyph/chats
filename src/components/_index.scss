@@ -3,6 +3,10 @@
 @use './AvatarGroup';
 @use './SupportWidget';
 @use './Message';
+@use './MessageSender';
+@use './MessageBody';
+@use './MessageMeta';
+@use './MessageTime';
 @use './ChatContainer';
 @use './ChatHeader';
 @use './ChatInput';

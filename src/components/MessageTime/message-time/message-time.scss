@@ -1,0 +1,9 @@
+@use '../../../../styles/variables';
+
+$block: '.#{variables.$ns}message';
+
+#{$block} {
+  &__time {
+    font-variant-numeric: tabular-nums;
+  }
+}
