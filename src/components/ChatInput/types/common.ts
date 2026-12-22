@@ -1,22 +1,10 @@
+import type { SendPayload } from '../../../types/draft.js';
 import type * as React from 'react';
 import type {
   DraftAttachment,
   FilePolicy,
   Quote,
-} from '../../Message/index.js';
-
-export interface SendPayload {
-  /** The original draft, including leading and trailing whitespace. */
-  text: string;
-  /** The uploaded file ID. */
-  attachmentId?: string;
-  /** Ordered IDs from the controlled attachments list. */
-  attachmentIds?: string[];
-  /** Original browser files when using the built-in picker without an uploader. */
-  files?: File[];
-  /** The original message's server ID. */
-  replyToId?: string;
-}
+} from '../../../types/index.js';
 
 export interface SendButtonRenderProps {
   /** Spread these props onto a native button to keep its focus and keyboard behavior. */
@@ -85,3 +73,5 @@ export interface ChatInputProps extends Omit<
   renderAttachButton?: (props: ChatInputButtonRenderProps) => React.ReactNode;
   renderSendButton?: (props: SendButtonRenderProps) => React.ReactNode;
 }
+
+export type { SendPayload } from '../../../types/draft.js';

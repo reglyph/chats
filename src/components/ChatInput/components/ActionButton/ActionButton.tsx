@@ -1,8 +1,8 @@
-import { chatInput } from './chat-input/chat-input.js';
+import { chatInput } from '../../chat-input/chat-input.js';
 import type {
   ChatInputButtonRenderProps,
   ChatInputProps,
-} from './types/common.js';
+} from '../../types/common.js';
 
 interface ActionButtonProps {
   icon: 'attach' | 'send';

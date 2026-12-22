@@ -1,64 +1,14 @@
 import * as React from 'react';
-import { chatContainer } from '../ChatContainer/chat-container/chat-container.js';
-import { chatSidebar } from '../ChatSidebar/chat-sidebar/chat-sidebar.js';
-import { chatInput } from './chat-input/chat-input.js';
-import { isImageFile } from '../Message/file.js';
-import type { DraftAttachment, FilePolicy } from '../Message/index.js';
+import { visible, useFileDrop } from './useFileDrop.js';
+import { defaults } from '../constants/filePolicy.js';
+import { accepted } from '../utils/accepted.js';
+import { isImageFile } from '../../../../shared/attachments/utils/file.js';
+import type { DraftAttachment } from '../../../../types/index.js';
 import type {
   ChatInputProps,
   ChatInputLabels,
   SendPayload,
-} from './types/common.js';
-
-const defaults: FilePolicy = {
-  accept: ['*/*'],
-  maxFiles: 10,
-  maxBytes: 10 * 1024 * 1024,
-};
-
-function visible(target: HTMLElement) {
-  if (target.closest('[hidden], [inert]')) return false;
-  if (target.checkVisibility)
-    return target.checkVisibility({ visibilityProperty: true });
-  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-  }
-  return true;
-}
-
-// Only an unambiguous active composer may receive a drop outside its own field.
-function dropTarget(panel: HTMLElement) {
-  let active: HTMLElement | undefined;
-  for (const candidate of panel.querySelectorAll<HTMLElement>(
-    '[data-rg-drop-target]',
-  )) {
-    if (
-      candidate.closest('.' + chatContainer()) !== panel ||
-      !visible(candidate)
-    )
-      continue;
-    if (active) return;
-    active = candidate;
-  }
-  return active;
-}
-
-function accepted(file: File, { accept, maxBytes }: FilePolicy) {
-  return (
-    file.size > 0 &&
-    file.size <= maxBytes &&
-    accept.some((value) => {
-      const rule = value.toLowerCase();
-      if (rule.startsWith('.')) return file.name.toLowerCase().endsWith(rule);
-      return (
-        rule === '*/*' ||
-        rule === file.type ||
-        (rule.endsWith('/*') && file.type.startsWith(rule.slice(0, -1)))
-      );
-    })
-  );
-}
+} from '../../types/common.js';
 
 type Options = Pick<
   ChatInputProps,
@@ -87,7 +37,7 @@ export function useAttachments(
 ) {
   const [local, setLocal] = React.useState<File[]>([]);
   const [error, setError] = React.useState('');
-  const [dragging, setDragging] = React.useState(false);
+
   const enabled = withAttachments !== false;
   const builtIn =
     withAttachments &&
@@ -148,7 +98,7 @@ export function useAttachments(
         : { attachmentId: ids[0] };
 
   if (!builtIn && local.length) setLocal([]);
-  if ((!picker || locked) && dragging) setDragging(false);
+
   if (!picker && error) setError('');
 
   function select(files: File[]) {
@@ -171,68 +121,7 @@ export function useAttachments(
     setLocal((previous) => [...previous, ...files]);
   }
 
-  function drop(event: DragEvent) {
-    setDragging(false);
-    if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
-    event.preventDefault();
-    select(Array.from(event.dataTransfer.files));
-  }
-
-  const receive = React.useRef(drop);
-  const allowDrop = !!picker && !locked;
-  React.useEffect(() => {
-    receive.current = drop;
-  });
-
-  // Let React run the host's field handlers before handling files in the composer.
-  React.useEffect(() => {
-    const input = root.current;
-    if (!input || !allowDrop) return;
-    const panel = '.' + chatContainer();
-    const container = input.closest<HTMLElement>(panel) ?? input;
-    const accepts = (event: DragEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return false;
-      if (input.contains(target)) return visible(input);
-      return (
-        target.closest(panel) === container &&
-        !target.closest('.' + chatInput()) &&
-        !target.closest('.' + chatSidebar()) &&
-        dropTarget(container) === input
-      );
-    };
-    const over = (event: DragEvent) => {
-      if (
-        event.defaultPrevented ||
-        !event.dataTransfer?.types.includes('Files')
-      )
-        return;
-      if (!accepts(event)) {
-        setDragging(false);
-        return;
-      }
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'copy';
-      setDragging(true);
-    };
-    const leave = (event: DragEvent) => {
-      if (!container.contains(event.relatedTarget as Node | null))
-        setDragging(false);
-    };
-    const onDrop = (event: DragEvent) => {
-      if (input.contains(event.target as Node)) return;
-      if (accepts(event)) receive.current(event);
-      else setDragging(false);
-    };
-    container.addEventListener('dragover', over);
-    container.addEventListener('dragleave', leave);
-    container.addEventListener('drop', onDrop);
-    return () => {
-      container.removeEventListener('dragover', over);
-      container.removeEventListener('dragleave', leave);
-      container.removeEventListener('drop', onDrop);
-    };
-  }, [root, allowDrop]);
+  const { dragging, drop } = useFileDrop(root, !!picker && !locked, select);
 
   return {
     picker,

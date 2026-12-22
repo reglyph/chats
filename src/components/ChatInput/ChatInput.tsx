@@ -1,12 +1,19 @@
 import * as React from 'react';
-import { Composer, fieldFocus, useFieldEntry } from '../../shared/focus/index.js';
-import { formatFileSize as defaultSize } from '../Message/file.js';
+import {
+  Composer,
+  fieldFocus,
+  useFieldEntry,
+} from '../../shared/focus/index.js';
+import { formatFileSize as defaultSize } from '../../shared/attachments/utils/file.js';
 import { chatInput } from './chat-input/chat-input.js';
-import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';
-import { FilePicker } from './FilePicker.js';
-import { useAttachments } from './useAttachments.js';
+import { AttachmentPreview } from './attachments/components/AttachmentPreview/AttachmentPreview.js';
+import { ReplyPreview } from './components/ReplyPreview/ReplyPreview.js';
+import { useSubmission } from './hooks/useSubmission.js';
+import { useComposerKeyboard } from './hooks/useComposerKeyboard.js';
+import { FilePicker } from './attachments/components/FilePicker/FilePicker.js';
+import { useAttachments } from './attachments/hooks/useAttachments.js';
 import { defaultLabels } from './constants/labels.js';
-import { ActionButton } from './ActionButton.js';
+import { ActionButton } from './components/ActionButton/ActionButton.js';
 import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
 
 export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
@@ -56,17 +63,13 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       !disabled && !rest.hidden && (rest.tabIndex ?? 0) >= 0,
     );
     const sendButton = React.useRef<HTMLButtonElement>(null);
-    const composing = React.useRef(false);
     const errorId = React.useId();
     const replyId = React.useId();
     const fileId = React.useId();
     React.useImperativeHandle(ref, () => field.current!, []);
 
     const labels = { ...defaultLabels, ...overrides };
-    const [submission, setSubmission] = React.useState<
-      'idle' | 'pending' | 'failed'
-    >('idle');
-    const pending = submission === 'pending';
+    const { submission, pending, submit, clearFailure } = useSubmission(onSend);
     const locked = Boolean(disabled || readOnly || pending);
     const files = useAttachments(
       {
@@ -124,51 +127,21 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       };
     }
 
+    const composing = React.useRef(false);
     function send() {
       if (!canSend || composing.current) return;
       field.current?.focus({ preventScroll: true });
-      const accepted = onSend({
-        text: value,
-        ...(replyTo && { replyToId: replyTo.id }),
-        ...files.payload,
-      });
-      if (
-        accepted &&
-        typeof accepted === 'object' &&
-        typeof accepted.then === 'function'
-      ) {
-        setSubmission('pending');
-        void accepted.then(
-          (result) => {
-            if (result !== false) files.sent();
-            setSubmission('idle');
-          },
-          () => setSubmission('failed'),
-        );
-      } else {
-        if (accepted !== false) files.sent();
-        setSubmission('idle');
-      }
+      submit(
+        {
+          text: value,
+          ...(replyTo && { replyToId: replyTo.id }),
+          ...files.payload,
+        },
+        files.sent,
+      );
     }
 
-    function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-      onKeyDown?.(event);
-      if (event.defaultPrevented || event.key !== 'Enter' || event.shiftKey) {
-        return;
-      }
-
-      // Some IMEs finish composition before dispatching the confirming Enter.
-      if (
-        composing.current ||
-        event.nativeEvent.isComposing ||
-        event.nativeEvent.keyCode === 229
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      if (!event.repeat) send();
-    }
+    const handleKeyDown = useComposerKeyboard(onKeyDown, send, composing);
 
     const buttonProps: SendButtonRenderProps['buttonProps'] = {
       'ref': sendButton,
@@ -285,7 +258,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           onChange={(event) => {
             onChange?.(event);
             if (!event.defaultPrevented && !locked) {
-              if (submission === 'failed') setSubmission('idle');
+              clearFailure();
               onValueChange(event.currentTarget.value);
             }
           }}

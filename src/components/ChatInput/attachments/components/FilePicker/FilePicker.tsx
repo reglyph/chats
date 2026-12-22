@@ -1,11 +1,11 @@
 import * as React from 'react';
-import type { FilePolicy } from '../Message/index.js';
-import { ActionButton } from './ActionButton.js';
-import { chatInput } from './chat-input/chat-input.js';
+import type { FilePolicy } from '../../../../Message/index.js';
+import { ActionButton } from '../../../components/ActionButton/ActionButton.js';
+import { chatInput } from '../../../chat-input/chat-input.js';
 import type {
   ChatInputButtonRenderProps,
   ChatInputProps,
-} from './types/common.js';
+} from '../../../types/common.js';
 
 interface FilePickerProps {
   policy: FilePolicy;
