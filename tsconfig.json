@@ -36,7 +36,7 @@
     "playwright/widget/*.ts",
     "playwright/e2e/*.ts",
     "playwright/landing/*.ts",
-    "playwright/playwright/*.tsx",
+    "playwright/components/*.tsx",
     "*.config.ts",
     "vitest.setup.ts",
     "vitest.shims.d.ts"

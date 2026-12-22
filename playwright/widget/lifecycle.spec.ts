@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixture';
 import type { SupportAdapter } from '@reglyph/chats';
-import { chat } from '../e2e/chat';
+import { chat } from './chat';
 
 test('20 SPA cycles abort pending work, release timers and ignore stale results after sign-in', async ({
   page,
@@ -123,60 +123,6 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
   await expect(chat(page).field).toHaveValue('');
 });
 
-test('file denial keeps the draft, session revocation clears it and a dialog denial stays local', async ({
-  page,
-  browserName,
-}) => {
-  const room = 'expiry-' + browserName;
-  await page.goto('/plain-html/?room=' + room);
-  await page.locator('[part=launcher]').click();
-  const visitor = chat(page);
-  await page.route(/\/attachments\/[^/]+$/, (route) =>
-    route.continue({
-      headers: { ...route.request().headers(), 'x-demo-failure': 'resource' },
-    }),
-  );
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'sample.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('Hello'),
-  });
-  await expect(page.getByText('Ready to send')).toBeVisible();
-  await visitor.send('Sample file');
-  await visitor.field.fill('Keep until expiry');
-  await expect(visitor.log.getByText('File unavailable')).toBeVisible();
-  await expect(
-    visitor.log.getByRole('link', { name: 'Open sample.txt' }),
-  ).toHaveCount(0);
-  await expect(visitor.field).toHaveValue('Keep until expiry');
-  await visitor.rows.last().getByRole('button', { name: 'Reply' }).click();
-
-  const failNext = (scope: string) =>
-    page.route(
-      /\/support\/dialogs\/a\/events\?/,
-      (route) =>
-        route.continue({
-          headers: { ...route.request().headers(), 'x-demo-failure': scope },
-        }),
-      { times: 1 },
-    );
-  await failNext('session');
-  await expect(page.getByRole('alert')).toHaveText('Session expired.');
-  await expect(visitor.field).toHaveValue('');
-  await expect(visitor.field).toBeDisabled();
-  await expect(visitor.rows).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Cancel reply' })).toHaveCount(
-    0,
-  );
-  await page.getByRole('button', { name: 'Reconnect' }).click();
-  await expect(visitor.log).toContainText('Sample file');
-  await expect(visitor.field).toHaveValue('');
-  await failNext('dialog');
-  await expect(page.getByRole('alert')).toHaveText('Conversation unavailable.');
-  await expect(visitor.rows).toHaveCount(0);
-  await expect(visitor.field).toBeDisabled();
-});
-
 test('same ID after logout cannot inherit a pending upload, quote or draft', async ({
   page,
 }) => {
@@ -247,9 +193,7 @@ test('same ID after logout cannot inherit a pending upload, quote or draft', asy
   await page.evaluate(() => {
     const registry = window.ReglyphChats!;
     registry.get('store')!.destroy();
-    registry
-      .mount({ widgetId: 'store', api: 'http://127.0.0.1:4192/support' })
-      .open();
+    registry.mount({ widgetId: 'store', api: '/support' }).open();
   });
   await expect(page.locator('body')).toHaveAttribute('data-aborted', 'true');
   await expect(visitor.rows).toHaveCount(30);

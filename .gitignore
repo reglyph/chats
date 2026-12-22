@@ -38,7 +38,7 @@ storybook-static
 /playwright/test-results*
 /playwright/report*
 
-/playwright/playwright/.cache/
+/playwright/components/.cache/
 /report/
 /playwright/.cache-docker/
 /coverage/

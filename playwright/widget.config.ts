@@ -8,11 +8,7 @@ export default defineConfig({
     ['list'],
     ['html', { outputFolder: './report-widget', open: 'never' }],
   ],
-  webServer: {
-    cwd: process.cwd(),
-    command: 'node scripts/demo.mjs --test-widget',
-    url: 'http://localhost:4189/plain-html/',
-  },
+
   use: {
     baseURL: 'http://localhost:4189',
     trace: 'retain-on-failure',

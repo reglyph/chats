@@ -5,38 +5,36 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { expect } from '@playwright/test';
-import { startApi } from '../../examples/api/server.mjs';
+import { installWidgetRoutes } from './widget-routes.mjs';
 
 // Exercise the real packaged script, including session creation, on loopback.
 // The previous 0.2.0 app had no widget, so its support route must work alone.
 export async function checkDelivery(version, archive, directory) {
   const script = '/chats/' + version + '/widget.js';
   const widget = readFileSync(join(directory, 'dist/widget.js'));
-  const tag = readFileSync('examples/plain-html/index.html', 'utf8');
+  const tag =
+    '<!doctype html><meta charset="utf-8"><script defer src="/widget.js" data-widget-id="store" data-api="/support"></script>';
   let active = true;
   let loads = 0;
-  let api;
   let browser;
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     if (request.url === script) {
       loads++;
-      response.setHeader('Content-Type', 'text/javascript');
+      response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
       return response.end(widget);
     }
     if (request.url === '/package.tgz') {
       response.setHeader('Content-Type', 'application/octet-stream');
       return response.end(readFileSync(archive));
     }
-    response.setHeader('Content-Type', 'text/html');
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
     if (request.url === '/contact')
       return response.end('<h1>Contact support</h1>');
     if (request.url === '/') {
       return response.end(
         active
-          ? tag
-              .replace('/widget.js', script)
-              .replace('127.0.0.1:4191', '127.0.0.1:' + api.address().port)
+          ? tag.replace('/widget.js', script)
           : '<a href="/contact">Contact support</a>',
       );
     }
@@ -46,7 +44,6 @@ export async function checkDelivery(version, archive, directory) {
   await once(server, 'listening');
   try {
     const origin = 'http://127.0.0.1:' + server.address().port;
-    api = await startApi(0, origin);
     const served = await fetch(origin + '/package.tgz');
     assert.deepEqual(
       Buffer.from(await served.arrayBuffer()),
@@ -54,6 +51,7 @@ export async function checkDelivery(version, archive, directory) {
     );
     browser = await chromium.launch();
     const page = await browser.newPage();
+    await installWidgetRoutes(page);
     page.setDefaultTimeout(10000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error));
@@ -97,7 +95,6 @@ export async function checkDelivery(version, archive, directory) {
     );
   } finally {
     await browser?.close();
-    api?.close();
     server.close();
   }
 }

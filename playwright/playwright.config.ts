@@ -51,6 +51,7 @@ export default defineConfig({
     headless: true,
     // Playwright clears outputDir before building. Nested Sass imports can
     // otherwise change without invalidating the CT bundle between runs.
+    ctTemplateDir: 'components',
     ctCacheDir: 'test-results/.ct-build',
     screenshot: 'only-on-failure',
     timezoneId: 'UTC',

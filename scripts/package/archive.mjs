@@ -61,8 +61,12 @@ export function pack(directory) {
   }
   assert.doesNotMatch(
     readFileSync(join(root, 'dist/widget.js'), 'utf8'),
-    /Bearer demo-|X-Demo-/,
+    /Bearer demo-|X-Demo-|demoPolicy|\/alt\/dialogs|VITE_API_URL/,
     'Keep synthetic credentials and fault injection out of the standalone script',
+  );
+  assert.deepEqual(
+    paths.filter((file) => file.endsWith('.css')),
+    ['dist/styles.css'],
   );
   for (const file of paths) {
     if (file.endsWith('.js') && file !== 'dist/widget.js') {
@@ -78,7 +82,7 @@ export function pack(directory) {
     );
     assert.doesNotMatch(
       file,
-      /__tests__|__stories__|__snapshots__|\.test\.|\.stories\.|\/integration\/|\/examples\//,
+      /__tests__|__stories__|__snapshots__|\.test\.|\.stories\.|\/integration\/|\/examples\/|\/playground\/|\/demo\//,
     );
   }
   return archive.filename;

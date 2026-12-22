@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -62,16 +63,13 @@ function copyInputs() {
     'vite.widget.config.ts',
     'src',
     'styles',
-    'integration',
     '.storybook',
     'scripts/package',
-    'examples/api',
-    'examples/plain-html',
     'website/src/content/docs/guides/connecting-your-api.md',
   ];
   const paths = git('ls-files', '-coz', '--exclude-standard', '--', ...inputs)
     .split('\0')
-    .filter(Boolean)
+    .filter((file) => file && existsSync(file))
     .sort();
   const hash = createHash('sha256');
   for (const path of paths) {
