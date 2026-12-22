@@ -4,10 +4,10 @@ import {
   configuration,
   fromTag,
   sameAppearance,
-} from '../config.js';
-import { checkedAdapter } from '../adapter.js';
-import { composerLabels, widgetLabels } from '../labels.js';
-import type { SupportAdapter, WidgetOptions } from '../types.js';
+} from '../config/index.js';
+import { checkedAdapter } from '../../adapters/custom/checkedAdapter.js';
+import { composerLabels, widgetLabels } from '../constants/labels.js';
+import type { SupportAdapter, WidgetOptions } from '../types/common.js';
 
 const base = { widgetId: 'store', api: '/support' };
 const signal = new AbortController().signal;
@@ -154,13 +154,11 @@ it('checks JS results before display and keeps optional methods optional', async
   ).toEqual(row);
   const invalid = checkedAdapter({
     ...adapter,
-    history: vi
-      .fn()
-      .mockResolvedValue({
-        items: [{ ...row, body: {} }],
-        before: null,
-        after: '1',
-      }),
+    history: vi.fn().mockResolvedValue({
+      items: [{ ...row, body: {} }],
+      before: null,
+      after: '1',
+    }),
     download: vi.fn().mockResolvedValue('invalid'),
     upload: vi.fn().mockResolvedValue(file),
   });

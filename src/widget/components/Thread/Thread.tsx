@@ -1,132 +1,16 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
   ChatInput,
   Loader,
   MessageList,
-  SupportWidget,
-} from '../index.js';
-import type { MessageAnchor, MessageListProps, Quote } from '../index.js';
-import type {
-  ChatClient,
-  Conversation,
-} from '../../integration/reference/client.js';
-import { composerLabels, widgetLabels } from './labels.js';
-import type { WidgetAppearance, WidgetLabels } from './types.js';
-
-interface Props {
-  client: ChatClient;
-  open: boolean;
-  onOpenChange(open: boolean): void;
-  uploads: boolean;
-  view: Required<WidgetAppearance>;
-}
-
-function watchVisibility(update: () => void) {
-  document.addEventListener('visibilitychange', update);
-  return () => document.removeEventListener('visibilitychange', update);
-}
-
-function visible() {
-  return !document.hidden;
-}
-
-export function Widget({ client, open, onOpenChange, uploads, view }: Props) {
-  const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  const active = useSyncExternalStore(watchVisibility, visible);
-  const connected = active && !state.loading && !state.error;
-  const labels = useMemo(() => ({ ...widgetLabels, ...view.labels }), [view]);
-  const attempts = useRef(0);
-  const [anchors] = useState(() => new Map<string, MessageAnchor>());
-
-  useEffect(() => {
-    if (state.error) anchors.clear();
-  }, [anchors, state.error]);
-
-  // Keep the cursor current while minimized. The client serializes requests.
-  useEffect(() => {
-    if (!connected) return;
-    const poll = () => {
-      if (visible()) void client.poll();
-    };
-    if (state.updateError) {
-      if (!state.updateError.retryable || attempts.current >= 2) return;
-      const timer = setTimeout(poll, 2400 * 2 ** attempts.current++);
-      return () => clearTimeout(timer);
-    }
-    attempts.current = 0;
-    poll();
-    const timer = setInterval(poll, 1200);
-    return () => clearInterval(timer);
-  }, [client, connected, state.updateError]);
-
-  return (
-    <SupportWidget
-      lang={view.locale}
-      theme={view.theme}
-      open={open}
-      onOpenChange={onOpenChange}
-      unreadCount={state.unreadCount}
-      labels={{
-        ...labels,
-        unread: (count) =>
-          (count === 1 ? labels.unreadOne : labels.unread).replace(
-            '{count}',
-            String(count),
-          ),
-      }}
-    >
-      {open && (
-        <ChatContainer locale={view.locale} aria-label={labels.panel}>
-          <ChatHeader
-            part="header"
-            heading={labels.heading}
-            subtitle={state.loading ? labels.connecting : undefined}
-            actions={
-              <button
-                type="button"
-                className="rg-widget-action"
-                part="close"
-                aria-label={labels.close}
-                onClick={() => onOpenChange(false)}
-              >
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <path d="m5 5 10 10M15 5 5 15" />
-                </svg>
-              </button>
-            }
-          />
-          <Thread
-            key={state.dialogId}
-            client={client}
-            state={state}
-            labels={labels}
-            uploads={uploads}
-            connected={connected}
-            anchors={anchors}
-          />
-        </ChatContainer>
-      )}
-    </SupportWidget>
-  );
-}
+  type MessageAnchor,
+  type MessageListProps,
+  type Quote,
+} from '../../../index.js';
+import type { ChatClient, Conversation } from '../../../client/index.js';
+import type { WidgetLabels } from '../../types/common.js';
+import { composerLabels } from '../../constants/labels.js';
+import { useReadReceipts } from '../../hooks/useReadReceipts.js';
 
 interface ThreadProps {
   client: ChatClient;
@@ -149,7 +33,7 @@ function displayQuote(
   };
 }
 
-function Thread({
+export function Thread({
   client,
   state,
   labels,
@@ -174,22 +58,7 @@ function Thread({
     [rows, viewer, labels],
   );
 
-  useEffect(() => {
-    if (!connected || !atEnd || readError || !state.unreadCount || !rows.length)
-      return;
-    const latest = list.current?.querySelector(
-      '[data-message-id="' +
-        CSS.escape(rows[rows.length - 1].message.id) +
-        '"]',
-    );
-    if (!latest) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && visible() && list.current?.contains(latest))
-        void client.markRead();
-    });
-    observer.observe(latest);
-    return () => observer.disconnect();
-  }, [client, rows, atEnd, connected, readError, state.unreadCount]);
+  useReadReceipts(client, state, list, atEnd, connected);
 
   const actions = useMemo(() => {
     const byKey = new Map(rows.map((row) => [row.message.id, row]));

@@ -1,4 +1,4 @@
-import type { ChatInputLabels } from './types/common.js';
+import type { ChatInputLabels } from '../types/common.js';
 
 const fileTypes = new Map([
   ['image/png', 'PNG'],

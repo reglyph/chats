@@ -13,7 +13,7 @@ import { Loader } from '../Loader/index.js';
 import type { Group } from './groups.js';
 import { useViewport } from './useViewport.js';
 import type { MessageListProps } from './types/common.js';
-import { defaults } from './labels.js';
+import { defaults } from './constants/labels.js';
 
 const History = React.forwardRef<HTMLDivElement, MessageListProps>(
   (props, ref) => {

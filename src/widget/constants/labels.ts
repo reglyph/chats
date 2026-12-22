@@ -1,6 +1,9 @@
-import { defaultLabels, limit } from '../components/ChatInput/labels.js';
-import { defaults } from '../components/MessageList/labels.js';
-import type { ChatInputLabels } from '../components/index.js';
+import {
+  defaultLabels,
+  limit,
+} from '../../components/ChatInput/constants/labels.js';
+import { defaults } from '../../components/MessageList/constants/labels.js';
+import type { ChatInputLabels } from '../../components/index.js';
 
 export const widgetLabels = {
   ...defaults,

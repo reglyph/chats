@@ -1,6 +1,6 @@
 import { act, fireEvent, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { SupportAdapter, WidgetHandle } from '../types.js';
+import type { SupportAdapter, WidgetHandle } from '../types/common.js';
 
 let tag: HTMLScriptElement;
 const createdAt = '2026-12-01T10:15:00Z';

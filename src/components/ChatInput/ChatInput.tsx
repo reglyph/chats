@@ -5,7 +5,7 @@ import { chatInput } from './chat-input/chat-input.js';
 import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';
 import { FilePicker } from './FilePicker.js';
 import { useAttachments } from './useAttachments.js';
-import { defaultLabels } from './labels.js';
+import { defaultLabels } from './constants/labels.js';
 import { ActionButton } from './ActionButton.js';
 import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
 

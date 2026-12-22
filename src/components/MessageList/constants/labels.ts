@@ -1,4 +1,4 @@
-import type { MessageListLabels } from './types/common.js';
+import type { MessageListLabels } from '../types/common.js';
 
 export const defaults: Required<MessageListLabels> = {
   today: 'Today',
