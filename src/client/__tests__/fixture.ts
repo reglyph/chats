@@ -1,5 +1,5 @@
-import { ChatClient } from '../client.js';
-import type { RemoteMessage, SupportAdapter } from '../types.js';
+import { ChatClient } from '../ChatClient.js';
+import type { RemoteMessage, SupportAdapter } from '../types/index.js';
 
 export function record(
   seq: number,

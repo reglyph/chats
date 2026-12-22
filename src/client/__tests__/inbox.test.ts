@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { Inbox } from '../inbox.js';
-import type { DialogSummary, InboxAdapter } from '../types.js';
+import { Inbox } from '../inbox/Inbox.js';
+import type { DialogSummary, InboxAdapter } from '../types/index.js';
 import { deferred } from './fixture.js';
 
 const first: DialogSummary = {

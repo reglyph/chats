@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { deferred, empty, record, setup } from './fixture.js';
-import { reconcile } from '../messages.js';
-import type { RemoteMessage, SupportAdapter } from '../types.js';
+import { reconcile } from '../messages/reconcile.js';
+import type { RemoteMessage, SupportAdapter } from '../types/index.js';
 
 it('orders equal timestamps, merges overlapping versions and never regresses receipts', () => {
   const newest = record(2, { version: 2, delivery: 'seen', body: 'Revised' });

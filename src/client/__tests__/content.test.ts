@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Attachment, Quote } from '@reglyph/chats';
-import type { RemoteMessage, SupportAdapter } from '../types.js';
+import type { RemoteMessage, SupportAdapter } from '../types/index.js';
 import { deferred, empty, record, setup } from './fixture.js';
 
 const file = new File(['abc'], 'route.png', { type: 'image/png' });
