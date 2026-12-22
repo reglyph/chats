@@ -4,8 +4,8 @@ description: Bring your own CSS while keeping the message list, keyboard control
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import example from '../../../../../examples/playground/unstyled.tsx?raw';
-import styles from '../../../../../examples/playground/custom.css?raw';
+import example from '../../../../playground/src/pages/Unstyled/unstyled.tsx?raw';
+import styles from '../../../../playground/src/styles/custom.css?raw';
 
 Omit the `@reglyph/chats/styles.css` import and load your own stylesheet. There is no separate unstyled package or component prop. This [standalone example](/demos/playground/unstyled.html) uses the same React components as the themed chat.
 

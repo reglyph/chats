@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#050505" />
+    <link rel="icon" href="./src/assets/spark.svg" />
+    <link rel="stylesheet" href="./src/styles/playground.css" />
+    <title>Playground · Reglyph Chats</title>
+  </head>
+  <body>
+    <div id="root">
+      <div class="masthead">
+        <div class="wrap">
+          <span class="brand"
+            ><img src="./src/assets/reglyph.svg" alt="Reglyph" width="154" height="49"
+          /></span>
+          <span class="package">/ chats</span>
+        </div>
+      </div>
+      <div class="wrap" role="status">
+        <div class="page-heading">
+          <h1>Playground</h1>
+          <div class="loading-modes" aria-hidden="true"></div>
+        </div>
+        <div class="gallery">
+          <div class="demo loading">
+            <div class="canvas">Loading playground…</div>
+            <div class="inspector" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/app/main.tsx"></script>
+  </body>
+</html>

@@ -7,20 +7,7 @@ process.chdir(resolve(import.meta.dirname, '../..'));
 const { build } = createRequire(resolve('package.json'))('vite');
 const output = resolve('website/public/demos');
 
-await build({
-  configFile: 'vite.playground.config.ts',
-  base: './',
-  // The static site has no API. Keep the editor and source viewer intact.
-  resolve: {
-    alias: [
-      {
-        find: /^\.\/HttpDemo$/,
-        replacement: resolve('website/src/components/HttpInstructions.tsx'),
-      },
-    ],
-  },
-  build: { outDir: resolve(output, 'playground'), emptyOutDir: true },
-});
+await import('./playground.mjs');
 
 await copyFile(
   'src/components/Image/__stories__/landscape.svg',

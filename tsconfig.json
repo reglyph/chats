@@ -25,17 +25,12 @@
     "strictNullChecks": true,
     "noImplicitReturns": true
   },
-  "exclude": ["examples/playground/dist", "examples/playground/dist-landing"],
   "include": [
     "src",
-    "integration",
-    "examples/api",
-    "examples/playground",
     ".storybook",
     "playwright/*.ts",
     "playwright/widget/*.ts",
     "playwright/e2e/*.ts",
-    "playwright/landing/*.ts",
     "playwright/components/*.tsx",
     "*.config.ts",
     "vitest.setup.ts",

@@ -79,6 +79,6 @@ resets both files. Reload the page to clear your messages.
 
 ## Exchange messages over HTTP
 
-The **HTTP** tab needs the repository's demo server. Follow the
+The **HTTP** tab links to the standalone demo. Follow the
 [local setup](/guides/connecting-your-api/#run-the-local-demo) to exchange
 messages between a visitor and an agent, load history and test retries.

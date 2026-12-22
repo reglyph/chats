@@ -73,7 +73,7 @@ Check the file again on your server before accepting an upload.
 For a local message, import `createLocalAttachment` from `@reglyph/chats`
 and set `attachments: files.map(createLocalAttachment)`. Your app owns the
 resulting blob URLs. Call `URL.revokeObjectURL(file.url)` when the message
-is discarded. See the [local example](../../../examples/playground/Demo.tsx).
+is discarded. See the [local example](../../../website/playground/src/components/Demo/Demo.tsx).
 
 ## Upload before sending
 

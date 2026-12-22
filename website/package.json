@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "test:links": "node scripts/check-links.mjs",
     "test:preview": "node scripts/check-preview.mjs",
-    "check": "node scripts/content.mjs && astro check"
+    "check": "node scripts/content.mjs && astro check",
+    "build:playground": "node scripts/playground.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.4.0",
@@ -20,6 +21,7 @@
     "@astrojs/react": "7.1.10",
     "@astrojs/starlight": "0.43.3",
     "@fontsource-variable/manrope": "^5.3.2",
+    "@reglyph/chats": "file:..",
     "astro": "7.5.2",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -30,6 +32,18 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@babel/parser": "^7.29.21",
+    "@babel/types": "^7.29.20",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
     "@types/react": "^18.3.27",
     "@types/react-dom": "^18.3.7",
     "csstype": "3.2.3",

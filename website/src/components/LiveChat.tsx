@@ -7,7 +7,7 @@ import {
   MessageList,
   type ChatMessage,
 } from '@reglyph/chats';
-import cat from '../../../examples/playground/cat.svg?url';
+import cat from '../../playground/src/assets/cat.svg?url';
 import './live-chat.css';
 
 const history: ChatMessage[] = [

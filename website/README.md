@@ -63,12 +63,12 @@ edits outside these generated files.
 
 ## Interactive examples
 
-The website builds the existing Vite playground and widget into isolated
-directories. The [static HTML demo](src/examples/widget.html) loads the script
-with an [in-memory adapter](public/widget-demo.js). Open support, send a
-local message and press **Escape** to check focus recovery. For the two
-real HTTP examples, start `npm run demo` at the repository root.
+The [documentation playground](playground) owns its React application,
+editor and sample data. Run `npm run build:playground` in this directory
+to produce `public/demos/playground/`. The [static HTML demo](src/examples/widget.html)
+loads the widget with an [in-memory adapter](public/widget-demo.js).
+Open support, send a local message and press **Escape** to check focus recovery.
 
-The static playground's HTTP tab explains how to start a local session.
-Run `npm run demo` in the repository root and use its visitor URL to test
-the [in-memory API](../examples/api/README.md).
+The HTTP tab links to the [standalone example](https://github.com/reglyph/landing/tree/master/playground). Run
+`npm run demo` in that project's `playground/` directory. The documentation
+build works without the landing checkout or a running server.
