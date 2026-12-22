@@ -53,11 +53,11 @@ conversation. Cancel obsolete requests when the user signs out.
 
 ## Run the local demo
 
-The [repository](https://github.com/reglyph/chats) includes a sample client
-and an in-memory server. Run these commands at the repository root.
+The [landing playground](https://github.com/reglyph/landing/tree/master/playground) includes a sample client and a temporary server. From its `playground/` directory, run the following commands.
 
 ```sh
 npm ci
+npm install --no-save @reglyph/chats
 npm run demo
 ```
 
@@ -67,6 +67,6 @@ try [pagination](/guides/message-history/) or a
 [lost confirmation](/guides/error-handling/#simulate-a-lost-confirmation).
 Use sample data only. Restarting the server clears messages and files.
 
-See the [HTTP routes and payloads](https://github.com/reglyph/chats/blob/master/examples/api/README.md#wire-contract)
-and the [reference client](https://github.com/reglyph/chats/blob/master/integration/reference/client.ts).
+See the [HTTP routes and payloads](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md#wire-contract)
+and the [reference client](https://github.com/reglyph/landing/blob/master/playground/demo/client/client.ts).
 Both are repository examples, separate from the npm package.

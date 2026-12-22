@@ -63,7 +63,7 @@ on the script. The widget copies the script nonce to its shadow stylesheet.
 Allow the API under `connect-src` and `blob:` under `img-src` for file
 previews. Keep the rest of the site's policy intact.
 
-The [standard adapter](https://github.com/reglyph/chats/blob/master/examples/api/README.md#standalone-widget)
+The [standard adapter](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md#standalone-widget)
 uses same-origin credentials for the initial session request and the issued
 bearer token thereafter. For a separate origin, allow the page origin,
 methods and headers on the API. Cross-origin requests omit cookies. Use

@@ -53,7 +53,7 @@ alone preserves the previous user's data.
 
 Implement `SupportAdapter` to use your own endpoints and authentication.
 Load `widget.js` with `data-auto="false"` before calling `startSupport`.
-The [guest adapter](https://github.com/reglyph/chats/blob/master/examples/plain-html/adapter.js)
+The [guest adapter](https://github.com/reglyph/landing/blob/master/playground/demo/plain-html/adapter.js)
 shows a working integration with the [local demo](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent).
 
 ```ts

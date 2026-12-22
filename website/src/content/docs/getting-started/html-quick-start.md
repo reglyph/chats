@@ -11,7 +11,7 @@ npm install @reglyph/chats
 
 [Copy the widget and notices](/html-widget/installation/#copy-the-widget) to
 your static assets. Serve the script at `/widget.js` and implement the
-[standard routes](https://github.com/reglyph/chats/blob/master/examples/api/README.md#standalone-widget)
+[standard routes](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md#standalone-widget)
 under `/api/support`.
 
 ```html
