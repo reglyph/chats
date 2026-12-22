@@ -25,20 +25,20 @@ to replay the assertions. The [website guide](website/README.md) explains
 how to edit the API tables and check the live examples using the website's
 own Node version and lockfile.
 
-Run `npm run dev` for the [interactive playground](examples/playground).
-Keep its React and CSS imports public. The [Vite config](vite.playground.config.ts)
-maps the package name and stylesheet to their source entry points during
-development. `npm run build:playground` builds both HTML pages into
-`examples/playground/dist` separately from the distributable package.
+Run `npm run dev` for Storybook. Develop components in their own stories.
+The [documentation playground](website/playground) has a separate Vite entry
+and editor dependencies. Run `npm --prefix website ci` before `npm run test:e2e`.
 
-For two independent HTTP clients, run `npm run demo` and follow the
-[exchange walkthrough](README.md#exchange-messages-over-http). Keep transport
-and state in [integration/reference](integration/reference), synthetic
-fixtures in [examples/api](examples/api) and browser behavior in components.
-Verify both formats with `npm run test:unit -- integration` and
-`npm run test:e2e -- exchange.spec history.spec content.spec inbox.spec support.spec`.
-These tests use separate
-ports from the development demo. No production service or credentials are required.
+Keep a component's types, BEM block, styles, tests and stories in its directory.
+Use `components/` for private UI, `hooks/` for React state and effects,
+`lib/` for local logic and `utils/` for pure helpers. Group multiple style
+files under `styles/`. Promote a helper to [shared](src/shared) only when
+independent components need it. Keep public data contracts in [types](src/types),
+conversation state in [client](src/client) and transports in [adapters](src/adapters).
+
+The [landing playground](https://github.com/reglyph/landing/tree/master/playground) maintains its own examples, synthetic
+HTTP server and integration tests. It can install a candidate tarball and
+test the same entry points that applications use.
 
 ## Language and visual identity
 
@@ -121,9 +121,8 @@ Chromium. The widget and playground suites run in all three browser
 engines. Their reports are in `playwright/report-widget/` and
 `playwright/report-e2e/` respectively.
 
-Build the nested playground with `npm run build:landing`. The
-[landing checks](playwright/README.md#landing-integration) require the
-separate landing checkout. Keep both generated builds out of commits.
+Run the [landing checks](playwright/README.md#landing-integration) in
+the landing checkout when validating the embedded site.
 The package test checks NodeNext without Vite’s global CSS declaration,
 bundler resolution, SSR and browser interactions. Run it from a fresh build.
 

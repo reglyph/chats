@@ -36,49 +36,24 @@ images and will fail on missing references. Commit only the Linux references.
 
 ## Playground browser tests
 
-Run `npm run playwright:install` once. Then run `npm run test:e2e` to build
-both [playground pages](../examples/playground) and test them in Chromium,
-Firefox and WebKit. Playwright starts its own preview at `http://localhost:4189`
-and the local API at `http://127.0.0.1:4192`. Leave both ports available.
-The [exchange tests](e2e/exchange.spec.ts) use separate browser contexts,
-both wire formats and a synthetic room per test and engine. The
-[history tests](e2e/history.spec.ts) cover page joins, delayed media,
-scroll anchoring and read receipts.
+Run `npm run playwright:install` and `npm --prefix website ci` once.
+`npm run test:e2e` builds the [documentation playground](../website/playground)
+and opens it on port 4187 in Chromium, Firefox and WebKit. The suite
+checks independent drafts, media, keyboard handling, error recovery,
+layout and focus. See `playwright/report-e2e/index.html` for results.
 
-```sh
-npm run test:e2e -- --project=chromium
-npm run test:e2e -- --grep 320px
-```
+## Standalone widget
 
-The [E2E suite](e2e/playground.spec.ts) checks independent drafts,
-custom content, error recovery, keyboard interaction, layout and focus.
-IME handling is exercised with synthetic composition events. A physical
-keyboard and device check is still needed before release. See
-`playwright/report-e2e/index.html` for the report. Traces from failures
-go to `playwright/test-results-e2e/`.
-
-Use `npm run test:e2e -- inbox.spec content.spec support.spec --workers 3`
-for conversation switches, reply and upload races, minimized support and
-focus restoration. The tests hold real responses to control their ordering.
-Run `npm run build` and `npm run test:widget` separately. The widget suite
-builds the React agent with the ESM and CSS from the npm archive and serves
-both plain HTML examples with that archive's `widget.js` under a nonce policy.
-Set `REGLYPH_ARCHIVE` to an absolute tarball path to use a specific candidate.
-The [accessibility checks](widget/accessibility.spec.ts) exercise both themes,
-keyboard recovery and a simulated visual viewport change in all three engines.
-Chromium also runs axe on the connection error and the loaded conversation.
-The widget suite uses the same
-4189 and 4192 ports as the playground E2E suite. Run them sequentially.
-[Exchange](widget/exchange.spec.ts) pairs two visitors with a React agent
-over real HTTP. [Lifecycle](widget/lifecycle.spec.ts) checks session
-boundaries, cancellation and repeated SPA navigation.
+Run `npm run build` and `npm run test:widget`. Set `REGLYPH_ARCHIVE` to an
+absolute archive path to test the packaged script. [Browser fixtures](widget/fixture.ts)
+intercept requests within each page. The suite checks mounting, sending,
+cancellation and [SPA navigation](widget/lifecycle.spec.ts).
 
 ## Landing integration
 
-Run `npm run demo` in a sibling `reglyph-landing` checkout with the
-[playground integration](../README.md#run-the-playground-inside-the-reglyph-landing-page).
-It builds the nested site and serves it at `http://127.0.0.1:5188/playground`
-with a separate API on port 4193. Run `npm run test:landing` here to check
-the deep link, lazy assets, custom styles, cross-client file exchange and
-the static fallback on another hostname. Open `playwright/report-landing/index.html`
-for results. CI builds the nested assets independently of the external site.
+The [landing playground](https://github.com/reglyph/landing/tree/master/playground) has its own lockfile and Playwright
+configuration. Install the candidate archive there. Run `npm test` for the
+HTTP contract and `npm run test:e2e` and `npm run test:widget` sequentially
+for real exchanges across clients, both wire formats and plain HTML pages.
+`npm run test:landing` starts a local Next.js site and checks deep links,
+nested assets, navigation, file exchange and the public fallback.

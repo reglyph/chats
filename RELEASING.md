@@ -3,7 +3,8 @@
 A push to `master` starts the [publication workflow](.github/workflows/npm.yml).
 Treat merging to that branch as the release decision. A PR or a push to
 `develop` runs checks without publishing. See the [0.19.0 verification
-report](reports/0.19.0.md) for the current results and outstanding checks.
+report](reports/0.19.0.md) for the original checks and the
+[pre-release refactor report](reports/pre-release-refactor.md) for the latest local results.
 
 ## Rehearse locally
 
@@ -39,7 +40,7 @@ integrities. When the report says `dirty: true`, the source includes local
 changes. Repeat on the approved clean commit to record its `gitHead`.
 Use the newly produced files only after the command succeeds.
 
-Run the browser suites sequentially because they share ports. In a POSIX
+Install the documentation dependencies with `npm --prefix website ci`. In a POSIX
 shell, test a specific build with the commands below. In PowerShell, assign
 the absolute path to `$env:REGLYPH_ARCHIVE` before running the widget suite.
 
@@ -51,9 +52,7 @@ npm run build
 npm run test:performance
 ```
 
-Repeat the widget test for the RC. The agent imports the packaged React
-entry and CSS. The visitor uses the matching script. The other E2E tests
-cover the source playground. Run `npm run test:performance -- --chrome`
+Repeat the widget test for the RC. The widget suite uses intercepted requests. The other E2E tests cover the documentation playground. Run `npm run test:performance -- --chrome`
 on a fixed machine with Chrome installed to compare input latency.
 
 ## Record the independent checks
@@ -64,7 +63,7 @@ Record problems against the relevant acceptance ID and repeat after fixes.
 
 ### Keyboard, speech and phone (A18)
 
-1. Run `npm run demo`. Open the [visitor](http://127.0.0.1:5189/plain-html/)
+1. Run `npm run demo` in the [landing playground](https://github.com/reglyph/landing/tree/master/playground) with the candidate installed. Open the [visitor](http://127.0.0.1:5189/plain-html/)
    and [agent](http://127.0.0.1:5189/?view=http&identity=agent) in separate
    windows. In the agent inbox, Tab to search, type **Alex**, then press
    Enter to open **Alex Morgan**. Check that Tab skips conversation rows
