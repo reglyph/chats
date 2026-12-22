@@ -1,38 +1,12 @@
+import type { Delivery } from '../../../types/delivery.js';
+import type { ChatMessage } from '../../../types/message.js';
 import type * as React from 'react';
 import type { ChatScrollbarProps } from '../../ChatScrollbar/index.js';
 import type {
   DateSeparators,
   MessageAnimation,
 } from '../../ChatProvider/index.js';
-import type { Attachment, Quote } from '../../Message/index.js';
-
-export type Delivery =
-  | 'sending'
-  | 'sent'
-  | 'delivered'
-  | 'seen'
-  | 'failed'
-  | 'unknown';
-
-export type ChatMessage = {
-  /** Stable row key within this conversation, including across retries. */
-  id: string;
-  text: string;
-  /** ISO 8601 timestamp, including the time zone. */
-  createdAt: string;
-  author?: { id: string; name: string; avatarUrl?: string };
-  attachment?: Attachment;
-  /** Ordered files in one message. Takes precedence over attachment. */
-  attachments?: readonly Attachment[];
-  replyTo?: Quote;
-  /** Replace the original content with a neutral placeholder. */
-  unavailable?: boolean;
-  /** Render a separator and start a fresh author group at this row. */
-  separatorBefore?: React.ReactNode;
-} & (
-  | { type: 'incoming' | 'system'; delivery?: never; retryable?: never }
-  | { type: 'outgoing'; delivery?: Delivery; retryable?: boolean }
-);
+import type { Attachment, Quote } from '../../../types/index.js';
 
 export interface MessageRenderProps {
   message: ChatMessage;
@@ -136,3 +110,7 @@ export interface MessageListProps extends Omit<
   renderMeta?: (props: MessageRenderProps) => React.ReactNode;
   renderMessage?: (props: MessageRenderProps) => React.ReactNode;
 }
+
+export type { Delivery } from '../../../types/delivery.js';
+
+export type { ChatMessage } from '../../../types/message.js';

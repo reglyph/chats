@@ -76,7 +76,12 @@ for (const [, name, url] of components) {
   const [, summary, body] =
     source.match(/^# [^\n]+\n+([^\n]+)\n+(## Usage\n[\s\S]+)$/) || [];
   if (!body) throw new Error(name + ' requires a summary and a Usage section.');
-  checkReference(name, body, await read(dir + '/types/common.ts'));
+  const sources = [dir + '/types/common.ts'];
+  if (name === 'Message')
+    for (const part of ['Body', 'Sender', 'Time', 'Meta'])
+      sources.push('src/components/Message' + part + '/types/common.ts');
+  if (name === 'DialogCard') sources.push('src/types/dialog.ts');
+  checkReference(name, body, (await Promise.all(sources.map(read))).join('\n'));
   const article = body
     .replace(
       /\(\.\.\/(\w+)(?:\/README\.md)?(#[\w-]+)?\)/g,
@@ -114,7 +119,7 @@ if (!order) throw new Error('No components found in the README table.');
 checkReference(
   'Attachment',
   await read('website/src/content/docs/guides/attachments.mdx'),
-  await read('src/components/Message/types/content.ts'),
+  await read('src/types/attachment.ts'),
 );
 
 const changes = (await read('CHANGELOG.md'))

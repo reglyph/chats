@@ -1,15 +1,5 @@
+import type { DialogSummary } from '../../../types/dialog.js';
 import type * as React from 'react';
-import type { PresenceStatus } from '../../Status/index.js';
-
-export interface DialogSummary {
-  id: string;
-  title: string;
-  preview?: string;
-  updatedAt?: string;
-  avatarUrl?: string;
-  unreadCount: number;
-  status?: PresenceStatus;
-}
 
 export interface DialogCardProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
@@ -28,3 +18,5 @@ export interface DialogCardProps extends Omit<
   formatTime?: (iso: string) => React.ReactNode;
   formatUnread?: (count: number) => string;
 }
+
+export type { DialogSummary } from '../../../types/dialog.js';
