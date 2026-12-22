@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { ScrollOverlay } from './ScrollOverlay.js';
-import { chatScrollbar } from './chat-scrollbar/chat-scrollbar.js';
+import { ScrollOverlay } from '../../shared/scroll/components/ScrollOverlay/ScrollOverlay.js';
+import { chatScrollbar } from '../../shared/bem/blocks/chatScrollbar.js';
 import type { ChatScrollbarProps } from './types/common.js';
 
 export const ChatScrollbar = React.forwardRef<

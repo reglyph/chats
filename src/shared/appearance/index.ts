@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { ChatAccent, ChatTheme } from './types/common.js';
+import type { ChatAccent, ChatTheme } from '../../types/appearance.js';
 
 export const ChatAppearance = createContext<{
   theme: ChatTheme;

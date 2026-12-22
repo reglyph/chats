@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useChatSettings } from '../ChatContainer/settings.js';
+import { useChatSettings } from '../ChatProvider/index.js';
 import { Avatar } from '../Avatar/index.js';
 import { Status } from '../Status/index.js';
 import { dialogCard } from './dialog-card/dialog-card.js';

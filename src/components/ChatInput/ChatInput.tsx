@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Composer, fieldFocus, useFieldEntry } from '../utils/fieldFocus.js';
+import { Composer, fieldFocus, useFieldEntry } from '../../shared/focus/index.js';
 import { formatFileSize as defaultSize } from '../Message/file.js';
 import { chatInput } from './chat-input/chat-input.js';
 import { AttachmentPreview, ReplyPreview } from './DraftPreview.js';

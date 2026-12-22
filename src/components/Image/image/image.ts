@@ -1,4 +1,4 @@
-import { block } from '../../utils/cn.js';
+import { block } from '../../../shared/bem/cn.js';
 
 const b = block('image');
 

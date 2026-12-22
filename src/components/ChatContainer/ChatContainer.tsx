@@ -1,8 +1,11 @@
 import * as React from 'react';
-import { Composer, useFieldState } from '../utils/fieldFocus.js';
-import { navigateHistory } from './historyKeys.js';
-import { ChatAppearance, ScrollbarEnabled } from './appearance.js';
-import { ChatProvider } from './ChatProvider.js';
+import { Composer, useFieldState } from '../../shared/focus/index.js';
+import { navigateHistory } from './utils/historyKeys.js';
+import {
+  ChatAppearance,
+  ScrollbarEnabled,
+} from '../../shared/appearance/index.js';
+import { ChatProvider } from '../ChatProvider/index.js';
 import { chatContainer } from './chat-container/chat-container.js';
 import type { ChatContainerProps } from './types/common.js';
 
@@ -35,6 +38,7 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
         <ScrollbarEnabled.Provider value={withScrollbar ?? inherited}>
           <Composer.Provider value={composer}>
             <section
+              data-rg-chat=""
               {...rest}
               onKeyDown={(event) => {
                 onKeyDown?.(event);

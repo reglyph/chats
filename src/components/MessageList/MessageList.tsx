@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { Composer } from '../utils/fieldFocus.js';
-import { useChatSettings, useToday } from '../ChatContainer/settings.js';
+import { Composer } from '../../shared/focus/index.js';
+import { useChatSettings, useToday } from '../ChatProvider/index.js';
 import { messageList } from './message-list/message-list.js';
 import { ChatScrollbar } from '../ChatScrollbar/index.js';
 import { BodyRenderer } from './bodyRenderer.js';

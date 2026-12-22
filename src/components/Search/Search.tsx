@@ -1,5 +1,9 @@
 import * as React from 'react';
-import { fieldFocus, InboxSearch, useFieldEntry } from '../utils/fieldFocus.js';
+import {
+  fieldFocus,
+  InboxSearch,
+  useFieldEntry,
+} from '../../shared/focus/index.js';
 import { search } from './search/search.js';
 import type { SearchProps } from './types/common.js';
 

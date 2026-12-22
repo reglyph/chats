@@ -3,7 +3,7 @@ import type { ChatScrollbarProps } from '../../ChatScrollbar/index.js';
 import type {
   DateSeparators,
   MessageAnimation,
-} from '../../ChatContainer/settings.js';
+} from '../../ChatProvider/index.js';
 import type { Attachment, Quote } from '../../Message/index.js';
 
 export type Delivery =

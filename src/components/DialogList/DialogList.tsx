@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { InboxSearch } from '../utils/fieldFocus.js';
-import { dialogActions } from '../ChatSidebar/navigation.js';
-import { ScrollOverlay } from '../ChatScrollbar/ScrollOverlay.js';
+import { InboxSearch } from '../../shared/focus/index.js';
+import { dialogActions } from '../../shared/navigation/inbox.js';
+import { ScrollOverlay } from '../../shared/scroll/components/ScrollOverlay/ScrollOverlay.js';
 import { DialogCard } from '../DialogCard/index.js';
 import { Loader } from '../Loader/index.js';
 import { dialogList } from './dialog-list/dialog-list.js';

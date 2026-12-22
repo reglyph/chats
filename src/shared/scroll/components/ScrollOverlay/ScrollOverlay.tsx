@@ -1,7 +1,6 @@
 import * as React from 'react';
-import { ScrollbarEnabled } from '../ChatContainer/appearance.js';
-import { chatContainer } from '../ChatContainer/chat-container/chat-container.js';
-import { chatScrollbar } from './chat-scrollbar/chat-scrollbar.js';
+import { ScrollbarEnabled } from '../../../appearance/index.js';
+import { chatScrollbar } from '../../../bem/blocks/chatScrollbar.js';
 
 const useLayout =
   typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
@@ -31,7 +30,7 @@ export function ScrollOverlay({ enabled, as: Anchor = 'div', sidebar }: Props) {
       parent;
     const panel = viewport.parentElement;
     const area =
-      Anchor === 'div' && panel?.classList.contains(chatContainer())
+      Anchor === 'div' && panel?.hasAttribute('data-rg-chat')
         ? panel
         : viewport;
 

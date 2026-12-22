@@ -41,7 +41,7 @@ Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.
 
 ## API Reference
 
-The ref and native attributes go to the outer `<div>`. The [connected example](../../../examples/playground/WidgetPreview.tsx) shows the widget next to a host form.
+The ref and native attributes go to the outer `<div>`. The [connected example](../../../website/playground/src/components/WidgetPreview/WidgetPreview.tsx) shows the widget next to a host form.
 
 | Prop             | Type                                        | Default      | Description                                                      |
 | ---------------- | ------------------------------------------- | ------------ | ---------------------------------------------------------------- |

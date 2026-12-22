@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { InboxSearch, useFieldState } from '../utils/fieldFocus.js';
-import { navigateInbox } from './navigation.js';
+import { InboxSearch, useFieldState } from '../../shared/focus/index.js';
+import { navigateInbox } from '../../shared/navigation/inbox.js';
 import { chatSidebar } from './chat-sidebar/chat-sidebar.js';
 import type { ChatSidebarProps } from './types/common.js';
 
@@ -32,6 +32,7 @@ export const ChatSidebar = React.forwardRef<HTMLElement, ChatSidebarProps>(
     return (
       <InboxSearch.Provider value={search}>
         <nav
+          data-rg-sidebar=""
           {...rest}
           data-rg-searchable={search.node ? '' : undefined}
           onKeyDown={(event) => {

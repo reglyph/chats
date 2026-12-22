@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useChatSettings } from '../ChatContainer/settings.js';
+import { useChatSettings } from '../ChatProvider/index.js';
 import { message } from './message/message.js';
 import type {
   MessageBodyProps,

@@ -1,3 +1,3 @@
-import { block } from '../../utils/cn.js';
+import { block } from '../../../shared/bem/cn.js';
 
 export const typingIndicator = block('typing-indicator');

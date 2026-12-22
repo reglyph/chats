@@ -1,18 +1,9 @@
 import type * as React from 'react';
-import type { ChatSettings } from '../settings.js';
+import type { ChatSettings } from '../../ChatProvider/index.js';
 
-export type ChatTheme = 'light' | 'dark';
+import type { ChatTheme, ChatAccent } from '../../../types/appearance.js';
 
-export const chatAccents = [
-  'red',
-  'orange',
-  'lime',
-  'mint',
-  'blue',
-  'violet',
-  'pink',
-] as const;
-export type ChatAccent = (typeof chatAccents)[number];
+export * from '../../../types/appearance.js';
 
 export interface ChatContainerProps
   extends React.HTMLAttributes<HTMLElement>, ChatSettings {

@@ -1,10 +1,7 @@
 import * as React from 'react';
-import {
-  createClock,
-  defaults,
-  Settings,
-  type ChatSettings,
-} from './settings.js';
+import { Settings, defaults } from './contexts/ChatSettingsContext.js';
+import { createClock } from './utils/createClock.js';
+import type { ChatSettings } from './types/common.js';
 
 export interface ChatProviderProps extends ChatSettings {
   children?: React.ReactNode;

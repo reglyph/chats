@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { Search } from '../index.js';
-import { Popup } from '../../utils/Popup.js';
+import { Popup } from '../../ChatPopup/ChatPopup.js';
 
 it('clears the search before dismissing its popup and restoring focus', () => {
   const { container } = render(<button type="button">Open</button>);

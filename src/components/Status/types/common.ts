@@ -1,6 +1,8 @@
 import type * as React from 'react';
 
-export type PresenceStatus = 'online' | 'offline' | 'dnd';
+import type { PresenceStatus } from '../../../types/dialog.js';
+
+export type { PresenceStatus } from '../../../types/dialog.js';
 
 export interface StatusProps extends Omit<
   React.HTMLAttributes<HTMLSpanElement>,

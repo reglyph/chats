@@ -1,3 +1,3 @@
-import { block } from '../../utils/cn.js';
+import { block } from '../cn.js';
 
 export const chatScrollbar = block('chat-scrollbar');

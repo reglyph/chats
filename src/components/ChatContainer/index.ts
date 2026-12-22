@@ -1,11 +1,14 @@
 export { ChatContainer } from './ChatContainer.js';
-export { ChatProvider, type ChatProviderProps } from './ChatProvider.js';
-export { useDialogTime } from './settings.js';
-export type {
-  ChatSettings,
-  DateSeparators,
-  MessageAnimation,
-} from './settings.js';
+
+export {
+  ChatProvider,
+  type ChatProviderProps,
+  useDialogTime,
+  type ChatSettings,
+  type DateSeparators,
+  type MessageAnimation,
+} from '../ChatProvider/index.js';
+
 export {
   chatAccents,
   type ChatAccent,

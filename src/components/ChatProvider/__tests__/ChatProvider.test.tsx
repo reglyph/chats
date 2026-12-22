@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ChatContainer, ChatProvider } from '../index.js';
+import { ChatContainer, ChatProvider } from '../../index.js';
 import { DialogCard } from '../../DialogCard/index.js';
 import { MessageTime } from '../../Message/index.js';
 import { MessageList, type ChatMessage } from '../../MessageList/index.js';

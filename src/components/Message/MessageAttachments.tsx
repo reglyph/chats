@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Popup } from '../utils/Popup.js';
+import { ChatPopup as Popup } from '../ChatPopup/index.js';
 import type {
   ChatMessage,
   MessageListLabels,
