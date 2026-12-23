@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
-const replies = '[data-rg-reply]:enabled:not([hidden])';
+const replies = '[data-rg-reply]:enabled';
 
 export function navigateHistory(
   event: KeyboardEvent<HTMLElement>,
@@ -17,25 +17,32 @@ export function navigateHistory(
     return;
 
   const target = event.target as HTMLElement;
+  const inChat = (node: HTMLElement) =>
+    node.closest('[data-rg-chat]') === currentTarget &&
+    !node.closest('[hidden], [inert]');
+  const replyButtons = (log: HTMLElement) =>
+    Array.from(log.querySelectorAll<HTMLElement>(replies)).filter(inChat);
+
   if (target === composer && altKey && key === 'ArrowUp') {
-    const log = currentTarget.querySelector<HTMLElement>(
-      '[data-rg-history]:not([hidden])',
-    );
+    const log = Array.from(
+      currentTarget.querySelectorAll<HTMLElement>('[data-rg-history]'),
+    ).find(inChat);
     if (!log) return;
     event.preventDefault();
-    const buttons = log.querySelectorAll<HTMLElement>(replies);
+    const buttons = replyButtons(log);
     (buttons[buttons.length - 1] ?? log).focus();
     return;
   }
 
   if (altKey || !['Escape', 'ArrowUp', 'ArrowDown'].includes(key)) return;
   const log = target.closest<HTMLElement>('[data-rg-history]');
-  if (!log || (target !== log && !target.matches(replies))) return;
+  if (!log || !inChat(target) || (target !== log && !target.matches(replies)))
+    return;
   if (key === 'Escape') {
     event.preventDefault();
     composer.focus();
   } else if (target !== log) {
-    const buttons = Array.from(log.querySelectorAll<HTMLElement>(replies));
+    const buttons = replyButtons(log);
     const index = buttons.indexOf(target);
     event.preventDefault();
     if (key === 'ArrowDown') (buttons[index + 1] ?? composer).focus();

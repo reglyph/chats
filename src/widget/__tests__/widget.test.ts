@@ -207,12 +207,21 @@ it('pauses polls when hidden and backs off twice before requiring manual recover
   const { handle, ui } = mount({ ...adapter, changes });
   await act(async () => handle.open());
   expect(changes).not.toHaveBeenCalled();
-  hidden.mockReturnValue(false);
-  await act(async () => {
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  const setHidden = async (value: boolean) => {
+    hidden.mockReturnValue(value);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  };
+  await setHidden(false);
   expect(changes).toHaveBeenCalledTimes(1);
   expect(ui.getByRole('alert')).toHaveTextContent('Updates paused.');
+  await setHidden(true);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+  expect(changes).toHaveBeenCalledTimes(1);
+  await setHidden(false);
   for (const delay of [2400, 4800, 60000]) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(delay);
@@ -226,6 +235,43 @@ it('pauses polls when hidden and backs off twice before requiring manual recover
   expect(ui.queryByRole('alert')).toBeNull();
   act(() => handle.destroy());
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('does not acknowledge a new arrival from an earlier visibility notification', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  vi.stubGlobal('CSS', { escape: String });
+  const notify: (() => void)[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        notify.push(() => callback([{ isIntersecting: true }]));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const read = vi.fn();
+  const { handle } = mount({
+    ...adapter,
+    read,
+    async changes({ after }) {
+      const seq = Number(after);
+      const row = { id: after, seq, senderId: 'agent', createdAt, version: 1 };
+      return { after: String(seq + 1), items: [{ ...row, body: 'Hello' }] };
+    },
+  });
+  await act(async () => handle.open());
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  await act(async () => notify[0]());
+  expect(read).not.toHaveBeenCalled();
+  await act(async () => notify[1]());
+  expect(read).toHaveBeenCalledWith(
+    expect.objectContaining({ messageId: '2' }),
+  );
 });
 
 it('rejects a conflicting global without replacing it or printing the configuration', async () => {

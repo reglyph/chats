@@ -17,11 +17,13 @@ export function usePolling(client: ChatClient, state: Conversation) {
   useEffect(() => {
     if (!connected) return;
     const poll = () => {
-      if (visible()) void client.poll();
+      if (!visible()) return;
+      if (state.updateError) attempts.current++;
+      void client.poll();
     };
     if (state.updateError) {
       if (!state.updateError.retryable || attempts.current >= 2) return;
-      const timer = setTimeout(poll, 2400 * 2 ** attempts.current++);
+      const timer = setTimeout(poll, 2400 * 2 ** attempts.current);
       return () => clearTimeout(timer);
     }
     attempts.current = 0;

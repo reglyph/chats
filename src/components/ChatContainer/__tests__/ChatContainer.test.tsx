@@ -5,6 +5,15 @@ import { ChatContainer } from '../index.js';
 import { ChatInput } from '../../ChatInput/index.js';
 import { MessageList } from '../../MessageList/index.js';
 
+const messages = [
+  {
+    id: 'm1',
+    type: 'incoming' as const,
+    text: 'Ready to collect',
+    createdAt: '2026-03-04T20:30:00Z',
+  },
+];
+
 it('provides names and a placeholder without requiring extra configuration', () => {
   const input = { value: '', onValueChange: () => {}, onSend: () => {} };
   const { rerender } = render(
@@ -45,14 +54,6 @@ it('provides names and a placeholder without requiring extra configuration', () 
 });
 
 it('preserves keyboard access to history when the composer is disabled or absent', () => {
-  const messages = [
-    {
-      id: 'm1',
-      type: 'incoming' as const,
-      text: 'Ready to collect',
-      createdAt: '2026-03-04T20:30:00Z',
-    },
-  ];
   const view = (disabled: boolean, reply = true) => (
     <ChatContainer>
       <MessageList messages={messages} onReply={reply ? vi.fn() : undefined} />
@@ -92,6 +93,32 @@ it('preserves keyboard access to history when the composer is disabled or absent
     </ChatContainer>,
   );
   expect(log.tabIndex).toBe(0);
+});
+
+it('keeps reply shortcuts in the active chat when panels are nested', () => {
+  const input = { value: '', onValueChange: vi.fn(), onSend: vi.fn() };
+  const history = { messages, onReply: vi.fn() };
+  render(
+    <ChatContainer>
+      <ChatContainer>
+        <MessageList {...history} labels={{ reply: 'Reply inside' }} />
+        <ChatInput {...input} aria-label="Inside" />
+      </ChatContainer>
+      <MessageList {...history} labels={{ reply: 'Reply outside' }} />
+      <ChatInput {...input} aria-label="Outside" />
+    </ChatContainer>,
+  );
+  for (const name of ['Outside', 'Inside']) {
+    const field = screen.getByRole('textbox', { name });
+    const reply = screen.getByRole('button', {
+      name: 'Reply ' + name.toLowerCase(),
+    });
+    field.focus();
+    fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+    expect(reply).toHaveFocus();
+    fireEvent.keyDown(reply, { key: 'Escape' });
+    expect(field).toHaveFocus();
+  }
 });
 
 it('keeps the name, ref, dimensions and theme local to each section', () => {

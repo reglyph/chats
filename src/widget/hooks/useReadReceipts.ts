@@ -19,11 +19,22 @@ export function useReadReceipts(
         '"]',
     );
     if (!latest) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && visible() && list.current?.contains(latest))
+    let active = true;
+    const observer = new IntersectionObserver((entries) => {
+      // A queued notification can outlive the observed end of the thread.
+      if (
+        active &&
+        entries[entries.length - 1]?.isIntersecting &&
+        visible() &&
+        client.getSnapshot().rows === rows &&
+        list.current?.contains(latest)
+      )
         void client.markRead();
     });
     observer.observe(latest);
-    return () => observer.disconnect();
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   }, [client, list, rows, atEnd, connected, readError, state.unreadCount]);
 }
