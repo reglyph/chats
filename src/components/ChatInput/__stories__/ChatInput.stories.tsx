@@ -82,6 +82,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const AutoFocus: Story = {
+  args: { autoFocus: true },
+};
+
 export const WithAttachments: Story = {
   args: { withAttachments: true, value: 'Photos from the trip' },
 };

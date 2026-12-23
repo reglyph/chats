@@ -25,6 +25,12 @@ export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
 
 Enter sends. Shift+Enter adds a line. Clear the draft only after your app accepts it.
 
+Set `autoFocus` to start typing as soon as the conversation opens. The
+caret appears without scrolling the page or highlighting the field.
+If you keep conversations mounted, pass `autoFocus={isOpen && activeId === id}`
+so only the newly opened conversation takes focus. Tab navigation still
+shows the keyboard indicator.
+
 With a [MessageList](../MessageList/README.md#keyboard-navigation) in the same
 ChatContainer, Alt+↑ moves to the last available reply button or to the
 history if there are no replies. Escape returns to the composer.
@@ -141,6 +147,7 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 | `value`         | `string`                   | **Required**        | Current draft text.                                                    |
 | `onValueChange` | `(value: string) => void`  | **Required**        | Receives the edited draft.                                             |
 | `onSend`        | `ChatInputProps['onSend']` | **Required**        | Receives `SendPayload`. Return a boolean, void or a Promise of either. |
+| `autoFocus`     | `boolean`                  | `false`             | Focuses the editable field on mount or when set to `true`.             |
 | `error`         | `string`                   | —                   | Shows an alert and marks the field invalid.                            |
 | `sendLabel`     | `string`                   | `"Send"`            | Accessible name of the send button.                                    |
 | `labels`        | `Partial<ChatInputLabels>` | English             | Overrides reply, file and status text.                                 |

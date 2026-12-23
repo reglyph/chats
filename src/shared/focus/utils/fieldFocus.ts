@@ -18,6 +18,7 @@ export function fieldFocus<T extends Field>({
     },
     onBlur(event) {
       delete event.currentTarget.dataset.rgPointer;
+      delete event.currentTarget.dataset.rgAutofocus;
       onBlur?.(event);
     },
   };

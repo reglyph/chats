@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ChatContainer,
   ChatSidebar,
@@ -11,7 +11,6 @@ import {
   type DialogCardRenderProps,
 } from '@reglyph/chats';
 import { Icon } from '../../components/Icon/Icon';
-import { tabToSearch } from '../../utils/inboxKeys';
 import {
   files,
   messageHistory,
@@ -44,7 +43,8 @@ export default function Chats({ hidden }: { hidden: boolean }) {
   const active = people[index].id;
   const [query, setQuery] = useState('');
   const [showList, setShowList] = useState(true);
-  const root = useRef<HTMLElement>(null);
+  // Consume each request on focus so the same card can be opened again.
+  const [focusRequested, setFocusRequested] = useState(false);
   const [urls] = useState(() => new Set<string>());
   const formatTime = useDialogTime();
   useEffect(
@@ -94,18 +94,10 @@ export default function Chats({ hidden }: { hidden: boolean }) {
       );
       update(id, { unreadCount: 0 });
       setShowList(false);
+      setFocusRequested(config.autoFocus);
     },
-    [active, update],
+    [active, config.autoFocus, update],
   );
-  useEffect(() => {
-    if (!showList) {
-      root.current
-        ?.querySelector<HTMLButtonElement>(
-          '.chat-detail:not([hidden]) .chats-back',
-        )
-        ?.focus({ preventScroll: true });
-    }
-  }, [showList, selected]);
   const renderCard = useCallback(
     ({ cardProps, item }: DialogCardRenderProps) => {
       const person = item as Contact;
@@ -153,13 +145,7 @@ export default function Chats({ hidden }: { hidden: boolean }) {
   );
   function back() {
     setShowList(true);
-    requestAnimationFrame(() => {
-      root.current
-        ?.querySelector<HTMLInputElement>('input[type=search]')
-        ?.focus({
-          preventScroll: true,
-        });
-    });
+    setFocusRequested(false);
   }
   function send(person: Contact, { text, files }: SendPayload) {
     const attachments = files?.map(createLocalAttachment);
@@ -245,10 +231,9 @@ export default function Chats({ hidden }: { hidden: boolean }) {
       >
         <ChatContainer
           {...container}
-          ref={root}
           className="messenger"
-          onKeyDown={tabToSearch}
           data-pane={showList ? 'list' : 'chat'}
+          onFocus={focusRequested ? () => setFocusRequested(false) : undefined}
         >
           <ChatSidebar {...layout.sidebar({})}>
             <Search
@@ -276,6 +261,7 @@ export default function Chats({ hidden }: { hidden: boolean }) {
                 config={threadConfig}
                 layout={layout}
                 hidden={id !== active}
+                autoFocus={focusRequested && id === active}
                 back={back}
                 update={(patch) => update(id, patch)}
                 send={(draft) => send(person, draft)}

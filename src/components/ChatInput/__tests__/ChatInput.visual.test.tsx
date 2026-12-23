@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { ChatInput, type SendPayload } from '../index';
 
+test('autofocus leaves the composer unhighlighted until keyboard re-entry', async ({
+  mount,
+  page,
+}) => {
+  const root = await mount(
+    <div>
+      <button type="button">Start</button>
+      <ChatInput
+        autoFocus
+        value="Draft"
+        onValueChange={() => {}}
+        onSend={() => {}}
+      />
+    </div>,
+  );
+  const field = root.getByRole('textbox');
+  await expect(field).toBeFocused();
+  const idle = await field.evaluate(
+    (el) => getComputedStyle(el).borderTopColor,
+  );
+  await expect(field).toHaveCSS('border-bottom-color', idle);
+  await expect(field).toHaveCSS('outline-style', 'none');
+  await root.getByRole('button', { name: 'Start' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await expect(field).not.toHaveCSS('border-bottom-color', idle);
+});
+
 test('a failed file outside the tray remains visible next to the field', async ({
   mount,
   page,

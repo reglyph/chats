@@ -8,6 +8,7 @@ export interface ThreadProps {
   config: Config;
   layout: InboxLayout;
   hidden: boolean;
+  autoFocus: boolean;
   back: () => void;
   update: (patch: Partial<Contact>) => void;
   send: (draft: SendPayload) => void;

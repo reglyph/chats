@@ -1,5 +1,5 @@
 @mixin field {
-  &:focus-visible:where(:not([data-rg-pointer])) {
+  &:focus-visible:where(:not([data-rg-pointer], [data-rg-autofocus])) {
     border-block-end-color: var(--rg-text-muted, #596170);
 
     @media (forced-colors: active) {
