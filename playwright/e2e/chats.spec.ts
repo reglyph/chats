@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import axe from 'axe-core';
 
-test('the inbox is reachable from a click and the history stays out of the tab order', async ({
+test('Tab follows the page order and the inbox keeps its keyboard shortcuts', async ({
   page,
   browserName,
 }) => {
@@ -15,9 +15,13 @@ test('the inbox is reachable from a click and the history stays out of the tab o
   const search = chats.getByRole('searchbox');
   const inbox = chats.getByRole('navigation');
   const results = inbox.getByRole('list').getByRole('button');
+  await expect(field).not.toBeFocused();
+  await expect(search).not.toBeFocused();
   await field.click();
   await page.keyboard.press('Tab');
-  await expect(search).toBeFocused();
+  await expect(field).not.toBeFocused();
+  await expect(search).not.toBeFocused();
+  await search.click();
   const header = await search.boundingBox();
   await page.keyboard.press('ArrowUp');
   await expect(results.last()).toBeFocused();
@@ -443,18 +447,26 @@ test('phone editor finds the selected JSON entry and keeps errors and both file 
   await expect(preview.getByRole('textbox')).toBeInViewport();
 });
 
-test('opens the conversation and returns to search on a narrow screen', async ({
+test('opening a chat focuses its composer without highlighting and Back leaves search alone', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Chats', exact: true }).click();
   const chats = page.getByRole('region', { name: 'Chats preview' });
   const search = chats.getByRole('searchbox');
+  const field = chats.getByRole('textbox');
   await expect(search).toBeVisible();
   await expect(chats.getByRole('log')).toHaveCount(0);
+  await search.fill('Danila');
   await chats.getByRole('button', { name: /Danila P\./ }).click();
-  await expect(chats.getByRole('textbox')).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(chats.locator('.rg-chat-input')).toHaveCSS(
+    'outline-style',
+    'none',
+  );
+  await expect(field).toHaveCSS('outline-style', 'none');
   await expect(search).not.toBeVisible();
   const log = chats.getByRole('log');
   await expect
@@ -464,11 +476,59 @@ test('opens the conversation and returns to search on a narrow screen', async ({
     .toBeLessThanOrEqual(1);
   if (info.project.name === 'chromium')
     await page.screenshot({ path: info.outputPath('chats-mobile.png') });
+  await page.keyboard.type('Keep this draft');
   await chats.getByRole('button', { name: 'Back to chats' }).click();
-  await expect(search).toBeFocused();
+  await expect(search).toBeVisible();
+  // The old Back handler moved focus on the next animation frame.
+  await page.evaluate(() => new Promise<number>(requestAnimationFrame));
+  await expect(search).toHaveValue('Danila');
+  await expect(search).not.toBeFocused();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  await search.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Keep this draft');
+  await expect(chats.locator('.rg-chat-input')).toHaveCSS(
+    'outline-style',
+    'none',
+  );
+});
+
+test('the inbox applies the autofocus preference only when opening a chat', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('/?view=chats');
+  const demo = page.getByRole('region', { name: 'Chats', exact: true });
+  const chats = demo.getByRole('region', { name: 'Chats preview' });
+  const field = chats.getByRole('textbox');
+  const toggle = demo.getByRole('switch', { name: 'Focus input on open' });
+  await toggle.uncheck();
+  await chats.getByRole('button', { name: /Kristina S\./ }).click();
+  await expect(field).not.toBeFocused();
+  await toggle.check();
+  await expect(field).not.toBeFocused();
+  await chats.getByRole('button', { name: /Danila P\./ }).click();
+  await expect(field).toBeFocused();
+  await expect(chats.locator('.rg-chat-input:visible')).toHaveCSS(
+    'outline-style',
+    'none',
+  );
+  await chats.getByRole('button', { name: 'Attach file' }).press('Tab');
+  await expect(field).toBeFocused();
+  await expect(chats.locator('.rg-chat-input:visible')).toHaveCSS(
+    'outline-style',
+    'solid',
+  );
+  const search = chats.getByRole('searchbox');
+  await search.fill('Danila');
+  await search.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(chats.locator('.rg-chat-input:visible')).toHaveCSS(
+    'outline-style',
+    'none',
+  );
 });
 
 test('applies the selected clock, date labels, animation and disabled state', async ({

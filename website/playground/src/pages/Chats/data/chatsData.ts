@@ -38,6 +38,7 @@ export const files = {
     />
     <ChatInput
       placeholder="Type something..."
+      autoFocus={autoFocus}
       withAttachments={attachments}
       disabled={disabled}
       value={draft}

@@ -16,6 +16,9 @@ import { defaultLabels } from './constants/labels.js';
 import { ActionButton } from './components/ActionButton/ActionButton.js';
 import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
 
+const useLayout =
+  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
+
 export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
   (
     {
@@ -42,6 +45,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       renderReply,
       renderSendButton,
       className,
+      autoFocus = false,
       disabled,
       readOnly,
       onChange,
@@ -67,6 +71,23 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     const replyId = React.useId();
     const fileId = React.useId();
     React.useImperativeHandle(ref, () => field.current!, []);
+
+    // A conversation can reopen with its draft and textarea still mounted.
+    useLayout(() => {
+      const node = field.current;
+      if (
+        !autoFocus ||
+        !node ||
+        node.disabled ||
+        node.readOnly ||
+        node.closest('[hidden], [inert]') ||
+        node.matches(':focus')
+      )
+        return;
+      node.dataset.rgAutofocus = '';
+      node.focus({ preventScroll: true });
+      if (!node.matches(':focus')) delete node.dataset.rgAutofocus;
+    }, [autoFocus]);
 
     const labels = { ...defaultLabels, ...overrides };
     const { submission, pending, submit, clearFailure } = useSubmission(onSend);

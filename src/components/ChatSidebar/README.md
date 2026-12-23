@@ -20,7 +20,8 @@ import { ChatSidebar, DialogList, Search } from '@reglyph/chats';
 
 Filter the items before passing them to [DialogList](../DialogList/README.md).
 On narrow screens, use `hidden` to preserve the query while a thread is open.
-On Back, return focus to the search field.
+Showing the sidebar again leaves focus alone. To focus the message field
+when opening a conversation, use [ChatInput](../ChatInput/README.md) with `autoFocus`.
 
 ## Keyboard navigation
 

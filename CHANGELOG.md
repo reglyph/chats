@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.1
+
+- `ChatInput` supports `autoFocus` when a conversation opens or reopens.
+  The caret appears without scrolling or highlighting the field. Keyboard
+  navigation still shows a focus indicator.
+- In the Chats playground, **Back to chats** leaves search unfocused and Tab
+  follows the page order. **Focus input on open** controls whether selecting
+  a conversation focuses the message field.
+
 ## 0.19.0
 
 Build conversations and inboxes in React or embed a support chat on a plain HTML page.

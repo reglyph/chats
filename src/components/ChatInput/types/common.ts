@@ -42,6 +42,8 @@ export interface ChatInputProps extends Omit<
   onValueChange: (value: string) => void;
   /** Return or resolve false to keep the draft. A pending promise locks the composer. */
   onSend: (payload: SendPayload) => boolean | void | Promise<boolean | void>;
+  /** Focus without scrolling or highlighting on mount or when changed to true. */
+  autoFocus?: boolean;
   error?: string;
   sendLabel?: string;
   labels?: Partial<ChatInputLabels>;

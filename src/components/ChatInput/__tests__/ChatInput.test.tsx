@@ -17,6 +17,60 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
 }
 
 describe('ChatInput', () => {
+  it('only focuses on request and keeps the normal keyboard indicator after blur', () => {
+    const props = { value: 'Draft', onValueChange: vi.fn(), onSend: vi.fn() };
+    const { rerender } = render(<ChatInput {...props} />);
+    const field = screen.getByRole('textbox');
+    const button = screen.getByRole('button');
+    expect(field).not.toHaveFocus();
+
+    rerender(<ChatInput {...props} autoFocus />);
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('data-rg-autofocus');
+    expect(field).not.toHaveAttribute('data-rg-pointer');
+    button.focus();
+    expect(field).not.toHaveAttribute('data-rg-autofocus');
+    rerender(<ChatInput {...props} autoFocus value="Updated" />);
+    expect(button).toHaveFocus();
+    field.focus();
+    expect(field).not.toHaveAttribute('data-rg-autofocus');
+  });
+
+  it('can autofocus on mount without scrolling or selecting the draft', () => {
+    const focus = vi.spyOn(HTMLTextAreaElement.prototype, 'focus');
+    try {
+      const { field } = setup({ autoFocus: true });
+      expect(field).toHaveFocus();
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(field).toHaveAttribute('data-rg-autofocus');
+      const textarea = field as HTMLTextAreaElement;
+      expect(textarea.selectionStart).toBe(textarea.selectionEnd);
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  it.each([{ disabled: true }, { readOnly: true }, { hidden: true }])(
+    'skips autofocus for an unavailable field with %o',
+    (props) => {
+      const onFocus = vi.fn();
+      const { container } = render(
+        <ChatInput
+          {...props}
+          autoFocus
+          value=""
+          onFocus={onFocus}
+          onValueChange={vi.fn()}
+          onSend={vi.fn()}
+        />,
+      );
+      expect(onFocus).not.toHaveBeenCalled();
+      expect(container.querySelector('textarea')).not.toHaveAttribute(
+        'data-rg-autofocus',
+      );
+    },
+  );
+
   it('hides the entire composer including the send action', () => {
     render(
       <ChatInput

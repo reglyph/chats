@@ -25,6 +25,7 @@ export interface InboxBindings {
   portrait: ReactNode;
   actions: ReactNode;
   renderMessage: MessageListProps['renderMessage'];
+  autoFocus: boolean;
   attachments: boolean;
 }
 
@@ -111,6 +112,7 @@ export function parseChats(source: string) {
       renderMessage: { bind: 'renderMessage' },
     }),
     input: slot<ChatInputProps>(input, 'ChatInput', {
+      autoFocus: { bind: 'autoFocus', literal: flag },
       withAttachments: { bind: 'attachments', literal: flag },
     }),
   };

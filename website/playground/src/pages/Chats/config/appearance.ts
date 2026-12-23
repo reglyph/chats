@@ -6,6 +6,7 @@ export const switches = {
   typing: 'Typing indicator',
   scrollbar: 'Scrollbar',
   attachments: 'Attachments',
+  autoFocus: 'Focus input on open',
   disabled: 'Disable input',
 } as const;
 export type Config = Appearance & Record<keyof typeof switches, boolean>;
@@ -20,5 +21,6 @@ export const defaults: Config = {
   typing: true,
   scrollbar: true,
   attachments: true,
+  autoFocus: true,
   disabled: false,
 };

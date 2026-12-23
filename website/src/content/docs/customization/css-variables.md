@@ -34,9 +34,10 @@ For example, use the following rules with `<ChatContainer className="orders">`.
 | `--rg-danger`        | `#b42338` | `#ff98a7` | Input errors                      |
 | `--rg-border`        | `#d7dbe3` | `#424856` | Dividers                          |
 
-Clicking the message or search field shows the caret. Keyboard focus adds
-a thin underline. When customizing the fields, use
-`:focus-visible:not([data-rg-pointer])` to keep that distinction.
+Clicking a field or using `autoFocus` on [ChatInput](/components/chat-input/)
+shows the caret. Keyboard navigation adds a thin underline. When customizing
+the fields, use `:focus-visible:not([data-rg-pointer], [data-rg-autofocus])`
+to keep that distinction.
 Buttons use an inset shadow for keyboard focus. Forced colors mode uses
 the system highlight outline.
 

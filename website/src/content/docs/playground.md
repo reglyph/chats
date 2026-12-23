@@ -8,7 +8,9 @@ Try **Support** or **Direct chat**. Type a message and press **Enter** to
 send it locally. Switch to **Compare** to view both drafts together.
 Choose **Chats** for a searchable inbox. Open a conversation, pin or mute
 it in the **…** menu and switch between contacts to try separate drafts.
-On a narrow screen, **Back to chats** returns to the list.
+Selecting a conversation puts the caret in the message field. Turn off
+**Focus input on open** in **Customize** to disable this. On a narrow
+screen, **Back to chats** returns to the list without focusing search.
 <a href="/demos/playground/" target="_blank" rel="noopener">Open the full editor in a new tab ↗</a>
 
 <iframe title="Reglyph Chats live editor" src="/demos/playground/" width="100%" height="840"></iframe>

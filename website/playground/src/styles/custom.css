@@ -78,7 +78,7 @@ body {
   color: #b8b8b8;
   cursor: not-allowed;
 }
-.custom textarea:focus-visible:not([data-rg-pointer]) {
+.custom textarea:focus-visible:not([data-rg-pointer], [data-rg-autofocus]) {
   border-block-end-color: #b8b8b8;
 }
 .custom :focus-visible:not(textarea) {

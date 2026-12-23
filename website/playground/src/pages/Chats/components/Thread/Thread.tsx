@@ -11,6 +11,7 @@ export function Thread({
   config,
   layout,
   hidden,
+  autoFocus,
   back,
   update,
   send,
@@ -68,7 +69,12 @@ export function Thread({
           </span>
         </TypingIndicator>
       )}
-      <ThreadComposer config={config} layout={layout} send={send} />
+      <ThreadComposer
+        config={config}
+        layout={layout}
+        autoFocus={autoFocus}
+        send={send}
+      />
     </ChatContainer>
   );
 }
