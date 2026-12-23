@@ -33,5 +33,4 @@ import '@reglyph/chats/styles.css';
 ```
 
 Skip the CSS import for [unstyled mode](/customization/unstyled-mode/).
-Follow the [React quick start](/getting-started/react-quick-start/) to send a message,
-or [migrate from 0.2.0](/migration/) if you're upgrading.
+Follow the [React quick start](/getting-started/react-quick-start/) to send a message.

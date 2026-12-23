@@ -6,7 +6,7 @@ Build a conversation view, a searchable inbox or a support panel with React.
 For a plain HTML page, [embed the support widget](#standalone-support-widget)
 with one script tag.
 
-[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://github.com/reglyph/chats/blob/master/CHANGELOG.md)
+[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://docs.reglyph.dev/chats/changelog/)
 
 ## Quick start
 
@@ -17,10 +17,6 @@ npm install @reglyph/chats
 Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and an
 ESM bundler with CSS support. The package includes TypeScript declarations.
 See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/).
-
-**Upgrading from 0.2.0?** Import `@reglyph/chats/styles.css` once in your app
-entry point. Existing `Message.Sender` and `Message.Body` markup still works.
-See the [migration guide](https://docs.reglyph.dev/chats/migration/).
 
 ### React
 
@@ -65,6 +61,7 @@ export function Chat() {
 }
 ```
 
+Import `@reglyph/chats/styles.css` once for the built-in themes.
 Give the container a height so the list can scroll. The React components
 leave authentication, delivery and storage to your app. When you
 [connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/),

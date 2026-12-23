@@ -8,7 +8,7 @@ List the commands you ran, their results and any checks still pending. Use synth
 
 - [ ] The base branch is correct. A push to `master` can publish to npm.
 - [ ] A regression test or example covers the changed behavior.
-- [ ] Relevant stories, API tables, migration instructions and release notes are current.
+- [ ] Relevant stories, API tables and release notes are current.
 - [ ] I checked keyboard interaction, narrow layouts and both themes for UI changes.
 - [ ] I explained any snapshot changes and requested an independent review.
 - [ ] I removed private messages, credentials and identifying data from examples and evidence.
