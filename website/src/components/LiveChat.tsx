@@ -32,10 +32,10 @@ const history: ChatMessage[] = [
 ];
 
 const accents = [
-  ['Jade', '#087864'],
-  ['Blue', '#3864d4'],
-  ['Violet', '#8051c8'],
-  ['Rose', '#c23858'],
+  ['Neutral', 'var(--sl-color-gray-1)'],
+  ['Cyan', 'var(--docs-brand)'],
+  ['Blue', 'var(--docs-blue)'],
+  ['Violet', 'var(--docs-violet)'],
 ];
 
 export default function LiveChat() {
@@ -47,7 +47,7 @@ export default function LiveChat() {
     <div className="live-chat" data-pagefind-ignore="">
       <ChatContainer
         aria-label="Local chat preview"
-        style={{ '--rg-accent': accent, '--rg-on-accent': 'white' }}
+        style={{ '--rg-accent': accent }}
       >
         <ChatHeader
           avatar={<Avatar decorative name="Alex Morgan" src={cat} size={42} />}

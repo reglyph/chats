@@ -124,11 +124,11 @@
   content: '';
   width: 6px;
   height: 6px;
-  background: #48c481;
+  background: var(--rg-status-online);
   border-radius: 50%;
 }
 .issue {
-  background: var(--brand);
+  background: #ff696b;
 }
 .editor-status {
   flex: none;
@@ -260,7 +260,7 @@
   color: #cf9cff;
 }
 .token-type {
-  color: #6adbc2;
+  color: #aebcff;
 }
 .token-property {
   color: #92cdff;
@@ -272,7 +272,7 @@
   color: #f7b386;
 }
 .token-value {
-  color: #b7dc9f;
+  color: #ffb7bb;
 }
 .token-mark {
   color: #a4a9b5;
@@ -281,7 +281,7 @@
   color: #f2d277;
 }
 .token-comment {
-  color: #99a697;
+  color: #a3a3a3;
 }
 
 @media (min-width: 801px) {

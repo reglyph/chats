@@ -92,7 +92,7 @@ the panel keeps the session and draft.
 
 ## Components and styling
 
-Set `theme="dark"` and `accent="mint"` on `ChatContainer`, override
+Set `theme="dark"` and `accent="blue"` on `ChatContainer`, override
 [CSS variables](https://docs.reglyph.dev/chats/customization/css-variables/) or
 [use your own stylesheet](https://docs.reglyph.dev/chats/customization/unstyled-mode/).
 

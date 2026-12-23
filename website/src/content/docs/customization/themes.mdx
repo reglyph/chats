@@ -5,7 +5,7 @@ description: Switch between light and dark themes and customize a single convers
 
 import ComponentDemo from '../../../components/ComponentDemo';
 
-Each [ChatContainer](/components/chat-container/) controls its own theme. Choose **Light** or **Dark** in the preview, then try **Teal** to see a custom accent. Type a draft and switch again. The conversation stays mounted.
+Each [ChatContainer](/components/chat-container/) controls its own theme. Choose **Light** or **Dark** in the preview, then try **Neutral** to see a custom accent. Type a draft and switch again. The conversation stays mounted.
 
 <ComponentDemo name="ChatContainer" client:visible />
 
@@ -14,7 +14,12 @@ Each [ChatContainer](/components/chat-container/) controls its own theme. Choose
 Import the stylesheet once in your React app. Pass the current appearance to `theme`. It defaults to `light`, so pass `dark` explicitly when your app switches modes.
 
 ```tsx
-import { ChatContainer, ChatHeader, MessageList, type ChatMessage } from '@reglyph/chats';
+import {
+  ChatContainer,
+  ChatHeader,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
 type Props = {
@@ -45,7 +50,7 @@ Set [CSS variables](/customization/css-variables/) on the container. Pair `--rg-
   aria-label="Store support"
   style={{
     'height': 480,
-    '--rg-accent': '#046452',
+    '--rg-accent': '#171717',
     '--rg-on-accent': '#ffffff',
     '--rg-radius-message': '16px',
   }}

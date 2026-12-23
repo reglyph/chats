@@ -30,7 +30,7 @@ const links = [
       </svg>
       <code>npm install @reglyph/chats</code>
     </div>
-    <h1 id="_top" data-page-title>Chat UI for <span>React.</span></h1>
+    <h1 id="_top" data-page-title>Chat UI for <span>React<span class="period">.</span></span></h1>
     <p>Build a conversation, inbox or support panel with your own data and API.</p>
     <div class="actions">
       <a href="/getting-started/installation/">
@@ -73,7 +73,7 @@ const links = [
     gap: .6rem;
     align-items: center;
     font: 550 .92rem var(--sl-font-mono);
-    color: var(--sl-color-text-accent);
+    color: var(--sl-color-gray-3);
   }
   h1 {
     margin: 1.35rem 0 1.5rem;
@@ -85,7 +85,8 @@ const links = [
     letter-spacing: -.077em;
     text-wrap: nowrap;
   }
-  h1 span { display: block; color: var(--sl-color-text-accent); }
+  h1 > span { display: block; }
+  .period { color: var(--docs-brand); }
   p { margin: 0; line-height: 1.65; }
   .pitch p {
     max-width: 27rem;
@@ -105,9 +106,7 @@ const links = [
     position: absolute;
     z-index: -1;
     inset: -12% -5%;
-    background:
-      radial-gradient(circle, color-mix(in srgb, var(--sl-color-text-accent) 28%, transparent) 1px, transparent 1.4px) center / 15px 15px,
-      radial-gradient(ellipse, var(--sl-color-accent-low) 20%, transparent 75%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--sl-color-white) 22%, transparent) 1px, transparent 1.3px) center / 16px 16px;
     mask-image: radial-gradient(ellipse, black 44%, transparent 73%);
   }
   svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -129,12 +128,12 @@ const links = [
     line-height: 1.5;
   }
   .actions a:first-child {
-    background: var(--sl-color-text-accent);
+    background: var(--sl-color-gray-1);
     border-color: transparent;
     color: var(--sl-color-bg);
   }
-  .actions a:first-child:hover { background: var(--sl-color-white); }
-  .actions a:last-child:hover { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+  .actions a:first-child:hover { background: var(--sl-color-gray-2); }
+  .actions a:last-child:hover { background: var(--sl-color-gray-6); }
   .routes {
     border-block-start: 1px solid var(--sl-color-hairline);
     display: grid;
@@ -153,8 +152,7 @@ const links = [
     font-weight: 760;
   }
   .routes span svg { color: var(--sl-color-gray-3); transition: transform .18s; }
-  .routes a:hover span, .routes a:hover span svg { color: var(--sl-color-text-accent); }
-  .routes a:hover span svg { transform: translate(2px,-2px); }
+  .routes a:hover span svg { color: var(--docs-brand); transform: translate(2px,-2px); }
   .routes p { color: var(--sl-color-text); font-size: .95rem; }
   @media (max-width: 53rem) {
     .intro, .routes { grid-template-columns: 1fr; }
@@ -163,7 +161,7 @@ const links = [
     .package, .actions { justify-content: center; }
     .pitch p, h1 { margin-inline: auto; }
     h1 { max-width: none; font-size: clamp(3.2rem, 11vw, 4.35rem); }
-    h1 span { display: inline; }
+    h1 > span { display: inline; }
     .stage::before { inset-inline: 0; }
     .routes { gap: 1.65rem; }
     .routes a { padding-inline-start: 2.7rem; position: relative; }
@@ -171,7 +169,7 @@ const links = [
     .routes span { margin-top: 0; }
   }
   @media (max-width: 35rem) {
-    h1 span { display: block; }
+    h1 > span { display: block; }
     .actions a { font-size: .88rem; padding: .75rem .85rem; gap: .45rem; }
   }
 </style>

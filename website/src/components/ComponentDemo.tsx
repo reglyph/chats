@@ -94,7 +94,7 @@ const demos = {
   Attachments: preview(Attachments, ['album', 'ready', 'uploading', 'failed']),
   Avatar: preview(Avatar, ['circle', 'rounded', 'square']),
   AvatarGroup: preview(AvatarGroup, ['team', 'overflow']),
-  ChatContainer: preview(ChatContainer, ['teal', 'light', 'dark']),
+  ChatContainer: preview(ChatContainer, ['neutral', 'light', 'dark']),
   ChatHeader: preview(ChatHeader, ['default', 'minimal', 'narrow']),
   ChatInput: preview(ChatInput, [
     'online',

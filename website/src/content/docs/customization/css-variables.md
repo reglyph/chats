@@ -9,15 +9,15 @@ For example, use the following rules with `<ChatContainer className="orders">`.
 
 ```css title="orders.css"
 .orders {
-  --rg-accent: #046452;
+  --rg-accent: #171717;
   --rg-on-accent: #fff;
   --rg-radius-message: 14px;
   --rg-message-max-width: 72%;
 }
 
 .orders[data-rg-theme='dark'] {
-  --rg-accent: #80e9c2;
-  --rg-on-accent: #0e2d25;
+  --rg-accent: #f4f4f4;
+  --rg-on-accent: #050505;
 }
 ```
 

@@ -8,7 +8,7 @@ Arranges a header, message history and composer in a themed chat panel.
 import { ChatContainer, ChatHeader, MessageList } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-<ChatContainer aria-label="Orders" accent="mint" style={{ height: 420 }}>
+<ChatContainer aria-label="Orders" accent="blue" style={{ height: 420 }}>
   <ChatHeader heading="Orders" />
   <MessageList messages={messages} />
 </ChatContainer>;
@@ -90,7 +90,7 @@ function Actions({ children }: { children: ReactNode }) {
 Set both `--rg-accent` and `--rg-on-accent` to keep action labels legible.
 
 ```tsx
-<ChatContainer style={{ '--rg-accent': '#08776b', '--rg-on-accent': '#fff' }}>
+<ChatContainer style={{ '--rg-accent': '#171717', '--rg-on-accent': '#fff' }}>
   {children}
 </ChatContainer>
 ```

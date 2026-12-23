@@ -45,7 +45,7 @@ and `send`. Keep focus indicators visible in both themes.
 
 ```css
 [data-rg-widget='store'] {
-  --rg-accent: #046452;
+  --rg-accent: #171717;
   --rg-on-accent: #fff;
   --rg-widget-width: 380px;
 }

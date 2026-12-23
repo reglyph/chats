@@ -1,19 +1,16 @@
 .live-chat {
   width: min(94%, 25.5rem);
   box-shadow:
-    0 24px 56px -18px rgb(6 65 54 / 22%),
-    0 4px 12px rgb(14 40 33 / 6%);
+    0 24px 56px -18px rgb(0 0 0 / 16%),
+    0 4px 12px rgb(0 0 0 / 5%);
   border-radius: 1.6rem;
 }
 .live-chat .rg-chat-container {
+  color-scheme: inherit;
   --rg-radius-message: 1.1rem;
   --rg-radius-input: 1.4rem;
   --rg-font-family-sans: var(--sl-font);
   --rg-line-height-body: 1.45;
-  --rg-surface: var(--sl-color-bg);
-  --rg-surface-muted: var(--sl-color-gray-6);
-  --rg-text: var(--sl-color-white);
-  --rg-text-muted: var(--sl-color-text);
   --rg-group-gap: 0.85rem;
   height: 24rem;
   overflow: hidden;
@@ -26,6 +23,9 @@
   border-block-end: 1px solid var(--sl-color-hairline);
   gap: 0.75rem;
 }
+.live-chat .rg-avatar {
+  filter: grayscale(1);
+}
 .live-chat .available {
   display: inline-flex;
   align-items: center;
@@ -36,7 +36,7 @@
   border-radius: 50%;
   width: 0.44rem;
   height: 0.44rem;
-  background: #15af77;
+  background: var(--rg-status-online);
 }
 .live-chat .palette {
   display: flex;
@@ -82,7 +82,7 @@
 }
 .live-chat .rg-chat-input__send:disabled {
   background: var(--rg-accent);
-  color: white;
+  color: var(--rg-on-accent);
   opacity: 0.78;
 }
 @media (max-width: 29rem) {

@@ -16,6 +16,21 @@ export default defineConfig({
       title: 'Reglyph Chats',
       description: 'Build a React chat with your own messages, styles and API.',
       favicon: '/spark.svg',
+      expressiveCode: {
+        themes: ['github-dark', 'github-light'],
+        useStarlightUiThemeColors: true,
+        styleOverrides: {
+          borderRadius: '0.75rem',
+          borderColor: 'var(--sl-color-hairline)',
+          frames: {
+            editorTabBarBackground: 'var(--sl-color-gray-6)',
+            editorActiveTabIndicatorTopColor: 'var(--docs-brand)',
+            terminalTitlebarBackground: 'var(--sl-color-gray-6)',
+            tooltipSuccessBackground: 'var(--sl-color-gray-1)',
+            tooltipSuccessForeground: 'var(--sl-color-black)',
+          },
+        },
+      },
       social: [
         {
           icon: 'github',
@@ -24,6 +39,7 @@ export default defineConfig({
         },
       ],
       components: {
+        Head: './src/components/Head.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         PageTitle: './src/components/PageTitle.astro',
         Hero: './src/components/Home.astro',

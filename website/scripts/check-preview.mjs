@@ -21,6 +21,8 @@ try {
     if (message.type() === 'error') errors.push([page.url(), message.text()]);
   });
 
+  await checkNavigation(page);
+
   const components = await readdir('dist/components');
   const routes = components.map((name) => '/components/' + name + '/');
   routes.push('/guides/attachments/');
@@ -71,4 +73,82 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+}
+
+async function checkNavigation(page) {
+  const heading = (name) =>
+    page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+  const menu = page.getByRole('navigation', { name: 'Main', exact: true });
+  const link = (name) => menu.getByRole('link', { name, exact: true });
+  const sidebar = page.locator('#starlight__sidebar');
+  const scroll = () => sidebar.evaluate((el) => el.scrollTop);
+
+  await page.goto('/');
+  const header = await page.locator('header.header').elementHandle();
+  const theme = page.getByRole('combobox', { name: 'Select theme' });
+  await theme.selectOption('light');
+  await page.getByRole('link', { name: 'Get started' }).click();
+  await heading('Installation');
+  await menu.getByText('Guides', { exact: true }).click();
+  await link('ChatInput').evaluate((el) =>
+    el.scrollIntoView({ block: 'center' }),
+  );
+  const top = await scroll();
+  assert(top > 0);
+  const pane = await sidebar.elementHandle();
+  for (const name of ['ChatInput', 'ChatSidebar']) {
+    await link(name).click();
+    await heading(name);
+    assert.equal(await link(name).getAttribute('aria-current'), 'page');
+    assert.equal(await scroll(), top, 'Sidebar moved on navigation');
+    assert.equal(await link('In-app chat').isVisible(), false);
+    assert.equal(
+      await page.locator('html').getAttribute('data-theme'),
+      'light',
+    );
+  }
+  await page.goBack();
+  await heading('ChatInput');
+  assert.equal(await scroll(), top);
+  assert(await header.evaluate((el) => el.isConnected));
+  assert(await pane.evaluate((el) => el.isConnected));
+  const reply = page
+    .getByRole('group', { name: 'Example variants' })
+    .getByRole('button', { name: 'reply', exact: true });
+  await page.locator('astro-island:not([ssr]) .rg-example-controls').waitFor();
+  await reply.click();
+  assert.equal(await reply.getAttribute('aria-pressed'), 'true');
+  await page
+    .getByRole('navigation', { name: 'Page navigation' })
+    .getByRole('link', { name: 'API Reference' })
+    .click();
+  await page.waitForURL('**/chat-input/#api-reference');
+  const articleTop = await page.evaluate(() => window.scrollY);
+  assert(articleTop > 0);
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Search' });
+  await dialog.getByRole('textbox').fill('ChatContainer');
+  await dialog
+    .getByRole('link', { name: 'ChatContainer', exact: true })
+    .click();
+  await heading('ChatContainer');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  await page.goBack();
+  await page.waitForURL('**/chat-input/#api-reference');
+  await heading('ChatInput');
+  assert.equal(await page.evaluate(() => window.scrollY), articleTop);
+  await page.goForward();
+  await heading('ChatContainer');
+  await theme.selectOption('auto');
+
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await menu.getByRole('button', { name: 'Menu' }).click();
+  await link('Introduction').click();
+  await heading('Introduction');
+  await sidebar.waitFor({ state: 'hidden' });
+  await page.locator('.main-frame:not([inert])').waitFor();
+  await page.setViewportSize(desktop);
+  console.log('Checked desktop and mobile documentation navigation.');
 }

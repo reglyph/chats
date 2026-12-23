@@ -35,7 +35,7 @@ exports for an inbox, file uploads and a support panel.
 
 ## Components and styling
 
-Set `theme="dark"` or `accent="mint"` on one panel. Override
+Set `theme="dark"` or `accent="blue"` on one panel. Override
 [CSS variables](https://docs.reglyph.dev/chats/customization/css-variables/)
 for custom colors and spacing. Use `locale="de-DE"` and `timeZone="Europe/Berlin"`
 on [ChatContainer or ChatProvider](../src/components/ChatContainer/README.md#time-zone-and-message-display)

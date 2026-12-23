@@ -59,8 +59,6 @@
 }
 
 .rg-example-canvas {
-  --rg-accent: #08776b;
-  --rg-on-accent: #fff;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -71,11 +69,6 @@
   background: var(--rg-surface);
   color: var(--rg-text);
   font: 0.875rem/1.4 var(--sl-font, var(--sl-font-system));
-}
-
-.rg-example-canvas[data-rg-theme='dark'] {
-  --rg-accent: #65dec6;
-  --rg-on-accent: #062c28;
 }
 
 .rg-example-canvas > .rg-chat-container {
@@ -110,4 +103,9 @@
   color: var(--rg-text);
   font: inherit;
   font-weight: 400;
+}
+
+.rg-example-profile input:focus-visible {
+  outline: 2px solid var(--docs-brand);
+  outline-offset: 2px;
 }
