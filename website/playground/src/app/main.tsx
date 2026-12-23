@@ -84,7 +84,7 @@ export function Playground() {
         <div className="wrap">
           <a
             className="brand"
-            href="https://reglyph.tech/"
+            href="https://reglyph.dev/"
             target="_blank"
             rel="noreferrer"
           >
