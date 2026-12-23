@@ -2,19 +2,7 @@
 
 ## 0.19.0
 
-This release adds complete conversations and inboxes to the original
-`Message` components. You can also embed a support chat on a plain HTML page.
-
-### Upgrading from 0.2.0
-
-- Import `@reglyph/chats/styles.css` once to load the built-in themes.
-  Previous versions loaded styles with the JavaScript entry.
-- Use the ESM entry `@reglyph/chats` for React components and types.
-  Replace deep imports from `dist/`. Both `Message.Sender` and `Message.Body`
-  and their named exports remain available.
-- Use matching versions of `react` and `react-dom` in `^18.3.1` or `^19.1.0`.
-  See the [migration guide](https://docs.reglyph.dev/chats/migration/) for
-  theme scoping, imports and examples.
+Build conversations and inboxes in React or embed a support chat on a plain HTML page.
 
 ### React
 

@@ -82,14 +82,13 @@ npm run test:stories
 
 For packaging or integration changes, also run the relevant checks below.
 
-| Command                            | Coverage                                                                           |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run test:package`             | Clean React 18 and 19 installs, TypeScript, SSR, bundling and browser interactions |
-| `npm run test:package -- --legacy` | Original JSX with the published 0.2.0 package                                      |
-| `npm run test:performance`         | Bundle sizes, long histories, inbox rendering and widget teardown                  |
-| `npm run test:widget`              | Packaged script when `REGLYPH_ARCHIVE` is set, otherwise the local build           |
-| `npm run test:e2e`                 | Documentation playground after `npm --prefix website ci`                           |
-| `npm run playwright:docker`        | [Component screenshots](playwright/README.md) in Linux Docker                      |
+| Command                     | Coverage                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run test:package`      | Clean React 18 and 19 installs, TypeScript, SSR, bundling and browser interactions |
+| `npm run test:performance`  | Bundle sizes, long histories, inbox rendering and widget teardown                  |
+| `npm run test:widget`       | Packaged script when `REGLYPH_ARCHIVE` is set, otherwise the local build           |
+| `npm run test:e2e`          | Documentation playground after `npm --prefix website ci`                           |
+| `npm run playwright:docker` | [Component screenshots](playwright/README.md) in Linux Docker                      |
 
 Use the website's Node version for the playground. For dependency changes,
 run `npm audit` and `npm --prefix website audit`. Check both lockfiles.
@@ -97,4 +96,4 @@ run `npm audit` and `npm --prefix website audit`. Check both lockfiles.
 Use Conventional Commits such as `fix(image): preserve the forwarded ref`.
 The hooks run lint and validate the commit message. Describe what changed
 for users and list the tests you ran. Include screenshots for visual changes
-and explain any changes to the public API or migration steps.
+and explain any changes to the public API.

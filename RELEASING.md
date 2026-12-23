@@ -21,7 +21,7 @@ The publish job uses the same archive the browser and consumer jobs tested.
 Create `release/<version>` from `develop`. Review the
 [changes since master](https://github.com/reglyph/chats/compare/master...develop)
 and update the [changelog](CHANGELOG.md), [README](README.md) and
-[migration guide](website/src/content/docs/migration.md).
+[documentation](website/src/content/docs/).
 
 The manifest and lockfile set the starting version for a release line.
 For a new line, run a command such as `npm version 0.20.0 --no-git-tag-version`.
@@ -43,7 +43,6 @@ npm run test:release
 npm run build
 npm run pack:release
 npm run test:package
-npm run test:package -- --legacy
 npm run test:widget
 npm run test:performance
 ```
@@ -110,11 +109,10 @@ before switching traffic.
 1. Pause merges into `master`. Restore the last working application and
    lockfile. Pin the known-good package version and rebuild if needed.
 2. Destroy live widgets and restore the previous script with its compatible
-   API. When rolling back to 0.2.0, remove the tag and restore a contact
-   link. That version has no standalone widget.
-3. An npm maintainer can restore the default with
-   `npm dist-tag add @reglyph/chats@0.2.0 latest` using the verified
-   version. Check `dist-tags` and tell consumers which version to pin.
+   API. If no compatible script is available, restore a contact link.
+3. An npm maintainer can restore the default by substituting the verified
+   version in `npm dist-tag add @reglyph/chats@<version> latest`.
+   Check `dist-tags` and tell consumers which version to pin.
    Existing lockfiles and semver ranges can still select the affected build.
 4. Rolling back `latest` stops automatic patch increments. Set a reviewed
    fix to a version above every published stable version and repeat the

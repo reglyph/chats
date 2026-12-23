@@ -41,8 +41,7 @@ for custom colors and spacing. Use `locale="de-DE"` and `timeZone="Europe/Berlin
 on [ChatContainer or ChatProvider](../src/components/ChatContainer/README.md#time-zone-and-message-display)
 to format dates in German and group messages by Berlin time.
 
-See the [component reference](../README.md#components-and-styling) and
-[migration guide](https://docs.reglyph.dev/chats/migration/).
+See the [component reference](../README.md#components-and-styling).
 
 ## Try it locally
 
