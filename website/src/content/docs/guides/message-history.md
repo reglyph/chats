@@ -57,12 +57,13 @@ leaves the current page readable.
    Leave `onLoadOlder` in place for manual retries.
 
 The list uses the first visible row and its offset to preserve the reader's
-place. Give [message images](/guides/attachments/#display-a-file) explicit dimensions so images
-loading above the viewport cause fewer layout changes.
+place. For custom image renderers, reserve space with `width` and `height`
+so images loading above the viewport cause fewer layout changes.
 
 ## Keep polling independent
 
-The [HTTP example](/guides/connecting-your-api/) returns two cursors.
+The [widget HTTP API](/html-widget/http-api/#load-and-update-history)
+returns two cursors.
 Use `before` to fetch older pages. Start polling from the **first** page's
 `after` value, then advance it only after processing all events in a batch.
 Taking `after` from an older-page response could skip an incoming message.

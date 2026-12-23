@@ -1,71 +1,63 @@
-# Contributing
+# Contributing to Reglyph Chats
 
-Use Node from `.nvmrc` and npm. Start a `feature/<topic>` branch from
-`develop`. Submit the feature back to `develop` with its tests and usage
-example. Keep releases on `release/<version>` and merge approved releases into
-`master` and back into `develop`. Use `hotfix/<topic>` from `master` for
-a production fix and include it in both long-lived branches.
+Start a `feature/<topic>` branch from `develop` and open a pull request
+against `develop`. Use `hotfix/<topic>` from `master` for a production fix
+and bring it back to `develop`. A push to `master` triggers the
+[release workflow](RELEASING.md).
+
+Report bugs with a [small reproduction](.github/ISSUE_TEMPLATE/bug_report.md).
+Follow the [private reporting instructions](.github/SECURITY.md) for security issues.
+
+## Run the library locally
+
+Use the Node.js version in [.nvmrc](.nvmrc) and npm. From the repository root, run
 
 ```sh
-npm ci --no-audit
-npm run lint:security
-npm run playwright:install
+npm ci
 npm start
 ```
 
-Open **Components → ChatContainer → Themes** in Storybook to compare
-four independent conversations. The browser command installs all three
-engines with their system dependencies. CI uses Ubuntu 24.04 for native
-Playwright 1.57 runs. For Storybook alone install Chromium with
-`npm exec --no -- playwright install --with-deps chromium`.
-
 Open [First message](http://localhost:6006/?path=/story/components-chatcontainer--first-message)
-to see a keyboard send in a narrow dark panel. Select **Interactions**
-to replay the assertions. The [website guide](website/README.md) explains
-how to edit the API tables and check the live examples using the website's
-own Node version and lockfile.
+in Storybook and select **Interactions** to replay the keyboard test.
+The **Themes** story shows four independently styled conversations.
+`npm run dev` also starts Storybook.
 
-Run `npm run dev` for Storybook. Develop components in their own stories.
-The [documentation playground](website/playground) has a separate Vite entry
-and editor dependencies. Run `npm --prefix website ci` before `npm run test:e2e`.
+For browser tests, run `npm run playwright:install`. For the documentation
+site and its playground, use the [website instructions](website/README.md).
+The site has its own Node version and lockfile.
 
-Keep a component's types, BEM block, styles, tests and stories in its directory.
-Use `components/` for private UI, `hooks/` for React state and effects,
-`lib/` for local logic and `utils/` for pure helpers. Group multiple style
-files under `styles/`. Promote a helper to [shared](src/shared) only when
-independent components need it. Keep public data contracts in [types](src/types),
-conversation state in [client](src/client) and transports in [adapters](src/adapters).
+## Find the code
 
-The [landing playground](https://github.com/reglyph/landing/tree/master/playground) maintains its own examples, synthetic
-HTTP server and integration tests. It can install a candidate tarball and
-test the same entry points that applications use.
+| Area                                                   | Source                           |
+| ------------------------------------------------------ | -------------------------------- |
+| React components, examples, tests and component styles | [src/components](src/components) |
+| Public message, attachment and transport types         | [src/types](src/types)           |
+| Shared UI, hooks and helpers                           | [src/shared](src/shared)         |
+| Session, history, delivery and file state              | [src/client](src/client)         |
+| HTTP and custom adapters, response validation          | [src/adapters](src/adapters)     |
+| Standalone script, instance registry and panel         | [src/widget](src/widget)         |
+| Theme tokens and CSS entry                             | [styles](styles)                 |
+| Documentation and interactive examples                 | [website](website)               |
 
-## Language and visual identity
+The [HTTP demo](examples/README.md#exchange-messages-over-http) lives in
+the landing repository. The React entry renders application data and
+leaves network requests to the host app.
 
-Write all project text in English. This includes documentation, comments,
-public API descriptions, examples, Storybook stories, playgrounds, test
-fixtures, commit messages, error messages and accessible labels.
-Use English for document language tags and demo formatting. Keep the
-library ready for localization. Applications supply their own copy,
-formatters and text direction, and user messages can be in any language.
+## Change a component
 
-Use the [Reglyph website](https://reglyph.tech/) and the
-[organization profile](https://github.com/reglyph) as references for
-playground visuals. Keep branding, demo fonts and page-level styles in
-the example. The library ships its own minimal, customizable themes.
+Use [Image](src/components/Image) as a small example. Keep the component,
+types, BEM helper, Sass, stories and tests together. Move helpers to
+`src/shared` when more than one component needs them. Use explicit `.js`
+paths for relative imports so the declarations work with NodeNext.
 
-## Working on one component
-
-Start with [Image](src/components/Image). Keep rendering, public types,
-the BEM helper and Sass together. Add the public exports through
-`src/components/index.ts`, styles through `src/components/_index.scss`,
-a README, stories and tests next to the implementation.
-Keep the README short. Start with one sentence and a `## Usage` example using
-public imports. Always include `## API Reference` with a table of props,
-types, defaults and descriptions. Mark required props as **Required** and
-document compound parts separately.
-Use explicit `.js` paths for relative imports and re-exports in the library.
-The emitted declarations must work with both bundler and NodeNext resolution.
+1. For a new component, update [public exports](src/components/index.ts)
+   and the [Sass entry](src/components/_index.scss).
+2. Document the public imports and props in the component README.
+   The [documentation generator](website/scripts/content.mjs) reads the
+   [component list](README.md#components-and-styling) and validates API
+   tables against the declarations.
+3. Add a story and a test for the behavior. For a visual change, review
+   [Linux snapshots](playwright/README.md) in all three browser engines.
 
 ```sh
 npm run test:unit -- src/components/Image
@@ -73,138 +65,36 @@ npm run test:stories -- Image
 npm run playwright:docker -- --grep Image
 ```
 
-Unit tests run in jsdom. Storybook uses Chromium and checks accessibility.
-[Visual tests](playwright/README.md) run in Linux Docker. Review snapshot
-changes separately and attach the comparison to your PR.
+Write public copy, examples, documentation, comments and commit messages
+in English. Keep user-facing labels and formatting customizable. Use
+synthetic messages, accounts and files for tests and screenshots.
 
-### First contribution exercise
-
-Work in a disposable branch from `develop`. Start with
-[Avatar](src/components/Avatar). Add a shape variant, render it with a
-failed image and a custom fallback and preserve the accessible name.
-Update the props table and add a story under `__stories__`. Check that a
-forwarded ref still points to the outer span after the image fails.
-Add a component screenshot following the [Image test](src/components/Image/__tests__/Image.visual.test.tsx).
+## Before opening a pull request
 
 ```sh
-npm run test:unit -- src/components/Avatar/
-npm run test:stories -- Avatar
-npm run playwright:docker -- --grep Avatar
-```
-
-The first screenshot check should fail on the missing reference. Inspect
-the result, then run `npm run playwright:docker:update -- --grep Avatar`
-for the intended baseline and repeat the normal check. Attach the reviewed
-PNG changes, commands and any confusing steps. Keep practice variants on
-the trial branch until a maintainer agrees to the public API change.
-
-Report bugs with a [small reproduction](.github/ISSUE_TEMPLATE/bug_report.md).
-Use the [private reporting instructions](.github/SECURITY.md) for security issues.
-
-## Checking the distribution
-
-```sh
+npm run typecheck
+npm run lint
+npm run test:coverage
 npm run build
-npm run test:package
-npm run test:package -- --legacy
-npm run test:performance
-npm run playwright:install
-npm run test:widget
-npm run test:e2e
+npm run build-storybook
+npm run test:stories
 ```
 
-The package check installs the actual tarball in temporary Vite projects
-outside the repository. Pass `-- 18.3.1` or `-- 19.1.0` to test one pair.
-The same JSX fixture runs against the local archive and, via `--legacy`,
-the published 0.2.0 package. These checks require registry access and
-Chromium. The widget and playground suites run in all three browser
-engines. Their reports are in `playwright/report-widget/` and
-`playwright/report-e2e/` respectively.
+For packaging or integration changes, also run the relevant checks below.
 
-Run the [landing checks](playwright/README.md#landing-integration) in
-the landing checkout when validating the embedded site.
-The package test checks NodeNext without Vite’s global CSS declaration,
-bundler resolution, SSR and browser interactions. Run it from a fresh build.
+| Command                            | Coverage                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run test:package`             | Clean React 18 and 19 installs, TypeScript, SSR, bundling and browser interactions |
+| `npm run test:package -- --legacy` | Original JSX with the published 0.2.0 package                                      |
+| `npm run test:performance`         | Bundle sizes, long histories, inbox rendering and widget teardown                  |
+| `npm run test:widget`              | Packaged script when `REGLYPH_ARCHIVE` is set, otherwise the local build           |
+| `npm run test:e2e`                 | Documentation playground after `npm --prefix website ci`                           |
+| `npm run playwright:docker`        | [Component screenshots](playwright/README.md) in Linux Docker                      |
 
-See the [release checklist](RELEASING.md) for a clean rehearsal of both
-archives, the one-tag installation, human checks and rollback.
+Use the website's Node version for the playground. For dependency changes,
+run `npm audit` and `npm --prefix website audit`. Check both lockfiles.
 
-## Publishing @reglyph/chats
-
-[Publish to npm](.github/workflows/npm.yml) runs on pushes to `master`
-in `reglyph/chats`. It waits for the [checks](.github/workflows/checks.yml)
-on the same commit, including the React 18 and 19 consumers, Storybook,
-unit, browser and visual tests. Pull requests and `develop` build and test
-the package without permission to publish it.
-
-### One-time setup
-
-1. In [GitHub environments](https://github.com/reglyph/chats/settings/environments)
-   create `npm`. Under deployment branches and tags allow only the branch
-   `master`. Keep the release workflow and branch under maintainer review.
-2. When the first release is ready, open the settings for
-   [@reglyph/chats](https://www.npmjs.com/package/@reglyph/chats). Add a
-   [trusted publisher](https://docs.npmjs.com/trusted-publishers/) for
-   **GitHub Actions**. Use owner `reglyph`, repository `chats`, workflow
-   filename `npm.yml` and environment `npm`. Allow direct `npm publish`.
-   The job uses OIDC without an npm token or dist-tag management.
-   npm requires a first successful publish within two days of setup.
-3. Before merging the first release, confirm the old pnpm
-   `.github/workflows/publish.yml` is absent from the merge result.
-   After the first successful OIDC release, retire the old `NPM_TOKEN`
-   if no other process uses it.
-
-### Release and recovery
-
-Set the first version of each stable release line in `package.json` and
-`package-lock.json`. The current line starts at `0.19.0`. Use
-`npm version 0.20.0 --no-git-tag-version` for a future minor, for example.
-Update the changelog with changes since the previous release.
-
-Each successful push to `master` publishes the requested version if it
-is newer than npm. Otherwise CI increments the patch in the same line.
-The version and commit SHA are set in the runner before building the widget.
-CI never pushes version commits back to the repository. Check the registry
-for the exact patch a user installed.
-
-To inspect a candidate locally, run the following from the repository root.
-
-```sh
-npm run test:release
-npm run build
-npm run pack:release
-npm run test:package
-```
-
-The `npm-package` artifact contains the tested tarball. The publish job
-checks its SHA-512 integrity, name, version and commit before sending it
-to npm. The job compares npm's `dist.integrity` and `gitHead` with that
-artifact after upload. Re-running an already published commit leaves it
-alone. If a failed job's artifact has expired, re-run the entire workflow.
-
-For a regression, stop new pushes and pin consumers to the last working
-version. A maintainer can move `latest` back with
-`npm dist-tag add @reglyph/chats@<known-good-version> latest` after
-substituting the verified version. Restore the matching hosted `widget.js`
-separately. For 0.2.0 remove the tag and restore a contact link.
-A rollback of `latest` stops automatic patch increments. To resume,
-set the reviewed fix to a version above every published stable version
-and merge it to `master`. Never reuse a published version.
-
-## Before opening a PR
-
-Run `npm run typecheck`, `npm run lint`, `npm run test:coverage` and
-`npm run build-storybook`. Use Conventional Commits such as
-`fix(image): preserve the forwarded ref`. The hooks run read-only lint
-checks and validate the message with the project's commitlint configuration.
-
-Describe the user-visible change, public types and styling impact. Include
-the commands you ran, evidence for visual changes and the steps to reproduce
-any bug. Use synthetic fixtures. For dependency updates, run
-`npm run lint:security` and `npm --prefix website audit`. Review both reports.
-[Dependabot](.github/dependabot.yml) proposes weekly version updates for
-the two npm trees and GitHub Actions against `develop`. Review security
-updates separately on the default branch. Check the target branch before
-merging any dependency PR.
-The glob override is scoped to the current Storybook docgen plugin.
-Remove it when the plugin accepts the patched glob version directly.
+Use Conventional Commits such as `fix(image): preserve the forwarded ref`.
+The hooks run lint and validate the commit message. Describe what changed
+for users and list the tests you ran. Include screenshots for visual changes
+and explain any changes to the public API or migration steps.

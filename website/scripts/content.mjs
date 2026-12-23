@@ -122,12 +122,9 @@ checkReference(
   await read('src/types/attachment.ts'),
 );
 
-const changes = (await read('CHANGELOG.md'))
-  .replace(/^# Changelog\n/, '---\ntitle: Changelog\n---\n')
-  .replace('README.md#reply-and-send-a-file', '/guides/attachments/')
-  .replace(
-    'README.md#exchange-messages-over-http',
-    '/playground/#exchange-messages-over-http',
-  );
+const changes = (await read('CHANGELOG.md')).replace(
+  /^# Changelog\n/,
+  '---\ntitle: Changelog\n---\n',
+);
 await writeFile(resolve(output, 'changelog.md'), changes);
 console.log('Prepared ' + order + ' component pages and the changelog.');

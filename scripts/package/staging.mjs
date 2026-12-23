@@ -12,8 +12,10 @@ import { installWidgetRoutes } from './widget-routes.mjs';
 export async function checkDelivery(version, archive, directory) {
   const script = '/chats/' + version + '/widget.js';
   const widget = readFileSync(join(directory, 'dist/widget.js'));
-  const tag =
-    '<!doctype html><meta charset="utf-8"><script defer src="/widget.js" data-widget-id="store" data-api="/support"></script>';
+  const readme = readFileSync(join(directory, 'README.md'), 'utf8');
+  const example = readme.match(/```html\r?\n([\s\S]*?)\r?\n```/);
+  assert(example, 'Missing the README widget example');
+  const tag = '<!doctype html><meta charset="utf-8">' + example[1];
   let active = true;
   let loads = 0;
   let browser;

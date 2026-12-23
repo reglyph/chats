@@ -3,24 +3,23 @@ export default function HttpDemo({ hidden }: { hidden: boolean }) {
     <section hidden={hidden} aria-label="HTTP setup">
       <h2>Run the HTTP demo locally</h2>
       <p>
-        This example connects a visitor and an agent to a temporary server. Run{' '}
-        <code>npm run demo</code> in the{' '}
+        To exchange messages between a visitor and an agent, start the{' '}
         <a
-          href="https://github.com/reglyph/landing/tree/master/playground"
+          href="https://github.com/reglyph/landing/tree/develop/playground"
           target="_blank"
           rel="noopener"
         >
-          landing playground
+          standalone playground
         </a>{' '}
-        and open the visitor URL printed in your terminal.
+        with its local server. Follow the setup guide to open both views.
       </p>
       <a
-        href="/guides/connecting-your-api/"
+        href="../../guides/connecting-your-api/#run-the-local-demo"
         target="_blank"
         rel="noopener"
         style={{ color: '#7baaff', textDecoration: 'underline' }}
       >
-        Read the API guide ↗
+        Open the setup guide ↗
       </a>
     </section>
   );

@@ -51,7 +51,7 @@ cancellation and [SPA navigation](widget/lifecycle.spec.ts).
 
 ## Landing integration
 
-The [landing playground](https://github.com/reglyph/landing/tree/master/playground) has its own lockfile and Playwright
+The [landing playground](https://github.com/reglyph/landing/tree/develop/playground) has its own lockfile and Playwright
 configuration. Install the candidate archive there. Run `npm test` for the
 HTTP contract and `npm run test:e2e` and `npm run test:widget` sequentially
 for real exchanges across clients, both wire formats and plain HTML pages.

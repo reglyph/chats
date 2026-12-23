@@ -1,144 +1,121 @@
 # Releasing @reglyph/chats
 
-A push to `master` starts the [publication workflow](.github/workflows/npm.yml).
-Treat merging to that branch as the release decision. A PR or a push to
-`develop` runs checks without publishing. See the [0.19.0 verification
-report](reports/0.19.0.md) for the original checks and the
-[pre-release refactor report](reports/pre-release-refactor.md) for the latest local results.
+A push to `master` in `reglyph/chats` starts
+[Publish to npm](.github/workflows/npm.yml). Pull requests and pushes to
+`develop` run [checks](.github/workflows/checks.yml) without publishing.
+The publish job uses the same archive the browser and consumer jobs tested.
 
-## Rehearse locally
+## One-time setup
 
-Use a fresh checkout, the library's pinned Node version, npm, Git, `tar`
-and Playwright browsers. Allow npm registry reads. Run at the repository root.
+1. Configure the [GitHub environment](https://github.com/reglyph/chats/settings/environments)
+   named `npm` to allow deployments from `master`.
+2. Configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers/)
+   in the settings for [@reglyph/chats](https://www.npmjs.com/package/@reglyph/chats).
+   Select GitHub Actions, owner `reglyph`, repository `chats`, workflow
+   `npm.yml` and environment `npm`. Allow direct publishing.
+3. Confirm that the publish job has `id-token: write`. It authenticates
+   with OIDC. Keep npm tokens out of the workflow.
+
+## Prepare a version
+
+Create `release/<version>` from `develop`. Review the
+[changes since master](https://github.com/reglyph/chats/compare/master...develop)
+and update the [changelog](CHANGELOG.md), [README](README.md) and
+[migration guide](website/src/content/docs/migration.md).
+
+The manifest and lockfile set the starting version for a release line.
+For a new line, run a command such as `npm version 0.20.0 --no-git-tag-version`.
+The [version planner](scripts/package/release.mjs) uses that version when
+it exceeds every stable release on npm. For subsequent pushes on the
+same line, it increments the highest stable patch. CI stamps the version
+and `gitHead` in its checkout before building. It leaves the repository
+version unchanged. Re-running a published commit skips the upload.
+
+## Test the package
+
+Follow the [contributor setup](CONTRIBUTING.md#run-the-library-locally)
+and [pull request checks](CONTRIBUTING.md#before-opening-a-pull-request).
+Verify the [documentation build and browser preview](website/README.md#build-and-preview).
+Use a clean checkout with Git, tar, Playwright and access to npm.
 
 ```sh
-npm ci --no-audit
-npm run playwright:install
 npm run test:release
-npm run rehearse:release
-```
-
-The [rehearsal](scripts/package/rehearse.mjs) selects the first unused
-`-rc.N` for the unpublished version in the manifest. It copies build inputs
-to a temporary directory, runs a clean install and builds twice. It leaves
-the source manifest, lockfile, branches, tags and npm registry unchanged.
-It runs `npm publish --dry-run` with `next` for the candidate and `latest`
-for the stable archive. This tests packaging only. It cannot verify OIDC
-authorization.
-
-For each archive it runs the README and expanded examples in clean React
-18.3.1 and 19.1.0 projects, checks the API guide's TypeScript mapper, tests
-SSR and verifies the script over loopback HTTP. The browser sends a message,
-reloads the conversation, destroys the widget and follows a fallback link on
-a page with the tag disabled. It then checks the 0.2.0 app with the published
-package. The two archives must contain identical files apart from version
-literals in `package.json` and `dist/widget.js`.
-
-Find the two tarballs and `checksums.json` in `npm-package/rehearsal/`.
-Inspect the source digest, SHA-512 archive integrities and SHA-256 script
-integrities. When the report says `dirty: true`, the source includes local
-changes. Repeat on the approved clean commit to record its `gitHead`.
-Use the newly produced files only after the command succeeds.
-
-Install the documentation dependencies with `npm --prefix website ci`. In a POSIX
-shell, test a specific build with the commands below. In PowerShell, assign
-the absolute path to `$env:REGLYPH_ARCHIVE` before running the widget suite.
-
-```sh
-REGLYPH_ARCHIVE="$PWD/npm-package/rehearsal/reglyph-chats-0.19.0.tgz" npm run test:widget
-npm run test:e2e
-npm run playwright:docker
 npm run build
+npm run pack:release
+npm run test:package
+npm run test:package -- --legacy
+npm run test:widget
 npm run test:performance
 ```
 
-Repeat the widget test for the RC. The widget suite uses intercepted requests. The other E2E tests cover the documentation playground. Run `npm run test:performance -- --chrome`
-on a fixed machine with Chrome installed to compare input latency.
+For an **unpublished manifest version**, run `npm run rehearse:release`.
+The rehearsal builds the first free `-rc.N` and the stable version in
+a temporary directory. It checks both archives with React 18.3.1 and
+19.1.0, runs the README widget over HTTP and compares file contents.
+Only version strings in the manifest and widget may differ.
+The npm dry runs check package contents. Only the publish job can verify OIDC.
 
-## Record the independent checks
+Inspect `npm-package/rehearsal/checksums.json` for the source commit,
+working tree status, SHA-512 archive integrities and SHA-256 script hashes.
+To exercise a particular archive, set `REGLYPH_ARCHIVE` to its absolute
+path before running `npm run test:widget`. Repeat for both archives.
+For automatic patches, use the workflow's `npm-package` artifact to verify
+the final version.
 
-Use synthetic data and record the commit, archive integrity, OS and browser
-versions, device or reader, time, observed result and any help required.
-Record problems against the relevant acceptance ID and repeat after fixes.
+## Review the integration
 
-### Keyboard, speech and phone (A18)
+Record results against the commit, package integrity, browser, device and
+assistive technology used. Keep test messages and accounts synthetic.
 
-1. Run `npm run demo` in the [landing playground](https://github.com/reglyph/landing/tree/master/playground) with the candidate installed. Open the [visitor](http://127.0.0.1:5189/plain-html/)
-   and [agent](http://127.0.0.1:5189/?view=http&identity=agent) in separate
-   windows. In the agent inbox, Tab to search, type **Alex**, then press
-   Enter to open **Alex Morgan**. Check that Tab skips conversation rows
-   and repeated Reply buttons. Try the steps in both themes.
-2. With a keyboard and NVDA or VoiceOver, open support, tab to the editor
-   and type a draft. Send one reply from the agent. Record what you hear.
-   The reader should announce the new text once. Check that loading older
-   history and updating a receipt do not replay messages. The draft and
-   focus should stay in place. From the draft, press Alt+↑ to reach Reply.
-   Use the arrow keys to browse replies and check that the reader announces
-   the corresponding message. Escape should return to the draft. Press
-   Escape again to return focus to the launcher.
-3. On a real phone use a test site serving the pinned script and a test API.
-   The demo binds to loopback. Keep the synthetic service private.
-   Test typing, multiline input, sending, retrying after an interruption,
-   rotation and dismissing the keyboard. Check the labels, caret and
-   keyboard focus indicator. The editor and send action should stay usable
-   above the on-screen keyboard.
+- Have another developer install the archive in a clean app and follow
+  both quick starts. Confirm that a failed upload keeps the draft.
+- Use the [visitor and agent demo](examples/README.md#exchange-messages-over-http)
+  to test replies, lost confirmations, retries and sign-out. Confirm that
+  retries never duplicate a message and that changing users clears the
+  previous session.
+- Use a keyboard with NVDA or VoiceOver in both themes. Search and open a
+  conversation, type a draft and receive a reply. Check that the reply is
+  announced once and the draft keeps focus. Use Alt+↑ to reach replies
+  and Escape to return. Loading older history should stay quiet.
+- On a phone, check typing, sending, retrying and rotating the screen
+  with the keyboard open. Keep the editor and send action visible.
 
-### Installation and contribution (A20)
+Resolve any lost or duplicated messages, cross-session data, broken installs
+or focus regressions before release.
 
-Give an independent developer the tarball, README, test service and a
-prepared host page. Let them follow the instructions without coaching.
+## Publish and verify
 
-- Time the first React send after dependency installation (target 15 minutes).
-  Change one instance's theme, then replace the sample
-  [receipt uploader](scripts/package/consumer.tsx). Confirm a rejected
-  upload preserves the draft.
-- With the API and static assets ready, time the first send via
-  [one script tag](website/src/content/docs/getting-started/html-quick-start.md)
-  (target 5 minutes). Check the reply in the agent window. Record time
-  spent adapting a different response format separately.
-- Ask a new contributor to try the
-  [Avatar exercise](CONTRIBUTING.md#first-contribution-exercise).
-  Collect their story, ref test, snapshot diff, commands and questions.
-  Correct instructions that needed explanation and have the contributor retry.
+1. Merge the reviewed release into `master` and bring the changes back
+   to `develop`. Watch [GitHub Actions](https://github.com/reglyph/chats/actions/workflows/npm.yml)
+   for the exact commit. All checks must pass before publishing.
+2. The workflow verifies the archive name, version, commit and SHA-512,
+   uploads it to npm, then checks the registry response. If an upload
+   was interrupted, check the registry before retrying. Re-run the full
+   workflow if its artifacts have expired.
+3. Substitute the version reported by CI in these commands. Compare
+   `gitHead` and `dist.integrity` with the workflow commit and artifact.
 
-## Approve and verify
+```sh
+npm view @reglyph/chats@0.19.0 version gitHead dist.integrity
+npm view @reglyph/chats dist-tags
+```
 
-1. Review the current [master to develop comparison](https://github.com/reglyph/chats/compare/master...develop).
-   [PR #1](https://github.com/reglyph/chats/pull/1) closed without merging.
-   Review the actual release head and confirm the old token-based
-   `publish.yml` is absent from the merge result. Review the changelog,
-   migration guide, [setup](CONTRIBUTING.md#one-time-setup), npm trusted
-   publisher, environment and version before authorizing a merge.
-2. Require passing checks on the final source and complete the independent
-   checks above. Stop for lost messages, duplicate idempotent writes, leaked
-   data across sessions, broken installation, unexpected focus changes or
-   any unresolved blocking regression. Preserve the final CI artifacts.
-3. After approval, the workflow on `master` selects the unused stable version,
-   stamps the checkout, checks the actual tarball and publishes that artifact.
-   The first release starts at 0.19.0. A later push on that line normally
-   increments the patch. A manual upload of the local rehearsal files is
-   unnecessary. CI stamps the actual commit, so use CI's integrity for npm.
-4. Verify `npm view @reglyph/chats@0.19.0 version gitHead dist.integrity` and
-   `npm view @reglyph/chats dist-tags`. Substitute the version reported by CI.
-   Install that version in a clean app and run the README example.
-   Serve its `widget.js` and `THIRD_PARTY_NOTICES.txt` at a versioned path.
-   Check the served script bytes against the archive and confirm
-   `window.ReglyphChats.version` before switching your site to that URL.
+Install that exact version in a clean app and try the README. For self-hosted
+widgets, serve `widget.js` and `THIRD_PARTY_NOTICES.txt` together at a
+versioned path. Verify the served bytes and `window.ReglyphChats.version`
+before switching traffic.
 
-## Roll back the first release
+## Roll back
 
-1. Pause merges into `master`. Keep the old and new artifacts available.
-2. Disable the tag, destroy any live handle and enable the verified fallback
-   contact link. Version 0.2.0 has no standalone script. On later releases
-   restore the previous versioned script and matching service contract.
-3. Restore the last compatible application artifact, or restore its source
-   and lockfile, pin `@reglyph/chats@0.2.0` and rebuild. Verify the legacy
-   JSX, contact page and sign-out flow. A registry tag change alone cannot
-   repair an already deployed bundle.
-4. An authorized npm maintainer can restore the old default with
-   `npm dist-tag add @reglyph/chats@0.2.0 latest`. Verify the tag and
-   tell consumers which exact version to pin. Semver ranges and existing
-   lockfiles can still resolve the affected package.
-5. Assign the fix a version above every published stable version and
-   repeat the checks. The release planner stops ordinary patch increments
-   after a rollback. Never reuse a published version.
+1. Pause merges into `master`. Restore the last working application and
+   lockfile. Pin the known-good package version and rebuild if needed.
+2. Destroy live widgets and restore the previous script with its compatible
+   API. When rolling back to 0.2.0, remove the tag and restore a contact
+   link. That version has no standalone widget.
+3. An npm maintainer can restore the default with
+   `npm dist-tag add @reglyph/chats@0.2.0 latest` using the verified
+   version. Check `dist-tags` and tell consumers which version to pin.
+   Existing lockfiles and semver ranges can still select the affected build.
+4. Rolling back `latest` stops automatic patch increments. Set a reviewed
+   fix to a version above every published stable version and repeat the
+   checks. Never reuse a published version.

@@ -2,10 +2,11 @@
 
 # Reglyph Chats
 
-Build a React chat, a searchable inbox or a standalone HTML support widget.
-Your app handles authentication, message delivery and storage.
+Build a conversation view, a searchable inbox or a support panel with React.
+For a plain HTML page, [embed the support widget](#standalone-support-widget)
+with one script tag.
 
-[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://docs.reglyph.dev/chats/changelog/)
+[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://github.com/reglyph/chats/blob/master/CHANGELOG.md)
 
 ## Quick start
 
@@ -13,12 +14,19 @@ Your app handles authentication, message delivery and storage.
 npm install @reglyph/chats
 ```
 
-Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and a
-bundler that supports ESM and CSS imports. TypeScript declarations are included.
-See [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/) or [upgrade from 0.2.0](https://docs.reglyph.dev/chats/migration/).
+Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and an
+ESM bundler with CSS support. The package includes TypeScript declarations.
+See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/).
 
-Save this as `Chat.tsx` and render `<Chat />` on the client. Press **Enter**
-to send the first message. Reloading clears the local history.
+**Upgrading from 0.2.0?** Import `@reglyph/chats/styles.css` once in your app
+entry point. Existing `Message.Sender` and `Message.Body` markup still works.
+See the [migration guide](https://docs.reglyph.dev/chats/migration/).
+
+### React
+
+Save this as `Chat.tsx` and render `<Chat />` on localhost or HTTPS. Press
+**Enter** to send the draft or **Shift+Enter** for a new line. This example
+stores messages in React state, so reloading clears the conversation.
 
 ```tsx
 import { useState } from 'react';
@@ -57,9 +65,33 @@ export function Chat() {
 }
 ```
 
-Give the container a height so the list can scroll. Import the stylesheet
-once for the built-in themes. When you [connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/),
-keep each message ID stable and clear the draft once your app accepts it.
+Give the container a height so the list can scroll. The React components
+leave authentication, delivery and storage to your app. When you
+[connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/),
+keep the row ID stable across retries and confirmations. Clear the controlled
+draft only when your app accepts the message.
+
+### Standalone support widget
+
+[Copy the script and notices](https://docs.reglyph.dev/chats/html-widget/installation/#copy-the-widget)
+from the installed package's `dist/` directory to your static assets.
+Serve `widget.js` at the URL below and point `data-api` at your
+[support API](https://github.com/reglyph/chats/blob/master/website/src/content/docs/html-widget/http-api.md).
+
+```html
+<script
+  defer
+  src="/widget.js"
+  data-widget-id="store"
+  data-api="/api/support"
+></script>
+```
+
+The script includes React and its own styles. Opening the panel starts a
+session and loads the conversation. To use different endpoints, mount the
+widget with a [custom adapter](https://docs.reglyph.dev/chats/html-widget/javascript-api/#connect-a-custom-api).
+On sign-out, call `window.ReglyphChats?.get('store')?.destroy()`. Minimizing
+the panel keeps the session and draft.
 
 ## Components and styling
 
@@ -97,14 +129,16 @@ Set `theme="dark"` and `accent="mint"` on `ChatContainer`, override
 ## Examples
 
 - [Keep drafts when switching conversations](https://docs.reglyph.dev/chats/guides/in-app-chat/)
-- <a name="exchange-messages-over-http"></a>[Exchange messages between a visitor and an agent](https://docs.reglyph.dev/chats/guides/connecting-your-api/#run-the-local-demo)
-- <a name="reply-and-send-a-file"></a>[Upload files and retry failed uploads](https://docs.reglyph.dev/chats/guides/attachments/)
+- [Exchange messages between a visitor and an agent](https://docs.reglyph.dev/chats/guides/connecting-your-api/#run-the-local-demo)
+- [Upload files and retry failed uploads](https://docs.reglyph.dev/chats/guides/attachments/)
 - [Add a support panel to a React app](https://docs.reglyph.dev/chats/guides/support-widget/)
-- <a name="standalone-support-widget"></a>[Serve the standalone widget on a plain HTML page](https://docs.reglyph.dev/chats/getting-started/html-quick-start/)
+- [Try the standalone widget in your browser](https://docs.reglyph.dev/chats/getting-started/html-quick-start/)
 
 ## Contributing
 
-<a name="run-the-playground-inside-the-reglyph-landing-page"></a>See the [repository examples](https://github.com/reglyph/chats/tree/master/examples) and [contributing guide](https://github.com/reglyph/chats/blob/master/CONTRIBUTING.md).
+Browse the [examples](https://github.com/reglyph/chats/tree/master/examples)
+or follow the [contributing guide](https://github.com/reglyph/chats/blob/master/CONTRIBUTING.md)
+to run Storybook and the test suites locally.
 
 ## License
 

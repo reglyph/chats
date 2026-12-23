@@ -11,8 +11,9 @@ npm install @reglyph/chats
 
 [Copy the widget and notices](/html-widget/installation/#copy-the-widget) to
 your static assets. Serve the script at `/widget.js` and implement the
-[standard routes](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md#standalone-widget)
-under `/api/support`.
+[HTTP routes](/html-widget/http-api/) under `/api/support`. The package
+provides the browser script. Your service handles authentication and stores
+the messages.
 
 ```html
 <script
@@ -28,8 +29,8 @@ and loads the conversation. For another API format, [mount with a custom adapter
 
 ## Try the panel
 
-Open support, send a message and press **Escape** to minimize the panel.
-This demo uses an in-memory adapter. Reloading clears the conversation.
+Open support below, send a message and press **Escape** to minimize the panel.
+The example runs entirely in your browser. Reloading clears the conversation.
 
 <iframe title="Local support chat" src="/demos/widget/" width="100%" height="608"></iframe>
 

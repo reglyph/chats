@@ -15,7 +15,7 @@ Use the paperclip to pick photos and documents together. You can also paste a sc
 
 ## Usage
 
-Set `withAttachments` on [ChatInput](/components/chat-input/#files). The built-in picker accepts up to ten files of 10 MiB each by default. Change these limits with `filePolicy`. Selection alone makes no network requests.
+Set `withAttachments` on [ChatInput](/components/chat-input/#files). The built-in picker accepts up to ten nonempty files of 10 MiB each by default. A custom `filePolicy` replaces these limits. Include `maxFiles` to keep a limit on the number of files. Selection alone makes no network requests.
 
 ```tsx
 <ChatInput
@@ -33,7 +33,7 @@ Use `files.map(createLocalAttachment)` from `@reglyph/chats` to create local pre
 
 ## Upload before sending
 
-Pass `attachments` and `onFilesSelect` to manage uploads in your app. Validate every selected file on the server. Keep each upload in selection order even if the responses arrive out of order.
+Pass `attachments` and `onFilesSelect` to manage uploads in your app. The composer checks the total file count. Check each file's size and type in your upload handler and validate it on the server. Preserve the selection order even if responses arrive out of order.
 
 ```tsx
 import { ChatInput } from '@reglyph/chats';

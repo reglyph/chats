@@ -1,8 +1,9 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const root = resolve(import.meta.dirname, '../dist');
+const repository = resolve(import.meta.dirname, '../..');
 const files = new Set(
   (await readdir(root, { recursive: true })).map((path) =>
     path.split(sep).join('/'),
@@ -74,6 +75,19 @@ for (const file of files) {
       node.getAttribute('href') ?? node.getAttribute('src'),
       doc.baseURI,
     );
+    if (url.origin === 'https://github.com') {
+      const source = url.pathname.match(
+        /^\/reglyph\/chats\/blob\/master\/(.+)$/,
+      );
+      if (source) {
+        const path = resolve(repository, decodeURIComponent(source[1]));
+        if (
+          !path.startsWith(repository + sep) ||
+          !(await stat(path).catch(() => null))?.isFile()
+        )
+          throw new Error(file + ' links to missing source ' + url.href);
+      }
+    }
     if (url.origin !== origin) continue;
     const target =
       url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');

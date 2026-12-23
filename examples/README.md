@@ -10,13 +10,14 @@ Install the package in your app.
 npm install @reglyph/chats
 ```
 
-Start with [Chat.tsx](../README.md#quick-start). Use matching `react` and
+Start with [Chat.tsx](../README.md#react). Use matching `react` and
 `react-dom` versions (`^18.3.1` or `^19.1.0`). Import components and types
 from `@reglyph/chats` and load `@reglyph/chats/styles.css` once.
 
 Browse the [documentation examples](../website/src/examples) for each component.
-The [landing playground](https://github.com/reglyph/landing/tree/master/playground) contains the full editor and the
-[standalone widget examples](https://github.com/reglyph/landing/tree/master/playground/demo/plain-html).
+For plain HTML, try the [script tag](../README.md#standalone-support-widget)
+with the [HTTP API](../website/src/content/docs/html-widget/http-api.md)
+or use the [in-memory adapter](../website/public/widget-demo.js).
 
 ## Compose an inbox and a React support widget
 
@@ -51,9 +52,15 @@ preview the documentation playground.
 
 ## Exchange messages over HTTP
 
-Install the library in the [landing playground](https://github.com/reglyph/landing/tree/master/playground) and run
-`npm run demo` there. Open the visitor URL and select **Open as agent**.
-The [local server](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md) keeps synthetic messages and files
-in memory. The [sample client](https://github.com/reglyph/landing/blob/master/playground/demo/client/client.ts) supports two wire formats.
+The [landing playground](https://github.com/reglyph/landing/tree/develop/playground)
+contains a visitor chat, an agent inbox and a
+[standalone widget](https://github.com/reglyph/landing/tree/develop/playground/demo/plain-html).
+Follow the [setup instructions](../website/src/content/docs/guides/connecting-your-api.md#run-the-local-demo).
+Open the visitor URL and select **Open as agent**.
+
+The [local server](https://github.com/reglyph/landing/blob/develop/playground/demo/api/README.md)
+keeps synthetic messages and files in memory. The
+[sample client](https://github.com/reglyph/landing/blob/develop/playground/demo/client/client.ts)
+supports two wire formats.
 Use the [API guide](https://docs.reglyph.dev/chats/guides/connecting-your-api/)
 when integrating a real service.

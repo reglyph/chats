@@ -14,8 +14,9 @@ npm run dev
 Open the URL printed by Astro. React demos use the library source through
 Vite aliases, so no published package or prebuilt library is needed.
 
-The site pins `css-what` to a patched release for SVG processing. Remove
-the override once both `svgo` and `css-select` accept version 8.1 or later.
+For SVG processing, the site overrides `css-what` to 8.1 or later and
+`css-select` to 7.x under `svgo@4.1.0` so npm can resolve `domutils@4.1.2`.
+Review these overrides when updating SVGO.
 
 ## Build and preview
 
@@ -29,8 +30,9 @@ npm run test:preview
 npm run preview
 ```
 
-The preview test uses Chromium from the root Playwright installation.
-It switches example variants, checks local times after hydration and opens
+The link check verifies built routes, anchors and links to source files
+against the current checkout. The preview test uses Chromium from the root
+Playwright installation. It switches example variants, checks local times after hydration and opens
 the HTTP tab and both HTTP deep links. It also checks that the static
 Performance demo loads 3,000 messages with a bounded number of mounted rows.
 
@@ -69,6 +71,7 @@ to produce `public/demos/playground/`. The [static HTML demo](src/examples/widge
 loads the widget with an [in-memory adapter](public/widget-demo.js).
 Open support, send a local message and press **Escape** to check focus recovery.
 
-The HTTP tab links to the [standalone example](https://github.com/reglyph/landing/tree/master/playground). Run
-`npm run demo` in that project's `playground/` directory. The documentation
-build works without the landing checkout or a running server.
+The HTTP tab links to a [separate playground](https://github.com/reglyph/landing/tree/develop/playground).
+Follow the [setup guide](src/content/docs/guides/connecting-your-api.md#run-the-local-demo)
+to run its visitor and agent views. Building the documentation requires
+only this repository.

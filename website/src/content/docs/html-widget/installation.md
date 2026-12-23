@@ -41,8 +41,10 @@ React, styles and icons are bundled.
 ></script>
 ```
 
-Point `data-api` at a [compatible API](/html-widget/configuration/#site-and-api-policies)
+Point `data-api` at a [compatible API](/html-widget/http-api/)
 or [mount with your own adapter](/html-widget/javascript-api/#connect-a-custom-api).
+On sign-out, [destroy the instance](/html-widget/javascript-api/#manual-mounting)
+to clear the previous user's draft and history.
 
 ## Verify the result
 

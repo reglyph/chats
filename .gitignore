@@ -13,6 +13,7 @@ dist-ssr
 *.local
 /docs/
 /npm-package/
+/output/
 
 # Editor directories and files
 .vscode/*

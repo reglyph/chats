@@ -5,7 +5,9 @@ description: Map server messages to React rows, handle acknowledgments and test 
 
 The React components render data and call your handlers. Use your existing
 HTTP client or real-time connection for delivery. The standalone
-[HTML widget](/html-widget/installation/) has its own API contract.
+[HTML widget](/html-widget/installation/) accepts a
+[standard HTTP API](/html-widget/http-api/) or a
+[custom adapter](/html-widget/javascript-api/#connect-a-custom-api).
 
 ## Map your service to the UI
 
@@ -28,11 +30,11 @@ export function toRow(
     id: rowId,
     text: record.unavailable ? '' : record.body,
     createdAt: record.createdAt,
-    unavailable: record.unavailable,
+    unavailable: record.unavailable ?? false,
   };
   if (record.kind === 'system') return { ...row, type: 'system' };
   if (record.senderId !== viewerId) return { ...row, type: 'incoming' };
-  return { ...row, type: 'outgoing', delivery: record.delivery };
+  return { ...row, type: 'outgoing', delivery: record.delivery ?? 'sent' };
 }
 ```
 
@@ -53,11 +55,15 @@ conversation. Cancel obsolete requests when the user signs out.
 
 ## Run the local demo
 
-The [landing playground](https://github.com/reglyph/landing/tree/master/playground) includes a sample client and a temporary server. From its `playground/` directory, run the following commands.
+The [standalone playground](https://github.com/reglyph/landing/tree/develop/playground)
+includes a sample client and an in-memory server. To try the visitor and
+agent views, clone the example and start both services.
 
 ```sh
+git clone --branch develop --single-branch https://github.com/reglyph/landing.git
+cd landing/playground
 npm ci
-npm install --no-save @reglyph/chats
+npm install --no-save @reglyph/chats@0.19
 npm run demo
 ```
 
@@ -67,6 +73,6 @@ try [pagination](/guides/message-history/) or a
 [lost confirmation](/guides/error-handling/#simulate-a-lost-confirmation).
 Use sample data only. Restarting the server clears messages and files.
 
-See the [HTTP routes and payloads](https://github.com/reglyph/landing/blob/master/playground/demo/api/README.md#wire-contract)
-and the [reference client](https://github.com/reglyph/landing/blob/master/playground/demo/client/client.ts).
-Both are repository examples, separate from the npm package.
+The [sample server](https://github.com/reglyph/landing/blob/develop/playground/demo/api/README.md#wire-contract)
+and [reference client](https://github.com/reglyph/landing/blob/develop/playground/demo/client/client.ts)
+support two response formats. Both examples live outside the npm package.

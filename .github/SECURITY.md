@@ -13,6 +13,6 @@ synthetic messages and your own test accounts. Omit real customer data,
 credentials, cookies and unredacted logs.
 
 For a service operated by another organization, report issues in its
-authentication or storage directly to that operator. The repository's
-local HTTP demo uses selectable test identities and in-memory data.
-Keep it on a development machine.
+authentication or storage directly to that operator. The
+[example HTTP server](https://github.com/reglyph/landing/tree/develop/playground/demo/api)
+uses selectable test identities and in-memory data. Keep it on a development machine.

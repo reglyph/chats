@@ -53,7 +53,7 @@ alone preserves the previous user's data.
 
 Implement `SupportAdapter` to use your own endpoints and authentication.
 Load `widget.js` with `data-auto="false"` before calling `startSupport`.
-The [guest adapter](https://github.com/reglyph/landing/blob/master/playground/demo/plain-html/adapter.js)
+The [guest adapter](https://github.com/reglyph/landing/blob/develop/playground/demo/plain-html/adapter.js)
 shows a working integration with the [local demo](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent).
 
 ```ts
@@ -78,8 +78,11 @@ export function startSupport(adapter: SupportAdapter): WidgetHandle {
 Return stable IDs, positive `seq` and `version` values, ISO timestamps and
 plain text. A single-file policy uses `attachmentId`. A policy allowing
 multiple files uses ordered `attachmentIds`. Honor each request's `signal`.
-Reject with `AdapterError` to distinguish session expiry, conversation or
-resource denial and operation errors. Set `rejected: true` only when a write
-definitely did not happen. The widget offers a history check for uncertain
-sends. See the [type definitions](https://github.com/reglyph/chats/blob/master/src/widget/types.ts)
+Reject with an object matching `AdapterError` to distinguish session expiry,
+conversation or resource denial and operation errors. Set `rejected: true`
+only when the service confirms that it did not save the message. For an
+uncertain send, the widget can check history or retry an idempotent write.
+
+See the [adapter types](https://github.com/reglyph/chats/blob/master/src/types/transport.ts),
+[widget options and handles](https://github.com/reglyph/chats/blob/master/src/widget/types/common.ts)
 and [error handling guide](/guides/error-handling/).

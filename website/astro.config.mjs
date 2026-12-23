@@ -72,6 +72,7 @@ export default defineConfig({
           items: [
             'html-widget/installation',
             'html-widget/configuration',
+            'html-widget/http-api',
             'html-widget/javascript-api',
             'html-widget/events',
           ],
