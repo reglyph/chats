@@ -28,6 +28,10 @@ Render `<Help unread={0} />` near the root of your app. Pressing **Escape**
 minimizes the panel and restores launcher focus. Children stay mounted,
 so the draft survives reopening.
 
+The panel takes focus when it opens unless a child already has focus.
+To focus the message field on each open, pass `open` into your chat component
+and use `autoFocus={open}` on [ChatInput](/components/chat-input/).
+
 ## Add a custom launcher
 
 Pass `renderLauncher` to `SupportWidget`. Spread `buttonProps` to preserve

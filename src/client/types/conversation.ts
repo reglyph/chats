@@ -25,5 +25,5 @@ export interface Conversation {
   error?: AdapterError;
   olderError?: AdapterError;
   updateError?: AdapterError;
-  readError?: AdapterError;
+  readError?: AdapterError & { messageId: string };
 }

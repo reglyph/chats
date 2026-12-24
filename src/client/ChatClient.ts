@@ -1,4 +1,4 @@
-import { markRead } from './conversations/markRead.js';
+import { lastIncoming, markRead } from './conversations/markRead.js';
 import { sendMessage } from './messages/send.js';
 import { uploadFile } from './attachments/upload.js';
 import { poll } from './conversations/poll.js';
@@ -74,7 +74,11 @@ export class ChatClient {
     if (reply && dialog.revoked.has(reply.id))
       dialog.state.replyTo = { id: reply.id, state: 'unavailable' };
     if (patch.rows || 'readError' in patch) {
-      dialog.state.unreadCount = dialog.state.rows.filter(
+      // A failure only blocks another automatic attempt for the same marker.
+      const { rows, readError } = dialog.state;
+      if (readError && lastIncoming(rows)?.id !== readError.messageId)
+        dialog.state.readError = undefined;
+      dialog.state.unreadCount = rows.filter(
         ({ message, remote }) =>
           message.type === 'incoming' &&
           !message.unavailable &&
@@ -271,10 +275,9 @@ export class ChatClient {
     this.updateFiles(dialog);
   }
 
-  retryDownload(id: string) {
+  download(id: string) {
     const dialog = this.active;
-    if (dialog?.downloads.retry(id))
-      this.update(dialog, { rows: dialog.state.rows });
+    if (dialog) dialog.downloads.request(id, this.actions, dialog);
   }
 
   async selectFile(file: File, onUpload?: Upload) {

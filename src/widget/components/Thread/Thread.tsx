@@ -11,11 +11,12 @@ import type { ChatClient, Conversation } from '../../../client/index.js';
 import type { WidgetLabels } from '../../types/common.js';
 import { composerLabels } from '../../constants/labels.js';
 import { useReadReceipts } from '../../hooks/useReadReceipts.js';
+import { FileRequest } from './FileRequest.js';
 
 interface ThreadProps {
   client: ChatClient;
   state: Conversation;
-  labels: WidgetLabels;
+  labels: Required<WidgetLabels>;
   uploads: boolean;
   connected: boolean;
   anchors: Map<string, MessageAnchor>;
@@ -88,15 +89,14 @@ export function Thread({
         const status = byKey.get(message.id)?.downloads?.get(attachment.id);
         if (status === 'loading')
           return <Loader compact label={labels.loadingFile} />;
-        if (status !== 'retry') return defaultNode;
+        if (!status) return defaultNode;
         return (
-          <button
-            type="button"
-            className="rg-widget-action"
-            onClick={() => client.retryDownload(attachment.id)}
-          >
-            {labels.retryDownload} <bdi>{attachment.name}</bdi>
-          </button>
+          <FileRequest
+            client={client}
+            file={attachment}
+            preview={connected && status === 'preview'}
+            label={status === 'retry' ? labels.retryDownload : labels.loadFile}
+          />
         );
       },
       renderMeta({ message, defaultNode }) {
@@ -116,13 +116,15 @@ export function Thread({
             >
               {rejected === 'replyTo'
                 ? labels.editWithoutQuote
-                : labels.editWithoutFiles}
+                : rejected === 'attachment'
+                  ? labels.editWithoutFiles
+                  : labels.editMessage}
             </button>
           </>
         );
       },
     } satisfies Partial<MessageListProps>;
-  }, [client, labels, rows, busy]);
+  }, [client, labels, rows, busy, connected]);
 
   const checkHistory = useCallback(
     () => void client.history('check'),

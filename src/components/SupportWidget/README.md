@@ -20,6 +20,11 @@ export function Help({ children }: { children: ReactNode }) {
 
 Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape closes the panel and restores launcher focus. Keep receiving updates while minimized.
 
+Opening the panel focuses it unless a child already has focus. To start
+typing on each open, pass the same `open` value to
+[ChatInput](../ChatInput/README.md) as `autoFocus={open}`. The input stays
+mounted while minimized, so a constant `autoFocus` only runs on mount.
+
 ## Custom launcher
 
 Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.

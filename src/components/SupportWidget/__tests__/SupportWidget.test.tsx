@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ChatContainer } from '../../ChatContainer/index.js';
+import { ChatInput } from '../../ChatInput/index.js';
 import { SupportWidget } from '../index.js';
 
 function Conversation() {
@@ -80,6 +81,33 @@ it('opens and minimizes a nonmodal chat without submitting the host form or losi
   fireEvent.click(launcher);
   expect(launcher).toHaveFocus();
   expect(submit).not.toHaveBeenCalled();
+});
+
+it('keeps focus in the composer when the panel opens and reopens', () => {
+  function Help() {
+    const [open, setOpen] = useState(false);
+    return (
+      <SupportWidget open={open} onOpenChange={setOpen}>
+        <ChatContainer>
+          <ChatInput
+            autoFocus={open}
+            value="Draft"
+            onValueChange={vi.fn()}
+            onSend={vi.fn()}
+          />
+        </ChatContainer>
+      </SupportWidget>
+    );
+  }
+  render(<Help />);
+  const launcher = screen.getByRole('button', { name: 'Open support' });
+  fireEvent.click(launcher);
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveFocus();
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(launcher).toHaveFocus();
+  fireEvent.click(launcher);
+  expect(input).toHaveFocus();
 });
 
 it('waits for the host to accept an open request and reports unread updates', () => {

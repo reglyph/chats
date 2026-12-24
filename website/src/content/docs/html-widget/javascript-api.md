@@ -83,6 +83,16 @@ conversation or resource denial and operation errors. Set `rejected: true`
 only when the service confirms that it did not save the message. For an
 uncertain send, the widget can check history or retry an idempotent write.
 
+For protected files without a URL, the widget calls `download` when the
+visitor selects **Load file** or an image preview becomes visible. See
+[when files load](/html-widget/http-api/#when-files-load). The host remains
+responsible for releasing any blob URLs it supplies directly.
+
+Use the [resource error codes](/html-widget/http-api/#rejected-replies-and-files)
+when rejecting a send. For example, `QUOTE_UNAVAILABLE` lets the visitor edit
+a reply without the quote and keep the uploaded files. You can translate
+the new actions with `labels.loadFile` and `labels.editMessage`.
+
 See the [adapter types](https://github.com/reglyph/chats/blob/master/src/types/transport.ts),
 [widget options and handles](https://github.com/reglyph/chats/blob/master/src/widget/types/common.ts)
 and [error handling guide](/guides/error-handling/).

@@ -39,6 +39,7 @@
   color: inherit;
   font: inherit;
   text-decoration: underline;
+  overflow-wrap: anywhere;
   cursor: pointer;
 
   &:disabled {

@@ -1,5 +1,5 @@
 import type { Quote } from '../../types/index.js';
-import type { Row } from '../types/row.js';
+import type { DownloadStatus, Row } from '../types/row.js';
 import { filesOf } from '../messages/content.js';
 import type { DialogActions } from '../types/actions.js';
 import type { Dialog } from '../conversations/Dialog.js';
@@ -55,14 +55,11 @@ export function resolveContent(
     }
     const current = filesOf(message);
     if (!current.length) return next;
-    const downloads = new Map<string, 'loading' | 'retry'>();
+    const downloads = new Map<string, DownloadStatus>();
     const resolved = current.map((file) => {
       const { url, status } = dialog.downloads.resolve(
         file,
-        dialog.context,
-        actions.adapter,
-        () => actions.update(dialog, { rows: dialog.state.rows }),
-        (error, handle) => actions.failed(dialog, error, handle),
+        !!actions.adapter.download,
       );
       if (status) downloads.set(file.id, status);
       return file.url === url ? file : { ...file, url };

@@ -381,6 +381,84 @@ it('excludes revoked incoming rows from unread counts and read receipts', async 
   expect(client.getSnapshot().unreadCount).toBe(0);
 });
 
+it('skips a queued receipt revoked while an earlier read is in flight', async () => {
+  const first = deferred<void>();
+  const read = vi
+    .fn<NonNullable<SupportAdapter['read']>>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValue(undefined);
+  const second = record(2, { senderId: 'agent' });
+  const changes = vi
+    .fn<SupportAdapter['changes']>()
+    .mockResolvedValueOnce({ after: '2', items: [second] })
+    .mockResolvedValueOnce({
+      after: '3',
+      items: [{ ...second, version: 2, unavailable: true }],
+    })
+    .mockResolvedValueOnce({
+      after: '4',
+      items: [record(3, { senderId: 'agent' })],
+    });
+  const client = setup({
+    read,
+    changes,
+    history: async () => ({
+      ...empty,
+      items: [record(1, { senderId: 'agent' })],
+    }),
+  });
+  await client.connect();
+  const pending = client.markRead();
+  await client.poll();
+  await client.markRead();
+  await client.poll();
+  first.resolve();
+  await pending;
+  expect(read).toHaveBeenCalledOnce();
+  await client.poll();
+  await client.markRead();
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual([
+    'm-1',
+    'm-3',
+  ]);
+  expect(client.getSnapshot().unreadCount).toBe(0);
+});
+
+it('advances to a newer visible receipt even when the previous request fails late', async () => {
+  const first = deferred<void>();
+  const read = vi
+    .fn<NonNullable<SupportAdapter['read']>>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValue(undefined);
+  const client = setup({
+    read,
+    history: async () => ({
+      ...empty,
+      items: [record(1, { senderId: 'agent' })],
+    }),
+    changes: async () => ({
+      after: '2',
+      items: [record(2, { senderId: 'agent' })],
+    }),
+  });
+  await client.connect();
+  const pending = client.markRead();
+  await client.poll();
+  await client.markRead();
+  first.reject({
+    scope: 'operation',
+    code: 'MESSAGE_UNAVAILABLE',
+    retryable: false,
+  });
+  await pending;
+  expect(read.mock.calls.map(([input]) => input.messageId)).toEqual([
+    'm-1',
+    'm-2',
+  ]);
+  expect(client.getSnapshot().readError).toBeUndefined();
+  expect(client.getSnapshot().unreadCount).toBe(0);
+});
+
 it('retains the latest visible read target while a previous marker is in flight', async () => {
   const held = deferred<void>();
   const read = vi

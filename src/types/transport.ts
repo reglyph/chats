@@ -29,6 +29,7 @@ export interface RequestContext {
 
 export interface AdapterError {
   scope: 'session' | 'dialog' | 'resource' | 'operation';
+  /** For rejected resource writes use QUOTE_UNAVAILABLE or ATTACHMENT_UNAVAILABLE. */
   code: string;
   retryable: boolean;
   /** True only when the server guarantees the write did not happen. */

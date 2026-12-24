@@ -79,6 +79,12 @@ Also check the active conversation, tab visibility and panel visibility
 before sending a read receipt. Repeat the check when the tab becomes
 visible again, even if the scroll position stayed the same.
 
+If you queue a receipt behind a pending request, check that the target
+message is still available before sending it. Keep failures tied to the
+message ID. A later visible message can advance the marker even if the
+previous receipt failed. The [standalone widget](/html-widget/http-api/#load-and-update-history)
+handles this automatically.
+
 ## Check the behavior
 
 In the [local demo](/guides/connecting-your-api/#run-the-local-demo),

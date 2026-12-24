@@ -127,7 +127,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
       if (
         !(blob instanceof Blob) ||
         !blob.size ||
-        !downloadTypes.has(blob.type)
+        !downloadTypes.has(blob.type.split(';', 1)[0].trim().toLowerCase())
       ) {
         throw {
           scope: 'resource',

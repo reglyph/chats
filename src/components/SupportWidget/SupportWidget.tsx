@@ -47,14 +47,16 @@ export const SupportWidget = React.forwardRef<
     useWidgetViewport(root, open && !embedded);
 
     useLayout(() => {
+      const node = panel.current;
+      if (!node) return;
+      const active =
+        (node.getRootNode() as Document | ShadowRoot).activeElement ??
+        node.ownerDocument.activeElement;
       if (open) {
-        panel.current?.focus({ preventScroll: true });
-      } else if (wasOpen.current && panel.current) {
+        // A child such as ChatInput can already have claimed focus on open.
+        if (!node.contains(active)) node.focus({ preventScroll: true });
+      } else if (wasOpen.current) {
         // A host can minimize the widget after focus has moved to its own form.
-        const node = panel.current;
-        const active =
-          (node.getRootNode() as Document | ShadowRoot).activeElement ??
-          node.ownerDocument.activeElement;
         if (active === node.ownerDocument.body || node.contains(active)) {
           launcher.current?.focus({ preventScroll: true });
         }

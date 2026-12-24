@@ -4,7 +4,10 @@ import type { SupportAdapter } from '../../types/transport.js';
 
 export type * from '../../types/transport.js';
 
-export type WidgetLabels = typeof widgetLabels;
+// Existing complete translations can adopt these actions incrementally.
+type NewActions = 'loadFile' | 'editMessage';
+export type WidgetLabels = Omit<typeof widgetLabels, NewActions> &
+  Partial<Pick<typeof widgetLabels, NewActions>>;
 
 export interface WidgetAppearance {
   theme?: ChatTheme;

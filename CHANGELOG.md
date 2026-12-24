@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- The standalone widget skips queued read receipts for removed messages.
+  A failed receipt no longer blocks read updates for later visible messages.
+- Protected documents load on request. Image previews load when visible.
+  The widget limits simultaneous transfers and releases old cached files.
+- If a service rejects a reply with attachments, the widget distinguishes
+  an unavailable quote from a rejected file. For an ambiguous response,
+  **Edit message** restores both so you can choose what to remove.
+- The HTTP adapter accepts parameters such as `charset=utf-8` on supported
+  download types.
+- React `SupportWidget` preserves the focus of a child `ChatInput` on open
+  and reopen.
+
 ## 0.19.1
 
 - `ChatInput` supports `autoFocus` when a conversation opens or reopens.

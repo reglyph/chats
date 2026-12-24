@@ -178,6 +178,123 @@ it('retries one upload and recovers the caption when the file is revoked', async
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+function observeVisibility() {
+  const notify: ((visible?: boolean) => void)[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        notify.push((isIntersecting = true) => callback([{ isIntersecting }]));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return notify;
+}
+
+it('requests a protected preview only while the photo is visible', async () => {
+  const download = vi.fn().mockRejectedValue(offline);
+  const notify = observeVisibility();
+  const photo = { id: 'p', kind: 'image' as const, size: 5, name: 'photo.png' };
+  const { handle } = mount({
+    ...adapter,
+    download,
+    history: async () => ({
+      items: [
+        {
+          id: 'm',
+          seq: 1,
+          version: 1,
+          body: '',
+          senderId: 'v',
+          createdAt,
+          attachment: photo,
+        },
+      ],
+      before: null,
+      after: '1',
+    }),
+  });
+  await act(async () => handle.open());
+  await act(async () => notify[0](false));
+  expect(download).not.toHaveBeenCalled();
+  act(() => handle.close());
+  await act(async () => notify[0]());
+  expect(download).not.toHaveBeenCalled();
+  await act(async () => handle.open());
+  await act(async () => notify[1]());
+  expect(download).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ attachmentId: 'p' }),
+  );
+});
+
+it('loads protected documents only on request, including arrivals while minimized', async () => {
+  vi.useFakeTimers();
+  const file = (id: string) => ({
+    id,
+    kind: 'file' as const,
+    size: 5,
+    name: id + '.pdf',
+  });
+  const message = (seq: number) => ({
+    id: String(seq),
+    seq,
+    version: 1,
+    body: '',
+    senderId: 'v',
+    createdAt,
+    attachments: [file('a' + seq), file('b' + seq), file('c' + seq)],
+  });
+  const items = Array.from({ length: 30 }, (_, i) => message(i + 1));
+  const download = vi
+    .fn()
+    .mockRejectedValueOnce(offline)
+    .mockResolvedValue(new Blob(['hello']));
+  const revoke = vi.fn();
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = () => 'blob:https://example.org/pdf';
+      static revokeObjectURL = revoke;
+    },
+  );
+  const changes = vi.fn(adapter.changes);
+  const { handle, ui } = mount({
+    ...adapter,
+    download,
+    changes,
+    history: async () => ({ items, before: null, after: '30' }),
+  });
+  await act(async () => handle.open());
+  expect(download).not.toHaveBeenCalled();
+  act(() => handle.close());
+  changes.mockResolvedValueOnce({ after: '31', items: [message(31)] });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  await act(async () => handle.open());
+  expect(download).not.toHaveBeenCalled();
+  await act(async () =>
+    ui.getByRole('button', { name: /Load file a31.pdf/ }).click(),
+  );
+  expect(download).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ attachmentId: 'a31' }),
+  );
+  await act(async () =>
+    ui.getByRole('button', { name: /Retry download a31.pdf/ }).click(),
+  );
+  expect(ui.getByRole('link', { name: 'Download a31.pdf' })).toHaveAttribute(
+    'download',
+    'a31.pdf',
+  );
+  expect(download).toHaveBeenCalledTimes(2);
+  act(() => handle.destroy());
+  expect(revoke).toHaveBeenCalledExactlyOnceWith(
+    'blob:https://example.org/pdf',
+  );
+});
+
 it('retries history inside the session and starts a fresh session after expiry', async () => {
   const openSession = vi.fn(adapter.openSession);
   const history = vi
@@ -237,23 +354,13 @@ it('pauses polls when hidden and backs off twice before requiring manual recover
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it('does not acknowledge a new arrival from an earlier visibility notification', async () => {
+function mountWithReceipts() {
   vi.useFakeTimers();
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
   vi.stubGlobal('CSS', { escape: String });
-  const notify: (() => void)[] = [];
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-        notify.push(() => callback([{ isIntersecting: true }]));
-      }
-      observe() {}
-      disconnect() {}
-    },
-  );
+  const notify = observeVisibility();
   const read = vi.fn();
-  const { handle } = mount({
+  const view = mount({
     ...adapter,
     read,
     async changes({ after }) {
@@ -262,6 +369,33 @@ it('does not acknowledge a new arrival from an earlier visibility notification',
       return { after: String(seq + 1), items: [{ ...row, body: 'Hello' }] };
     },
   });
+  return { ...view, read, notify };
+}
+
+it('resumes receipts only when a new message is visible after a permanent read failure', async () => {
+  const { handle, ui, read, notify } = mountWithReceipts();
+  read.mockRejectedValueOnce({
+    scope: 'operation',
+    code: 'MESSAGE_UNAVAILABLE',
+    retryable: false,
+  });
+  await act(async () => handle.open());
+  await act(async () => notify[0]());
+  expect(ui.getByRole('alert')).toHaveTextContent('Could not mark as read.');
+  expect(ui.queryByRole('button', { name: 'Retry' })).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  expect(read).toHaveBeenCalledOnce();
+  await act(async () => notify[1]());
+  expect(read).toHaveBeenLastCalledWith(
+    expect.objectContaining({ messageId: '2' }),
+  );
+  expect(ui.queryByRole('alert')).toBeNull();
+});
+
+it('does not acknowledge a new arrival from an earlier visibility notification', async () => {
+  const { handle, read, notify } = mountWithReceipts();
   await act(async () => handle.open());
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1200);

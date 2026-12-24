@@ -257,6 +257,7 @@ it('v2 revocation wins over a v1 page and POST, including downloaded and draft p
     changes: async () => ({ ...empty, items: [removed] }),
   });
   await client.connect();
+  client.download(picture.id);
   await vi.waitFor(() =>
     expect(client.getSnapshot().rows[0].message.attachment?.url).toBeTruthy(),
   );
@@ -358,6 +359,73 @@ it('retains the host file URL when editing without a rejected quote', async () =
   expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
 });
 
+it('limits simultaneous transfers and drops queued and late results on sign-out', async () => {
+  const held = deferred<Blob>();
+  const download = vi
+    .fn<NonNullable<SupportAdapter['download']>>()
+    .mockReturnValue(held.promise);
+  const items = Array.from({ length: 5 }, (_, i) =>
+    record(i + 1, { attachment: { ...picture, id: String(i) } }),
+  );
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items }),
+    download,
+  });
+  await client.connect();
+  expect(download).not.toHaveBeenCalled();
+  for (const id of ['0', '0', '1', '2', '3', '4']) client.download(id);
+  expect(download.mock.calls.map(([input]) => input.attachmentId)).toEqual([
+    '0',
+    '1',
+    '2',
+  ]);
+  client.dispose();
+  expect(download.mock.calls.every(([{ signal }]) => signal.aborted)).toBe(
+    true,
+  );
+  held.resolve(file);
+  await held.promise;
+  await Promise.resolve();
+  expect(download).toHaveBeenCalledTimes(3);
+  expect(revoke).not.toHaveBeenCalled();
+  expect(client.getSnapshot().rows).toHaveLength(0);
+});
+
+it('evicts old blob URLs without starting another preview or revoking a host URL', async () => {
+  const big = new Blob(['preview']);
+  Object.defineProperty(big, 'size', { value: 17 * 1024 * 1024 });
+  const download = vi.fn(async () => big);
+  const items = [
+    original,
+    record(2, { attachment: { ...picture, id: 'next' } }),
+    record(3, { attachment: { ...picture, id: 'host', url: '/host.png' } }),
+  ];
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items }),
+    download,
+  });
+  await client.connect();
+  client.download(picture.id);
+  await Promise.resolve();
+  client.download('next');
+  await Promise.resolve();
+  expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
+  expect(client.getSnapshot().rows[0].download).toBe('idle');
+  expect(client.getSnapshot().rows[0].message.attachment?.url).toBeUndefined();
+  await client.history('check');
+  expect(download).toHaveBeenCalledTimes(2);
+  expect(client.getSnapshot().rows[2].message.attachment?.url).toBe(
+    '/host.png',
+  );
+  client.download(picture.id);
+  await Promise.resolve();
+  expect(client.getSnapshot().rows[0].message.attachment?.url).toBe(
+    'blob:https://example.org/3',
+  );
+  client.dispose();
+  expect(revoke).toHaveBeenCalledTimes(3);
+});
+
 it('keeps file denial local and retries only a transient download', async () => {
   const download = vi
     .fn<NonNullable<SupportAdapter['download']>>()
@@ -375,11 +443,13 @@ it('keeps file denial local and retries only a transient download', async () => 
   });
   await client.connect();
   client.setDraft('Stay');
+  client.download(picture.id);
+  client.download('retry');
   await vi.waitFor(() =>
     expect(client.getSnapshot().rows[1].download).toBe('retry'),
   );
-  client.retryDownload(picture.id);
-  client.retryDownload('retry');
+  client.download(picture.id);
+  client.download('retry');
   await vi.waitFor(() =>
     expect(client.getSnapshot().rows[1].message.attachment?.url).toBeTruthy(),
   );
@@ -389,6 +459,47 @@ it('keeps file denial local and retries only a transient download', async () => 
   expect(client.getSnapshot().draft).toBe('Stay');
   client.dispose();
   expect(revoke).toHaveBeenCalledOnce();
+});
+
+it.each(['QUOTE_DELETED', 'QUOTE_REMOVED', 'RESOURCE_GONE'])(
+  'keeps the file when a reply fails with %s',
+  async (code) => {
+    const client = clientWithFiles({
+      send: async () => {
+        throw { scope: 'resource', code, retryable: false, rejected: true };
+      },
+    });
+    await client.connect();
+    client.setReply('remote-m-1');
+    await client.selectFile(file);
+    client.commit({ text: 'Keep', replyToId: 'm-1', attachmentId: picture.id });
+    await Promise.resolve();
+    const row = client.getSnapshot().rows[1];
+    client.editRejected(row.message.id);
+    const state = client.getSnapshot();
+    expect(state.draft).toBe('Keep');
+    expect(state.attachment).toEqual({ state: 'ready', file: picture });
+    expect(state.replyTo).toEqual(code === 'RESOURCE_GONE' ? quote : undefined);
+    expect(state.rows[0].message.text).toBe(
+      code === 'RESOURCE_GONE' ? original.body : '',
+    );
+  },
+);
+
+it('keeps an uncertain send intact until the server confirms the rejection', async () => {
+  const client = clientWithFiles({
+    send: async () => {
+      throw { scope: 'resource', code: 'QUOTE_UNAVAILABLE', retryable: false };
+    },
+  });
+  await client.connect();
+  client.setReply('remote-m-1');
+  client.commit({ text: 'Check', replyToId: 'm-1' });
+  await Promise.resolve();
+  const row = client.getSnapshot().rows[1];
+  expect(row.message).toMatchObject({ delivery: 'unknown', replyTo: quote });
+  client.editRejected(row.message.id);
+  expect(client.getSnapshot().rows).toHaveLength(2);
 });
 
 it.each(['QUOTE_UNAVAILABLE', 'ATTACHMENT_UNAVAILABLE'])(

@@ -53,6 +53,11 @@ Polling starts at the first page's `after`. The widget keeps polling while
 minimized and pauses when the tab is hidden. Each event response must include
 the cursor for the last change it covers, even when `items` is empty.
 
+The widget queues the latest visible read target while a previous receipt
+is pending. It skips a queued message if an event withdraws it. A failure
+on `/read` applies to that message only. A newer visible message can advance
+the marker even after a permanent failure. Keep the server marker monotonic.
+
 ## Send a message
 
 `POST /dialogs/:id/messages` accepts `{ clientId, text }` with optional
@@ -110,7 +115,20 @@ To show the picker, add `filePolicy` to the session response.
    Allow an empty caption for file messages.
 3. Serve file bytes at `GET /dialogs/:id/attachments/:fileId` with the
    [matching content type](https://github.com/reglyph/chats/blob/master/src/adapters/http/constants/downloadTypes.ts).
+   Parameters such as `charset=utf-8` are accepted on supported types.
    The widget ignores URLs in HTTP file descriptors.
+
+### When files load
+
+For `kind: 'file'`, the widget shows the name and size. Select **Load file**
+to fetch the bytes, then open or download the file. Opening a conversation
+or receiving a document while minimized does not fetch document bytes.
+
+For `kind: 'image'`, previews load when they become visible. Images larger
+than 32 MiB require a click. The widget runs up to three downloads per
+conversation at once. It caches up to 32 files or 32 MiB, whichever limit
+comes first. A larger file stays available on its own until the next
+download. Use **Load file** to fetch an evicted item again.
 
 ## Report a failure
 
@@ -129,4 +147,22 @@ the server can confirm that no write occurred.
 Use `session` for expired credentials, `dialog` for lost conversation access,
 `resource` for an unavailable file or quote and `operation` for other
 failures. Codes contain 1–48 uppercase ASCII letters or underscores.
-See [error handling](/guides/error-handling/) to test a lost confirmation.
+
+### Rejected replies and files
+
+For a confirmed rejection of a send, use `scope: "resource"`,
+`rejected: true`, `retryable: false` and the code for the affected part.
+
+| Code                     | Recovery                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `QUOTE_UNAVAILABLE`      | **Edit without quote** restores the text and all attachments. The widget also recognizes `QUOTE_DELETED` and `QUOTE_REMOVED`. |
+| `ATTACHMENT_UNAVAILABLE` | **Edit without attachments** restores the text and quote.                                                                     |
+
+When a reply contains both a quote and files, an unknown resource code
+offers **Edit message**. This restores both parts for manual editing.
+With files alone a resource rejection offers **Edit without attachments**.
+The widget waits for an empty composer before restoring a rejected message.
+
+If the write outcome is uncertain, omit `rejected`. The widget keeps the
+original request for confirmation. See [error handling](/guides/error-handling/)
+to test a lost confirmation.

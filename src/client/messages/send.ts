@@ -3,6 +3,20 @@ import { filesOf } from './content.js';
 import type { DialogActions } from '../types/actions.js';
 import type { Dialog } from '../conversations/Dialog.js';
 
+function rejectedResource(
+  code: string,
+  hasQuote: boolean,
+  hasFiles: boolean,
+): Row['rejectedPart'] {
+  if (hasQuote) {
+    if (['QUOTE_UNAVAILABLE', 'QUOTE_DELETED', 'QUOTE_REMOVED'].includes(code))
+      return 'replyTo';
+    // Unknown resource codes cannot tell us which part to discard.
+    if (!hasFiles || code !== 'ATTACHMENT_UNAVAILABLE') return 'unknown';
+  }
+  return hasFiles ? 'attachment' : undefined;
+}
+
 export async function sendMessage(
   actions: DialogActions,
   dialog: Dialog,
@@ -36,13 +50,10 @@ export async function sendMessage(
       if (!current) return;
       const { replyTo } = current.message;
       const files = filesOf(current.message);
-      const resource = error.scope === 'resource';
       const rejectedPart =
-        resource && replyTo && error.code === 'QUOTE_UNAVAILABLE'
-          ? 'replyTo'
-          : resource && files.length
-            ? 'attachment'
-            : undefined;
+        rejected && error.scope === 'resource'
+          ? rejectedResource(error.code, !!replyTo, files.length > 0)
+          : undefined;
       if (rejectedPart === 'replyTo' && replyTo) dialog.revoked.add(replyTo.id);
       if (rejectedPart === 'attachment')
         files.forEach((file) => dialog.downloads.deny(file.id));

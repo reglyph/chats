@@ -38,6 +38,37 @@ it('keeps historical downloads independent of upload rules and rejects active co
   expect(fetch.mock.calls[1][1].headers.Authorization).toBe('Bearer test');
 });
 
+it.each([
+  ['text/plain; charset=utf-8', true],
+  ['text/csv; charset=UTF-8', true],
+  ['text/html; charset=utf-8', false],
+  ['text/plain-example; charset=utf-8', false],
+  ['application/octet-stream; name=text/plain', false],
+] as const)(
+  'checks the media type of %s independently of parameters',
+  async (type, allowed) => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response('hello', { headers: { 'Content-Type': type } }),
+        ),
+    );
+    const adapter = createSupportAdapter('/support');
+    const result = adapter.download!({
+      dialogId: 'dialog',
+      attachmentId: 'file',
+      signal: new AbortController().signal,
+    });
+    if (allowed) expect(await (await result).text()).toBe('hello');
+    else
+      await expect(result).rejects.toMatchObject({
+        code: 'ATTACHMENT_UNAVAILABLE',
+      });
+  },
+);
+
 it('checks message confirmations and preserves changes cursors', async () => {
   const record = {
     id: 'a',
