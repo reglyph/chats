@@ -6,7 +6,7 @@ Build a conversation view, a searchable inbox or a support panel with React.
 For a plain HTML page, [embed the support widget](#standalone-support-widget)
 with one script tag.
 
-[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://docs.reglyph.dev/chats/changelog/)
+[Documentation](https://docs.reglyph.dev/chats/) · [Playground](https://reglyph.dev/playground) · [npm](https://www.npmjs.com/package/@reglyph/chats) · [Changelog](https://docs.reglyph.dev/chats/changelog/) · [Storybook](https://docs.reglyph.dev/chats/storybook/)
 
 ## Quick start
 
@@ -25,37 +25,20 @@ Save this as `Chat.tsx` and render `<Chat />` on localhost or HTTPS. Press
 stores messages in React state, so reloading clears the conversation.
 
 ```tsx
-import { useState } from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
-  ChatInput,
-  MessageList,
-  type ChatMessage,
-} from '@reglyph/chats';
+import { ChatContainer, ChatHeader, ChatInput, MessageList, type ChatInputProps, type ChatMessage } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-export function Chat() {
-  const [draft, setDraft] = useState('Hello!');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+type Props = {
+  messages: readonly ChatMessage[];
+  sendMessage: ChatInputProps['onSend'];
+};
 
+export function Chat({ messages, sendMessage }: Props) {
   return (
-    <ChatContainer aria-label="Support" style={{ height: 420 }}>
+    <ChatContainer aria-label="Support" height={420}>
       <ChatHeader heading="Support" />
       <MessageList messages={messages} />
-      <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const id = crypto.randomUUID();
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id, type: 'outgoing', text, createdAt },
-          ]);
-          setDraft('');
-        }}
-      />
+      <ChatInput defaultValue="Hello!" onSend={sendMessage} />
     </ChatContainer>
   );
 }
