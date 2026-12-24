@@ -55,8 +55,11 @@ the cursor for the last change it covers, even when `items` is empty.
 
 The widget queues the latest visible read target while a previous receipt
 is pending. It skips a queued message if an event withdraws it. A failure
-on `/read` applies to that message only. A newer visible message can advance
-the marker even after a permanent failure. Keep the server marker monotonic.
+on `/read` applies to that message only. If a later revision of the same
+message has `delivery: 'seen'`, the widget clears the error and **Retry**,
+even if the failed response arrives after the revision. A newer visible
+message can advance the marker after a permanent failure. Keep the server
+marker monotonic.
 
 ## Send a message
 
@@ -124,11 +127,25 @@ For `kind: 'file'`, the widget shows the name and size. Select **Load file**
 to fetch the bytes, then open or download the file. Opening a conversation
 or receiving a document while minimized does not fetch document bytes.
 
-For `kind: 'image'`, previews load when they become visible. Images larger
-than 32 MiB require a click. The widget runs up to three downloads per
-conversation at once. It caches up to 32 files or 32 MiB, whichever limit
-comes first. A larger file stays available on its own until the next
-download. Use **Load file** to fetch an evicted item again.
+When you activate **Load file** with the keyboard, focus stays in the chat
+while the file loads. It moves to **Open** on success or **Retry download**
+after a temporary failure. If you move to the message field or another
+control, focus stays there. **Escape** still minimizes the chat.
+
+For `kind: 'image'`, previews load when visible. Images larger than 32 MiB
+require a click. Each conversation runs up to three downloads at once.
+When a slot opens, selected files take priority over queued previews.
+Scrolling a preview out of view, minimizing the chat or hiding the tab
+pauses that queued preview until it becomes visible again. Downloads
+already in progress can finish.
+
+When an event withdraws the last message referencing a file, the widget
+cancels its download and releases its cached URL. A file shared by other
+available messages remains usable.
+
+The widget caches up to 32 files or 32 MiB, whichever limit comes first.
+A larger file stays available on its own until the next download. Use
+**Load file** to fetch an evicted item again.
 
 ## Report a failure
 

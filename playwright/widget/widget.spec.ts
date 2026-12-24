@@ -1,4 +1,5 @@
 import { expect, test } from './fixture';
+import type { Page } from '@playwright/test';
 import { chat } from './chat';
 test('loads only on first open, sends, confirms, restores and destroys', async ({
   page,
@@ -29,10 +30,7 @@ test('loads only on first open, sends, confirms, restores and destroys', async (
   await expect(button).toHaveCount(0);
 });
 
-test('fetches only the selected document and accepts text with a charset', async ({
-  page,
-}) => {
-  const requests: string[] = [];
+async function openDocuments(page: Page) {
   await page.route('**/support/dialogs/dialog/messages?*', (route) =>
     route.fulfill({
       json: {
@@ -56,6 +54,15 @@ test('fetches only the selected document and accepts text with a charset', async
       },
     }),
   );
+  await page.goto('/plain-html/');
+  await page.locator('[part=launcher]').click();
+  return chat(page);
+}
+
+test('fetches only the selected document and accepts text with a charset', async ({
+  page,
+}) => {
+  const requests: string[] = [];
   await page.route('**/support/dialogs/dialog/attachments/*', (route) => {
     requests.push(new URL(route.request().url()).pathname);
     return route.fulfill({
@@ -63,13 +70,12 @@ test('fetches only the selected document and accepts text with a charset', async
       body: 'hello',
     });
   });
-  await page.goto('/plain-html/');
-  await page.locator('[part=launcher]').click();
-  const log = chat(page).log;
+  const { log } = await openDocuments(page);
   const note = log.getByRole('button', { name: /Load file note\.txt/ });
   await expect(note).toBeVisible();
   expect(requests).toEqual([]);
   await note.press('Enter');
+  await expect(log.getByRole('link', { name: 'Open note.txt' })).toBeFocused();
   await expect(
     log.getByRole('link', { name: 'Download note.txt' }),
   ).toHaveAttribute('download', 'note.txt');
@@ -77,4 +83,41 @@ test('fetches only the selected document and accepts text with a charset', async
     log.getByRole('button', { name: /Load file order\.pdf/ }),
   ).toBeVisible();
   expect(requests).toEqual(['/support/dialogs/dialog/attachments/note']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[part=launcher]')).toBeFocused();
+});
+
+test('keeps focus during a download, offers retry and respects a move to the composer', async ({
+  page,
+}) => {
+  let finish!: () => void;
+  const held = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let attempts = 0;
+  await page.route(
+    '**/support/dialogs/dialog/attachments/pdf',
+    async (route) => {
+      if (++attempts === 1)
+        return route.fulfill({
+          status: 503,
+          json: { scope: 'operation', code: 'OFFLINE', retryable: true },
+        });
+      await held;
+      await route.fulfill({ contentType: 'application/pdf', body: 'pdf' });
+    },
+  );
+  const { log, field } = await openDocuments(page);
+  await log
+    .getByRole('button', { name: /Load file order\.pdf/ })
+    .press('Enter');
+  const retry = log.getByRole('button', { name: /Retry download order\.pdf/ });
+  await expect(retry).toBeFocused();
+  await retry.press('Enter');
+  await expect(log.getByText('Loading file')).toBeVisible();
+  await expect(log.locator(':focus')).toHaveCount(1);
+  await field.focus();
+  finish();
+  await expect(log.getByRole('link', { name: 'Open order.pdf' })).toBeVisible();
+  await expect(field).toBeFocused();
 });

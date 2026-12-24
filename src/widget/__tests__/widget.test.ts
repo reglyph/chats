@@ -1,6 +1,7 @@
 import { act, fireEvent, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SupportAdapter, WidgetHandle } from '../types/common.js';
+import { deferred } from '../../client/__tests__/fixture.js';
 
 let tag: HTMLScriptElement;
 const createdAt = '2026-12-01T10:15:00Z';
@@ -229,6 +230,86 @@ it('requests a protected preview only while the photo is visible', async () => {
   );
 });
 
+async function queuePreviews(sharePhoto = false) {
+  const notify = observeVisibility();
+  const held = deferred<Blob>();
+  const download = vi
+    .fn<NonNullable<SupportAdapter['download']>>()
+    .mockReturnValueOnce(held.promise)
+    .mockReturnValueOnce(held.promise)
+    .mockReturnValueOnce(held.promise)
+    .mockRejectedValue(offline);
+  const photos = Array.from({ length: 6 }, (_, index) => ({
+    id: String(index),
+    kind: 'image' as const,
+    name: index + '.png',
+    size: 5,
+  }));
+  const pdf = { id: 'doc', kind: 'file' as const, size: 5, name: 'order.pdf' };
+  const last = sharePhoto ? [photos[3], pdf] : [pdf];
+  const view = mount({
+    ...adapter,
+    download,
+    history: async () => ({
+      items: [photos.slice(0, 3), photos.slice(3), last].map(
+        (attachments, i) => ({
+          id: 'm' + i,
+          seq: i + 1,
+          version: 1,
+          body: '',
+          senderId: 'v',
+          createdAt,
+          attachments,
+        }),
+      ),
+      before: null,
+      after: '3',
+    }),
+  });
+  await act(async () => view.handle.open());
+  act(() => notify.forEach((show) => show()));
+  const requested = () =>
+    download.mock.calls.map(([input]) => input.attachmentId);
+  expect(requested()).toEqual(['0', '1', '2']);
+  const finish = () => act(async () => held.reject(offline));
+  return { ...view, notify, requested, finish };
+}
+
+it('waits for fresh visibility before resuming queued previews after minimize', async () => {
+  const { handle, notify, requested, finish } = await queuePreviews();
+  act(() => handle.close());
+  await finish();
+  expect(requested()).toHaveLength(3);
+  await act(async () => handle.open());
+  expect(requested()).toHaveLength(3);
+  await act(async () => notify[6]());
+  expect(requested()).toEqual(['0', '1', '2', '3']);
+});
+
+it('rechecks tab visibility before starting a queued preview', async () => {
+  const { requested, finish } = await queuePreviews();
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  await finish();
+  expect(requested()).toHaveLength(3);
+});
+
+it('loads a shared preview once when another copy is still visible', async () => {
+  const { notify, requested, finish } = await queuePreviews(true);
+  act(() => notify[3](false));
+  await finish();
+  expect(requested()).toEqual(['0', '1', '2', '3', '4', '5']);
+});
+
+it('prioritizes a selected document and skips previews scrolled out of view', async () => {
+  const { ui, notify, requested, finish } = await queuePreviews();
+  act(() => notify[4](false));
+  fireEvent.click(ui.getByRole('button', { name: /Load file order.pdf/ }));
+  await finish();
+  expect(requested()).toEqual(['0', '1', '2', 'doc', '3', '5']);
+  await act(async () => notify[4]());
+  expect(requested()).toEqual(['0', '1', '2', 'doc', '3', '5', '4']);
+});
+
 it('loads protected documents only on request, including arrivals while minimized', async () => {
   vi.useFakeTimers();
   const file = (id: string) => ({
@@ -260,7 +341,7 @@ it('loads protected documents only on request, including arrivals while minimize
     },
   );
   const changes = vi.fn(adapter.changes);
-  const { handle, ui } = mount({
+  const { handle, ui, shadow } = mount({
     ...adapter,
     download,
     changes,
@@ -275,14 +356,17 @@ it('loads protected documents only on request, including arrivals while minimize
   });
   await act(async () => handle.open());
   expect(download).not.toHaveBeenCalled();
-  await act(async () =>
-    ui.getByRole('button', { name: /Load file a31.pdf/ }).click(),
-  );
+  const load = ui.getByRole('button', { name: /Load file a31.pdf/ });
+  load.focus();
+  await act(async () => load.click());
   expect(download).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ attachmentId: 'a31' }),
   );
-  await act(async () =>
-    ui.getByRole('button', { name: /Retry download a31.pdf/ }).click(),
+  const retry = ui.getByRole('button', { name: /Retry download a31.pdf/ });
+  expect(shadow.activeElement).toBe(retry);
+  await act(async () => retry.click());
+  expect(shadow.activeElement).toBe(
+    ui.getByRole('link', { name: 'Open a31.pdf' }),
   );
   expect(ui.getByRole('link', { name: 'Download a31.pdf' })).toHaveAttribute(
     'download',
@@ -360,17 +444,42 @@ function mountWithReceipts() {
   vi.stubGlobal('CSS', { escape: String });
   const notify = observeVisibility();
   const read = vi.fn();
-  const view = mount({
-    ...adapter,
-    read,
-    async changes({ after }) {
-      const seq = Number(after);
-      const row = { id: after, seq, senderId: 'agent', createdAt, version: 1 };
-      return { after: String(seq + 1), items: [{ ...row, body: 'Hello' }] };
-    },
+  const changes = vi.fn<SupportAdapter['changes']>(async ({ after }) => {
+    const seq = Number(after);
+    const row = { id: after, seq, senderId: 'agent', createdAt, version: 1 };
+    return { after: String(seq + 1), items: [{ ...row, body: 'Hello' }] };
   });
-  return { ...view, read, notify };
+  const view = mount({ ...adapter, read, changes });
+  return { ...view, read, changes, notify };
 }
+
+it('removes the retry action when events confirm the failed read', async () => {
+  const { handle, ui, read, changes, notify } = mountWithReceipts();
+  read.mockRejectedValueOnce(offline);
+  await act(async () => handle.open());
+  await act(async () => notify[0]());
+  expect(ui.getByRole('button', { name: 'Retry' })).toBeVisible();
+  changes.mockResolvedValueOnce({
+    after: '3',
+    items: [
+      {
+        id: '1',
+        seq: 1,
+        version: 2,
+        senderId: 'agent',
+        createdAt,
+        body: 'Hello',
+        delivery: 'seen',
+      },
+    ],
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  expect(ui.queryByRole('alert')).toBeNull();
+  expect(ui.queryByRole('button', { name: 'Retry' })).toBeNull();
+  expect(read).toHaveBeenCalledOnce();
+});
 
 it('resumes receipts only when a new message is visible after a permanent read failure', async () => {
   const { handle, ui, read, notify } = mountWithReceipts();

@@ -4,8 +4,14 @@
 
 - The standalone widget skips queued read receipts for removed messages.
   A failed receipt no longer blocks read updates for later visible messages.
+  A `seen` update for the same message clears the error and retry action.
 - Protected documents load on request. Image previews load when visible.
   The widget limits simultaneous transfers and releases old cached files.
+  Selected files take priority over queued previews. Hidden previews wait
+  until visible again, and withdrawing the last message that references
+  a file cancels its download.
+- Keyboard focus stays in the widget while a file loads and moves to
+  **Open** or **Retry download** unless the visitor moved focus elsewhere.
 - If a service rejects a reply with attachments, the widget distinguishes
   an unavailable quote from a rejected file. For an ambiguous response,
   **Edit message** restores both so you can choose what to remove.

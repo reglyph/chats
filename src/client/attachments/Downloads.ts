@@ -6,6 +6,7 @@ import type { DownloadStatus } from '../types/row.js';
 interface Entry {
   url?: string;
   status?: DownloadStatus;
+  controller?: AbortController;
 }
 
 const maxConcurrent = 3;
@@ -15,8 +16,9 @@ const maxCachedFiles = 32;
 /** Only the integration can turn a protected descriptor into a local URL. */
 export class Downloads {
   private entries = new Map<string, Entry>();
-  private queue = new Set<string>();
-  private running = 0;
+  private requests = new Set<string>();
+  private previews = new Map<string, Set<() => boolean>>();
+  private running = new Set<AbortController>();
   private cached = new Map<string, number>();
   private bytes = 0;
 
@@ -28,8 +30,10 @@ export class Downloads {
   }
 
   private release(id: string) {
-    this.queue.delete(id);
+    this.requests.delete(id);
+    this.previews.delete(id);
     const entry = this.entries.get(id);
+    entry?.controller?.abort();
     if (entry?.url) {
       URL.revokeObjectURL(entry.url);
       this.bytes -= this.cached.get(id)!;
@@ -68,24 +72,75 @@ export class Downloads {
   request(id: string, actions: DialogActions, dialog: Dialog) {
     const entry = this.entries.get(id);
     if (!entry?.status || entry.status === 'loading') return;
+    this.previews.delete(id);
+    this.requests.add(id);
     entry.status = 'loading';
-    this.queue.add(id);
     actions.update(dialog, { rows: dialog.state.rows });
     this.drain(actions, dialog);
   }
 
+  preview(
+    id: string,
+    visible: () => boolean,
+    actions: DialogActions,
+    dialog: Dialog,
+  ) {
+    if (this.entries.get(id)?.status !== 'preview') return;
+    // Keep the button mounted and observed until a transfer can actually start.
+    const views = this.previews.get(id) ?? new Set<() => boolean>();
+    views.add(visible);
+    this.previews.set(id, views);
+    this.drain(actions, dialog);
+    return () => {
+      views.delete(visible);
+      if (!views.size && this.previews.get(id) === views)
+        this.previews.delete(id);
+    };
+  }
+
   private drain(actions: DialogActions, dialog: Dialog) {
-    while (this.queue.size && this.running < maxConcurrent) {
-      const id = this.queue.values().next().value!;
-      this.queue.delete(id);
-      this.running++;
-      void this.fetch(id, this.entries.get(id)!, actions, dialog).finally(
-        () => {
-          this.running--;
-          this.drain(actions, dialog);
-        },
-      );
+    while (this.running.size < maxConcurrent) {
+      const id =
+        this.requests.values().next().value ??
+        this.previews.keys().next().value;
+      if (id === undefined) return;
+      const entry = this.entries.get(id)!;
+      const views = this.previews.get(id);
+      this.requests.delete(id);
+      this.previews.delete(id);
+      if (views && !Array.from(views).some((visible) => visible())) continue;
+
+      this.start(id, entry, actions, dialog);
     }
+  }
+
+  private start(
+    id: string,
+    entry: Entry,
+    actions: DialogActions,
+    dialog: Dialog,
+  ) {
+    const controller = new AbortController();
+    entry.controller = controller;
+    this.running.add(controller);
+    // Let history finish removing revoked files before starting the next transfer.
+    // An adapter that ignores abort must not keep the slot indefinitely.
+    const onAbort = () => queueMicrotask(finish);
+    const finish = () => {
+      if (!this.running.delete(controller)) return;
+      controller.signal.removeEventListener('abort', onAbort);
+      if (entry.controller === controller) entry.controller = undefined;
+      this.drain(actions, dialog);
+    };
+    controller.signal.addEventListener('abort', onAbort);
+    if (entry.status === 'preview') {
+      entry.status = 'loading';
+      actions.update(dialog, { rows: dialog.state.rows });
+      if (controller.signal.aborted) return;
+    }
+    void this.fetch(id, entry, actions, dialog, controller.signal).finally(
+      finish,
+    );
   }
 
   private async fetch(
@@ -93,11 +148,13 @@ export class Downloads {
     entry: Entry,
     actions: DialogActions,
     dialog: Dialog,
+    signal: AbortSignal,
   ) {
     const current = () => this.entries.get(id) === entry;
     try {
       const blob = await actions.adapter.download!({
-        ...dialog.context,
+        dialogId: dialog.state.dialogId,
+        signal,
         attachmentId: id,
       });
       if (!current()) return;

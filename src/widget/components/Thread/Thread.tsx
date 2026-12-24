@@ -11,6 +11,7 @@ import type { ChatClient, Conversation } from '../../../client/index.js';
 import type { WidgetLabels } from '../../types/common.js';
 import { composerLabels } from '../../constants/labels.js';
 import { useReadReceipts } from '../../hooks/useReadReceipts.js';
+import { useDownloadFocus } from '../../hooks/useDownloadFocus.js';
 import { FileRequest } from './FileRequest.js';
 
 interface ThreadProps {
@@ -60,6 +61,7 @@ export function Thread({
   );
 
   useReadReceipts(client, state, list, atEnd, connected);
+  const focusDownload = useDownloadFocus(rows);
 
   const actions = useMemo(() => {
     const byKey = new Map(rows.map((row) => [row.message.id, row]));
@@ -94,6 +96,7 @@ export function Thread({
           <FileRequest
             client={client}
             file={attachment}
+            focusDownload={focusDownload}
             preview={connected && status === 'preview'}
             label={status === 'retry' ? labels.retryDownload : labels.loadFile}
           />
@@ -124,7 +127,7 @@ export function Thread({
         );
       },
     } satisfies Partial<MessageListProps>;
-  }, [client, labels, rows, busy, connected]);
+  }, [client, labels, rows, busy, connected, focusDownload]);
 
   const checkHistory = useCallback(
     () => void client.history('check'),

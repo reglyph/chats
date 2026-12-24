@@ -81,9 +81,12 @@ visible again, even if the scroll position stayed the same.
 
 If you queue a receipt behind a pending request, check that the target
 message is still available before sending it. Keep failures tied to the
-message ID. A later visible message can advance the marker even if the
-previous receipt failed. The [standalone widget](/html-widget/http-api/#load-and-update-history)
-handles this automatically.
+message ID. Clear the error and retry action when a newer revision marks
+that message as `seen`. If the failed request finishes after the update,
+keep the confirmed status. A later visible message can advance the marker
+even if the previous receipt failed. The
+[standalone widget](/html-widget/http-api/#load-and-update-history) handles
+this automatically.
 
 ## Check the behavior
 

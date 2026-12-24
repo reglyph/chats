@@ -459,6 +459,35 @@ it('advances to a newer visible receipt even when the previous request fails lat
   expect(client.getSnapshot().unreadCount).toBe(0);
 });
 
+it.each(['before', 'after'])(
+  'clears a read error when the same message is confirmed seen %s the failure',
+  async (order) => {
+    const held = deferred<void>();
+    const read = vi.fn().mockReturnValue(held.promise);
+    const incoming = record(1, { senderId: 'agent' });
+    const client = setup({
+      read,
+      history: async () => ({ ...empty, items: [incoming] }),
+      changes: async () => ({
+        after: 'seen',
+        items: [record(1, { senderId: 'agent', version: 2, delivery: 'seen' })],
+      }),
+    });
+    await client.connect();
+    const pending = client.markRead();
+    if (order === 'before') await client.poll();
+    held.reject({ scope: 'operation', code: 'OFFLINE', retryable: true });
+    await pending;
+    if (order === 'after') {
+      expect(client.getSnapshot().readError?.messageId).toBe(incoming.id);
+      await client.poll();
+    }
+    expect(client.getSnapshot().unreadCount).toBe(0);
+    expect(client.getSnapshot().readError).toBeUndefined();
+    expect(read).toHaveBeenCalledOnce();
+  },
+);
+
 it('retains the latest visible read target while a previous marker is in flight', async () => {
   const held = deferred<void>();
   const read = vi

@@ -84,9 +84,13 @@ only when the service confirms that it did not save the message. For an
 uncertain send, the widget can check history or retry an idempotent write.
 
 For protected files without a URL, the widget calls `download` when the
-visitor selects **Load file** or an image preview becomes visible. See
-[when files load](/html-widget/http-api/#when-files-load). The host remains
-responsible for releasing any blob URLs it supplies directly.
+visitor selects **Load file** or an image preview becomes visible. Pass
+the `signal` from each `download` call to your file request. The widget can
+abort an individual transfer when its last message is withdrawn. It ignores
+late responses from cancelled transfers. See
+[when files load](/html-widget/http-api/#when-files-load) for queue and
+cache limits. The host remains responsible for releasing any blob URLs it
+supplies directly.
 
 Use the [resource error codes](/html-widget/http-api/#rejected-replies-and-files)
 when rejecting a send. For example, `QUOTE_UNAVAILABLE` lets the visitor edit

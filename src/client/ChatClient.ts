@@ -76,8 +76,11 @@ export class ChatClient {
     if (patch.rows || 'readError' in patch) {
       // A failure only blocks another automatic attempt for the same marker.
       const { rows, readError } = dialog.state;
-      if (readError && lastIncoming(rows)?.id !== readError.messageId)
-        dialog.state.readError = undefined;
+      if (readError) {
+        const target = lastIncoming(rows);
+        if (target?.id !== readError.messageId || target.delivery === 'seen')
+          dialog.state.readError = undefined;
+      }
       dialog.state.unreadCount = rows.filter(
         ({ message, remote }) =>
           message.type === 'incoming' &&
@@ -278,6 +281,11 @@ export class ChatClient {
   download(id: string) {
     const dialog = this.active;
     if (dialog) dialog.downloads.request(id, this.actions, dialog);
+  }
+
+  preview(id: string, visible: () => boolean) {
+    const dialog = this.active;
+    return dialog?.downloads.preview(id, visible, this.actions, dialog);
   }
 
   async selectFile(file: File, onUpload?: Upload) {

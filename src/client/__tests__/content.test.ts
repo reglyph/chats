@@ -391,6 +391,82 @@ it('limits simultaneous transfers and drops queued and late results on sign-out'
   expect(client.getSnapshot().rows).toHaveLength(0);
 });
 
+it('aborts revoked transfers and starts a queued document even if the adapter ignores abort', async () => {
+  const held = deferred<Blob>();
+  const download = vi
+    .fn<NonNullable<SupportAdapter['download']>>()
+    .mockImplementation(({ attachmentId }) =>
+      attachmentId === 'doc' ? Promise.resolve(file) : held.promise,
+    );
+  const photos = [1, 2, 3].map((n) =>
+    record(n, { attachment: { ...picture, id: String(n) } }),
+  );
+  const doc = record(4, {
+    attachment: { id: 'doc', kind: 'file', name: 'order.pdf', size: 3 },
+  });
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items: [...photos, doc] }),
+    changes: async () => ({
+      after: 'revoked',
+      items: photos.map((photo) => ({
+        ...photo,
+        version: 2,
+        unavailable: true,
+      })),
+    }),
+    download,
+  });
+  await client.connect();
+  for (const id of ['1', '2', '3', 'doc']) client.download(id);
+  expect(download).toHaveBeenCalledTimes(3);
+  await client.poll();
+  const requests = download.mock.calls.map(([input]) => input);
+  expect(requests.slice(0, 3).every(({ signal }) => signal.aborted)).toBe(true);
+  await vi.waitFor(() =>
+    expect(client.getSnapshot().rows[3].message.attachment?.url).toBeTruthy(),
+  );
+  expect(download).toHaveBeenCalledTimes(4);
+  expect(download.mock.calls[3][0].signal.aborted).toBe(false);
+  held.resolve(file);
+  await held.promise;
+  expect(client.getSnapshot().rows[0].message.attachment).toBeUndefined();
+  client.dispose();
+  expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
+});
+
+it('keeps a shared download alive until its last message is withdrawn', async () => {
+  const held = deferred<Blob>();
+  const download = vi
+    .fn<NonNullable<SupportAdapter['download']>>()
+    .mockReturnValue(held.promise);
+  const other = record(2, { attachment: picture });
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items: [original, other] }),
+    changes: async ({ after }) => ({
+      after: 'next',
+      items: [
+        {
+          ...(after === 'initial' ? original : other),
+          version: 2,
+          unavailable: true,
+        },
+      ],
+    }),
+    download,
+  });
+  await client.connect();
+  client.download(picture.id);
+  const { signal } = download.mock.calls[0][0];
+  await client.poll();
+  expect(signal.aborted).toBe(false);
+  await client.poll();
+  expect(signal.aborted).toBe(true);
+  held.reject({ scope: 'session', code: 'EXPIRED', retryable: false });
+  await Promise.resolve();
+  expect(client.getSnapshot().error).toBeUndefined();
+  expect(download).toHaveBeenCalledOnce();
+});
+
 it('evicts old blob URLs without starting another preview or revoking a host URL', async () => {
   const big = new Blob(['preview']);
   Object.defineProperty(big, 'size', { value: 17 * 1024 * 1024 });
