@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Chat, type Exchange } from './Chat.js';
+import { Chat as QuickChat } from './QuickChat.js';
 import type { Role } from './room.js';
 import '@reglyph/chats/styles.css';
 import './style.css';
@@ -20,6 +21,30 @@ const roles: Role[] =
 
 function App() {
   const [last, setLast] = useState<Exchange>();
+  if (location.pathname === '/quick')
+    return (
+      <div className="single">
+        <header className="bar">
+          <h1>HTTP quick start</h1>
+          <a href="/">Both views</a>
+        </header>
+        <div className="order">
+          <h2>Order #4821</h2>
+          <span>Customer</span>
+        </div>
+        <section className="view">
+          <QuickChat />
+        </section>
+        <p>Press Enter to send the first message. Choose Reply to quote it.</p>
+        <p>
+          This example shows the receipts for this tab. Open the{' '}
+          <a href="/?as=agent" target="_blank" rel="noreferrer">
+            agent view ↗
+          </a>{' '}
+          to see each saved message arrive over WebSocket.
+        </p>
+      </div>
+    );
   return (
     <div className={roles.length === 1 ? 'single' : ''}>
       <header className="bar">
@@ -62,6 +87,11 @@ function App() {
           </section>
         ))}
       </div>
+      <p>
+        <a href="/quick" target="_blank" rel="noreferrer">
+          Try the README example over HTTP ↗
+        </a>
+      </p>
       <section className="exchange">
         <div>
           <h3>onSend {last && <span>· {last.role}</span>}</h3>

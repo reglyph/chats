@@ -118,6 +118,41 @@ test(
     await page.reload();
     await expect(messages(customer, text)).toHaveCount(2);
     await expect(messages(agent, text)).toHaveCount(2);
+    // The README's small HTTP client receives a full row from the same
+    // service. The WebSocket agent sees a single write, including its quote.
+    const quick = await browser.newPage();
+    quick.on('pageerror', (error) => errors.push(error.message));
+    await quick.goto(origin + '/quick');
+    const field = quick.getByRole('textbox');
+    await field.fill('Via HTTP');
+    const receipt = quick.waitForResponse(origin + '/api/messages');
+    await field.press('Enter');
+    const response = await receipt;
+    assert.equal(response.status(), 201);
+    assert.deepEqual(response.request().postDataJSON(), { text: 'Via HTTP' });
+    const row = await response.json();
+    assert.equal(row.type, 'outgoing');
+    assert.ok(row.id && Number.isFinite(Date.parse(row.createdAt)));
+    await expect(messages(agent, 'Via HTTP')).toHaveCount(1);
+    await quick.getByRole('button', { name: 'Reply', exact: true }).click();
+    await field.fill('With a quote');
+    const reply = quick.waitForResponse(origin + '/api/messages');
+    await field.press('Enter');
+    const sent = await reply;
+    assert.deepEqual(sent.request().postDataJSON(), {
+      text: 'With a quote',
+      replyToId: row.id,
+    });
+    assert.equal((await sent.json()).replyTo.excerpt, 'Via HTTP');
+    await expect(messages(agent, 'With a quote')).toHaveCount(1);
+    await expect(field).toHaveValue('');
+
+    const tooLong = 'x'.repeat(2001);
+    await field.fill(tooLong);
+    await field.press('Enter');
+    await expect(quick.getByRole('alert')).toBeVisible();
+    await expect(field).toHaveValue(tooLong);
+    await expect(messages(agent, tooLong)).toHaveCount(0);
     assert.deepEqual(errors, []);
   },
 );

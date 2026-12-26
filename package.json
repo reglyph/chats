@@ -50,6 +50,7 @@
   "scripts": {
     "prepare": "husky",
     "dev": "storybook dev -p 6006",
+    "demo": "npm run build && npm --prefix examples/tanstack-ws install --no-save --no-audit --no-fund && npm --prefix examples/tanstack-ws start --",
     "build": "npm run build:ui && npm run build:widget",
     "build:ui": "vite build && tsc -p tsconfig.build.json && node scripts/package/styles.mjs",
     "build:widget": "vite build --config vite.widget.config.ts && node scripts/package/notices.mjs",

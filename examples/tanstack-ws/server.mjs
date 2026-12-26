@@ -126,8 +126,41 @@ for (const file of bundle.outputFiles)
     file.contents,
   ]);
 
+// The README uses one same-origin POST. Both transports share save() and
+// broadcast to the same agents. The HTTP example has no automatic retries.
+async function postMessage(request, response) {
+  function json(status, data) {
+    response.writeHead(status, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    });
+    response.end(JSON.stringify(data));
+  }
+  if (request.headers.origin !== origin)
+    return json(403, { error: 'Use the local demo.' });
+  if (request.headers['content-type']?.split(';')[0] !== 'application/json')
+    return json(415, { error: 'Send a JSON draft.' });
+  try {
+    let payload = '';
+    request.setEncoding('utf8');
+    for await (const chunk of request) {
+      payload += chunk;
+      if (payload.length > 32768)
+        return json(413, { error: 'Draft too large.' });
+    }
+    const draft = JSON.parse(payload);
+    save('customer', draft);
+    json(201, forViewer(history.state.at(-1), 'customer'));
+  } catch (error) {
+    json(400, { error: error.message });
+  }
+}
+
 const server = createServer((request, response) => {
-  const asset = files.get(request.url.split('?')[0]);
+  const path = request.url.split('?')[0];
+  if (path === '/api/messages' && request.method === 'POST')
+    return void postMessage(request, response);
+  const asset = files.get(path === '/quick' ? '/' : path);
   if (!asset || request.method !== 'GET') return response.writeHead(404).end();
   response.writeHead(200, {
     'Content-Type': asset[0] + '; charset=utf-8',
