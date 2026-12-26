@@ -19,6 +19,12 @@ For plain HTML, try the [script tag](../README.md#standalone-support-widget)
 with the [HTTP API](../website/src/content/docs/html-widget/http-api.md)
 or use the [in-memory adapter](../website/public/widget-demo.js).
 
+## Try TanStack Query over WebSocket
+
+The [two-person demo](./tanstack-ws/README.md) shows the sender's draft and
+the receipt from the server. Try a reply, then open the other role in a
+separate tab to see both histories update.
+
 ## Compose an inbox and a React support widget
 
 The [consumer app](../scripts/package/consumer.tsx) uses the public npm
