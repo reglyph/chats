@@ -52,7 +52,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:coverage
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: unit-coverage
@@ -112,13 +112,13 @@ jobs:
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: npm publish ./npm-package/*.tgz --ignore-scripts --dry-run --access public --tag "$TAG"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-package
           path: npm-package/*.tgz
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: distribution
           path: dist/
@@ -190,7 +190,7 @@ jobs:
       - run: npm exec --no -- playwright install --with-deps chromium
       - run: npm run build-storybook
       - run: npm run test:stories
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: storybook
@@ -222,7 +222,7 @@ jobs:
       - run: npm --prefix website ci --no-audit
       - run: npm run test:widget
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: browser-tests
@@ -246,7 +246,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run playwright:docker -- --project=${{ matrix.browser }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: component-tests-${{ matrix.browser }}
