@@ -46,6 +46,9 @@ or [mount with your own adapter](/html-widget/javascript-api/#connect-a-custom-a
 On sign-out, [destroy the instance](/html-widget/javascript-api/#manual-mounting)
 to clear the previous user's draft and history.
 
+If your site provides the launcher, [load the script on the first click](/html-widget/events/#detect-script-loading)
+to keep the initial download off the page's critical path.
+
 ## Verify the result
 
 Check `window.ReglyphChats.version` after the script loads. Open the launcher
@@ -53,4 +56,4 @@ and look for a session request followed by a history request. If the launcher
 is missing, check the script URL and [configuration errors](/html-widget/configuration/#troubleshooting).
 
 For versioned assets, serve both files under the same directory, such as
-`/chats/0.19.0/`, and update the script URL on each release.
+`/chats/0.20.0/`, and update the script URL on each release.

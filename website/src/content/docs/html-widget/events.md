@@ -7,31 +7,49 @@ The widget supports browser script events and keyboard interaction. It does not 
 
 ## Detect script loading
 
-If your app loads the widget on demand, attach listeners before inserting the script. A successful download can still leave the ID unregistered, so check for the [instance handle](/html-widget/javascript-api/) in the load handler.
+If the site already has a support button, defer the script download until
+the visitor presses it. Use this example in place of the static tag in
+[Installation](/html-widget/installation/). The disabled button prevents
+duplicate downloads. The next click reuses the [instance](/html-widget/javascript-api/).
 
-```js title="Run after the page body is available"
-const script = document.createElement('script');
-script.src = '/widget.js';
-script.dataset.widgetId = 'store';
-script.dataset.api = '/api/support';
+```html title="On-demand support"
+<button type="button" id="help">Ask about my order</button>
+<p role="status" id="help-status"></p>
+<script>
+  const help = document.getElementById('help');
+  const feedback = document.getElementById('help-status');
+  help.addEventListener('click', () => {
+    const current = window.ReglyphChats?.get('store');
+    if (current) return current.open();
 
-script.addEventListener('load', () => {
-  const panel = window.ReglyphChats?.get('store');
-  if (panel) {
-    panel.open();
-  } else {
-    console.warn('Check the widget ID and the existing registry.');
-  }
-});
+    help.disabled = true;
+    feedback.textContent = 'Loading support…';
+    const script = document.createElement('script');
+    script.src = '/widget.js';
+    script.dataset.widgetId = 'store';
+    script.dataset.api = '/api/support';
 
-script.addEventListener('error', () => {
-  console.warn('Could not load the support widget.');
-});
-
-document.head.append(script);
+    function failed() {
+      script.remove();
+      help.disabled = false;
+      feedback.textContent = 'Could not load support. Try again.';
+    }
+    script.addEventListener('error', failed);
+    script.addEventListener('load', () => {
+      const panel = window.ReglyphChats?.get('store');
+      if (!panel) return failed();
+      feedback.textContent = '';
+      help.disabled = false;
+      panel.open();
+    });
+    document.head.append(script);
+  });
+</script>
 ```
 
-Use this in place of the static tag from [Installation](/html-widget/installation/). The `load` event belongs to the script and fires independently of the visitor opening or closing the panel.
+The `load` event means the script ran. Session and message requests start
+on open and can fail independently. For a strict Content Security Policy,
+put the click handler in your existing approved JavaScript bundle.
 
 ## Check keyboard behavior
 
