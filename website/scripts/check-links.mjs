@@ -96,6 +96,30 @@ for (const file of files) {
   window.close();
 }
 
+const block = JSON.parse(
+  await readFile(resolve(root, 'r/support-thread.json'), 'utf8'),
+);
+if (
+  block.type !== 'registry:block' ||
+  block.files.length !== 2 ||
+  !block.registryDependencies.includes('button')
+)
+  throw new Error('Missing shadcn support thread files or Button');
+for (const suffix of ['tsx', 'css']) {
+  const name = 'support-thread.' + suffix;
+  const entry = block.files.find(
+    (file) => file.target === '@components/' + name,
+  );
+  const source = await readFile(
+    resolve(repository, 'examples/shadcn', name),
+    'utf8',
+  );
+  if (
+    entry?.content?.replaceAll('\r\n', '\n') !== source.replaceAll('\r\n', '\n')
+  )
+    throw new Error('Check registry content for ' + name);
+}
+
 if (!anchors.has('index.html'))
   throw new Error('Build the website before checking links.');
 if (!references) throw new Error('No references found.');

@@ -79,6 +79,7 @@ export default defineConfig({
           items: [
             'customization/themes',
             'customization/css-variables',
+            'customization/shadcn',
             'customization/custom-components',
             'customization/unstyled-mode',
           ],

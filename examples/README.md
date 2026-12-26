@@ -49,6 +49,13 @@ to format dates in German and group messages by Berlin time.
 
 See the [component reference](../README.md#components-and-styling).
 
+## Use shadcn/ui
+
+Copy [SupportThread](./shadcn/support-thread.tsx) and [its stylesheet](./shadcn/support-thread.css)
+into your components directory. The wrapper expects your own Button, a
+conversation ID, messages and the send callback. See the [integration guide](https://docs.reglyph.dev/chats/customization/shadcn/)
+for theme mapping and installation.
+
 ## Try it locally
 
 Run `npm ci` and `npm run dev` at the repository root to develop components

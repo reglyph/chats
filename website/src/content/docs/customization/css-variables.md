@@ -21,6 +21,10 @@ For example, use the following rules with `<ChatContainer className="orders">`.
 }
 ```
 
+For Tailwind, keep these overrides outside `@layer base` when the package
+stylesheet is unlayered. See the [shadcn/ui example](/customization/shadcn/)
+for a working mapping and a custom button.
+
 ## Colors
 
 | Variable             | Light     | Dark      | Used for                          |

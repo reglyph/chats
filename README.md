@@ -120,6 +120,8 @@ the panel keeps the session and draft.
 Set `theme="dark"` and `accent="blue"` on `ChatContainer`, override
 [CSS variables](https://docs.reglyph.dev/chats/customization/css-variables/) or
 [use your own stylesheet](https://docs.reglyph.dev/chats/customization/unstyled-mode/).
+For an existing shadcn/ui app, try the [support thread block](https://docs.reglyph.dev/chats/customization/shadcn/)
+with your Button and theme variables.
 
 <details>
 <summary>Component examples and props</summary>
