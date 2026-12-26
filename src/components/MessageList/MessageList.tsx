@@ -3,6 +3,7 @@ import { ChatScrollbar } from '../ChatScrollbar/index.js';
 import { HistoryContent } from './components/HistoryContent/HistoryContent.js';
 import { HistoryHeader } from './components/HistoryHeader/HistoryHeader.js';
 import { HistoryUpdates } from './components/HistoryUpdates/HistoryUpdates.js';
+import { ReplyFocus } from './components/ReplyFocus/ReplyFocus.js';
 import { BodyRenderer } from './contexts/BodyRendererContext.js';
 import { useMessageList } from './hooks/useMessageList.js';
 import { ReplyActions } from './hooks/useReplies.js';
@@ -75,6 +76,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
             </ReplyActions.Provider>
           </div>
         </ChatScrollbar>
+        <ReplyFocus viewport={viewport} />
         <HistoryUpdates
           hidden={hidden}
           incoming={history.incoming}

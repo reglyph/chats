@@ -212,6 +212,60 @@ it('skips CSS-hidden reply actions in both directions and when entering history'
   expect(screen.getByText('two')).toHaveFocus();
 });
 
+it.each(['unavailable', 'locked', 'regrouped'])(
+  'keeps keyboard navigation in history when a focused reply is %s',
+  (change) => {
+    const rows = [...messages, { ...messages[0], id: 'm2' }];
+    const view = (updated: boolean) => (
+      <ChatContainer>
+        <MessageList
+          messages={
+            !updated
+              ? rows
+              : change === 'regrouped'
+                ? rows.slice(1)
+                : [
+                    rows[0],
+                    { ...rows[1], unavailable: change === 'unavailable' },
+                  ]
+          }
+        />
+        <ChatInput readOnly={updated && change === 'locked'} onSend={vi.fn()} />
+      </ChatContainer>
+    );
+    const { rerender } = render(view(false));
+    const field = screen.getByRole('textbox');
+    fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+    expect(screen.getAllByRole('button', { name: 'Reply' })[1]).toHaveFocus();
+    rerender(view(true));
+    const target =
+      change === 'regrouped'
+        ? screen.getByRole('button', { name: 'Reply' })
+        : screen.getByRole('log');
+    expect(target).toHaveFocus();
+    fireEvent.keyDown(target, { key: 'Escape' });
+    expect(field).toHaveFocus();
+  },
+);
+
+it('leaves the host focused when a previously focused reply disappears', () => {
+  const view = (unavailable: boolean) => (
+    <>
+      <button>Host</button>
+      <ChatContainer>
+        <MessageList messages={[{ ...messages[0], unavailable }]} />
+        <ChatInput onSend={vi.fn()} />
+      </ChatContainer>
+    </>
+  );
+  const { rerender } = render(view(false));
+  screen.getByRole('button', { name: 'Reply' }).focus();
+  const host = screen.getByRole('button', { name: 'Host' });
+  host.focus();
+  rerender(view(true));
+  expect(host).toHaveFocus();
+});
+
 it('applies explicit height before style and keeps unrelated styles intact', () => {
   const view = (height?: number | string) => (
     <ChatContainer height={height} style={{ height: 123, width: '70%' }} />
