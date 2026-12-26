@@ -173,7 +173,14 @@ it('retries one upload and recovers the caption when the file is revoked', async
     attachmentId: 'file-1',
     text: 'Please check',
   });
-  fireEvent.click(ui.getByRole('button', { name: 'Edit without attachments' }));
+  const edit = ui.getByRole('button', { name: 'Edit without attachments' });
+  expect(edit).toBeEnabled();
+  fireEvent.change(field, { target: { value: 'New caption' } });
+  expect(edit).toBeDisabled();
+  fireEvent.change(field, { target: { value: '' } });
+  expect(edit).toBeEnabled();
+  fireEvent.click(edit);
+  expect(shadow.activeElement).toBe(field);
   expect(field).toHaveValue('Please check');
   expect(ui.queryByText('order.txt')).toBeNull();
   expect(send).toHaveBeenCalledTimes(1);
