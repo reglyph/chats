@@ -34,9 +34,41 @@ try {
       'astro-island:not([ssr]) .rg-example-controls',
     );
     await controls.waitFor();
+    const example = page.locator('.rg-example');
     if (route === '/guides/attachments/') {
       // The UTC evening in the static page falls on the next day in Tokyo.
-      await page.locator('.rg-example time', { hasText: '05:30' }).waitFor();
+      await example.locator('time', { hasText: '05:30' }).waitFor();
+      await example.locator('input[type="file"]').setInputFiles({
+        name: 'itinerary.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Train at 09:00'),
+      });
+      const field = example.getByRole('textbox');
+      await field.fill('Tickets');
+      await field.press('Enter');
+      const log = example.getByRole('log');
+      await log.getByText('itinerary.txt', { exact: true }).waitFor();
+      await log.getByText('Tickets', { exact: true }).waitFor();
+      assert.equal(await field.inputValue(), '');
+    } else if (route === '/components/chat-input/') {
+      const field = example.getByRole('textbox');
+      await controls.getByRole('button', { name: 'offline' }).click();
+      await field.fill('Please retry');
+      await field.press('Enter');
+      await example.getByText('Could not send.', { exact: false }).waitFor();
+      await controls.getByRole('button', { name: 'online' }).click();
+      assert.equal(await field.inputValue(), 'Please retry');
+      await field.press('Enter');
+      await example.getByText('Please retry', { exact: true }).waitFor();
+      assert.equal(await field.inputValue(), '');
+    } else if (route === '/components/message-list/') {
+      const older = example.getByRole('button', {
+        name: 'Load older messages',
+      });
+      await older.press('Enter');
+      const log = example.getByRole('log');
+      await log.getByText('Welcome back!', { exact: true }).waitFor();
+      assert(await log.evaluate((node) => node === document.activeElement));
     }
     const variants = controls.getByRole('group').getByRole('button');
     for (const button of await variants.all()) {
@@ -69,7 +101,9 @@ try {
   await demo.getByText(/^#3000 ·/).waitFor();
   assert((await demo.locator('[data-message-id]').count()) < 200);
   assert.deepEqual(errors, []);
-  console.log(`Checked ${count} example variants, HTTP setup and Performance.`);
+  console.log(
+    `Checked ${count} variants, drafts, files, history, HTTP setup and Performance.`,
+  );
 } finally {
   await browser?.close();
   await server.close();

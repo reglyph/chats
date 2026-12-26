@@ -30,11 +30,16 @@ npm run test:preview
 npm run preview
 ```
 
-The link check verifies built routes, anchors and links to source files
-against the current checkout. The preview test uses Chromium from the root
-Playwright installation. It switches example variants, checks local times after hydration and opens
-the HTTP tab and both HTTP deep links. It also checks that the static
-Performance demo loads 3,000 messages with a bounded number of mounted rows.
+The link check verifies local routes and anchors, including links from the
+package README to the published docs. It checks GitHub file and directory
+links against this checkout and compares the shadcn registry block with
+[its sources](../examples/shadcn/). Storybook has its own build.
+
+The preview test uses Chromium from the root Playwright installation.
+It switches example variants, checks local times after hydration, retries
+a rejected draft, sends a file with a caption and loads older messages
+using the keyboard. It also opens both HTTP deep links and verifies that
+the Performance demo renders a limited number of rows for 3,000 messages.
 
 Use the preview to test search. Pagefind indexes the final HTML during the
 build. The output in `website/dist/` is a static site intended for the root
@@ -56,6 +61,12 @@ a sitemap. Local builds skip the sitemap when the variable is unset.
 - Add the working example in `src/examples/ComponentName.tsx` and register
   its variants in `src/components/ComponentDemo.tsx`. The **View code**
   panel displays the same file with the public stylesheet import.
+- Give complete TypeScript snippets a filename such as
+  `title="Inbox.tsx"` on the opening `tsx` fence and register them in
+  [the example list](../scripts/package/examples.mjs). From the repository
+  root, run `npm run build` and `npm run test:package` to compile the guide
+  snippets, the README chat and the component examples against the npm
+  archive on React 18 and 19.
 - Edit [CHANGELOG.md](../CHANGELOG.md) for release notes.
 
 The component MDX files, changelog page and `public/demos/` are generated

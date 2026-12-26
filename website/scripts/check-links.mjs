@@ -14,6 +14,36 @@ const links = new Map();
 const origin = 'https://docs.invalid';
 let references = 0;
 
+async function checkLink(url, file) {
+  if (url.origin === 'https://github.com') {
+    const source = url.pathname.match(
+      /^\/reglyph\/chats\/(blob|tree)\/master\/(.+)$/,
+    );
+    if (!source) return;
+    const [, kind, relative] = source;
+    const path = resolve(repository, decodeURIComponent(relative));
+    const entry = path.startsWith(repository + sep)
+      ? await stat(path).catch(() => null)
+      : null;
+    if (kind === 'blob' ? !entry?.isFile() : !entry?.isDirectory())
+      throw new Error(file + ' links to missing source ' + url.href);
+    return;
+  }
+  let path = url.pathname;
+  if (url.origin === 'https://docs.reglyph.dev' && path.startsWith('/chats/')) {
+    // The production site has a prefix. Storybook is a separate build.
+    path = path.slice('/chats'.length);
+    if (path.startsWith('/storybook/')) return;
+  } else if (url.origin !== origin) return;
+  const target = path.slice(1) + (path.endsWith('/') ? 'index.html' : '');
+  links.set(target + url.hash, file);
+}
+
+const readme = await readFile(resolve(repository, 'README.md'), 'utf8');
+for (const [, href] of readme.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
+  await checkLink(new URL(href), 'README.md');
+}
+
 for (const file of files) {
   if (!file.endsWith('.html')) continue;
   const { window } = new JSDOM(await readFile(resolve(root, file), 'utf8'), {
@@ -75,23 +105,7 @@ for (const file of files) {
       node.getAttribute('href') ?? node.getAttribute('src'),
       doc.baseURI,
     );
-    if (url.origin === 'https://github.com') {
-      const source = url.pathname.match(
-        /^\/reglyph\/chats\/blob\/master\/(.+)$/,
-      );
-      if (source) {
-        const path = resolve(repository, decodeURIComponent(source[1]));
-        if (
-          !path.startsWith(repository + sep) ||
-          !(await stat(path).catch(() => null))?.isFile()
-        )
-          throw new Error(file + ' links to missing source ' + url.href);
-      }
-    }
-    if (url.origin !== origin) continue;
-    const target =
-      url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
-    links.set(target + url.hash, file);
+    await checkLink(url, file);
   }
   window.close();
 }
