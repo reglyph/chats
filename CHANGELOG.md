@@ -2,6 +2,8 @@
 
 ## 0.20.0
 
+[Upgrading from 0.19](https://docs.reglyph.dev/chats/getting-started/installation/#upgrading-from-019)
+
 - `ChatInput` manages its draft when `value` is omitted. Set initial text with
   `defaultValue` or keep using `value` and `onValueChange`. The draft survives
   failed requests. Async handlers can resolve to a server receipt.
