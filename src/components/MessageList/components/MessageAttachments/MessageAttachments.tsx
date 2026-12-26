@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { ChatPopup as Popup } from '../../../ChatPopup/index.js';
+import { PhotoViewer } from './components/PhotoViewer/PhotoViewer.js';
 import type {
   ChatMessage,
   MessageListLabels,
   MessageListProps,
 } from '../../types/common.js';
 import type { Attachment } from '../../../../types/index.js';
-import { Download } from './components/Download/Download.js';
+import { Photo } from './components/PhotoViewer/Photo.js';
 import { AttachmentCard } from './components/AttachmentCard/AttachmentCard.js';
 import { message as bubble } from '../../../../shared/bem/blocks/message.js';
 import { mosaic } from './utils/mosaic.js';
@@ -18,7 +18,7 @@ interface Props {
   render?: MessageListProps['renderAttachment'];
 }
 
-export function MessageAttachments({
+export const MessageAttachments = React.memo(function MessageAttachments({
   message,
   labels,
   formatFileSize,
@@ -26,23 +26,37 @@ export function MessageAttachments({
 }: Props) {
   const files =
     message.attachments ?? (message.attachment ? [message.attachment] : []);
-  const [dimensions, setDimensions] = React.useState(new Map<string, number>());
-  const [preview, setPreview] = React.useState<{
-    id: string;
-    anchor: HTMLElement;
-  }>();
-  const images = files.filter(
-    (file) =>
-      file.kind === 'image' && file.url && dimensions.get(file.url) !== 0,
+  const [dimensions, setDimensions] = React.useState(
+    () => new Map<string, number>(),
   );
-  const documents = files.filter((file) => !images.includes(file));
+  function setRatio(url: string, ratio: number) {
+    setDimensions((prev) =>
+      prev.get(url) === ratio ? prev : new Map(prev).set(url, ratio),
+    );
+  }
+  const images: Attachment[] = [];
+  const documents: Attachment[] = [];
+  for (const file of files) {
+    if (file.kind === 'image' && file.url && dimensions.get(file.url) !== 0)
+      images.push(file);
+    else documents.push(file);
+  }
   const tiles = images
-    .map((file) => ({ file, node: custom(file, photo(file)) }))
+    .map((file) => ({
+      file,
+      node: custom(
+        file,
+        <Photo
+          file={file}
+          size={formatFileSize(file.size)}
+          labels={labels}
+          single={images.length === 1}
+          onRatio={setRatio}
+        />,
+      ),
+    }))
     .filter(({ node }) => node != null && typeof node !== 'boolean');
   const photos = tiles.map(({ file }) => file);
-  const selected = photos.findIndex((photo) => photo.id === preview?.id);
-  const active = photos[selected];
-  if (preview && !active) setPreview(undefined);
   const album = photos.length > 1;
   const layout = album
     ? mosaic(photos.map((file) => dimensions.get(file.url!) ?? 1))
@@ -52,68 +66,12 @@ export function MessageAttachments({
     return render ? render({ message, attachment, defaultNode }) : defaultNode;
   }
 
-  function show(offset: number) {
-    if (!preview) return;
-    const index = (selected + offset + photos.length) % photos.length;
-    setPreview({ ...preview, id: photos[index].id });
-  }
-
-  function photo(file: Attachment) {
-    const size = formatFileSize(file.size);
-    return (
-      <>
-        <a
-          href={file.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={bubble('photo')}
-          title={file.name + ' · ' + size}
-          aria-label={labels.openFile + ' ' + file.name}
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            if (
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            event.preventDefault();
-            setPreview({ id: file.id, anchor: event.currentTarget });
-          }}
-        >
-          <img
-            className={bubble('preview')}
-            width="320"
-            height="240"
-            src={file.url}
-            alt={file.alt || file.name}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onLoad={({ currentTarget: img }) => {
-              if (img.naturalHeight) {
-                const ratio = img.naturalWidth / img.naturalHeight;
-                setDimensions((prev) => new Map(prev).set(file.url!, ratio));
-              }
-            }}
-            onError={() =>
-              setDimensions((prev) => new Map(prev).set(file.url!, 0))
-            }
-          />
-        </a>
-        {images.length === 1 && (
-          <div className={bubble('image-info')}>
-            <bdi title={file.name}>{file.name}</bdi>
-            <span>{size}</span>
-            <Download file={file} label={labels.downloadFile} />
-          </div>
-        )}
-      </>
-    );
-  }
-
   return (
-    <>
+    <PhotoViewer
+      photos={photos}
+      labels={labels}
+      formatFileSize={formatFileSize}
+    >
       {photos.length > 0 && (
         <div className={bubble('media', { album })} style={layout?.style}>
           {tiles.map(({ file, node }, index) => (
@@ -146,80 +104,6 @@ export function MessageAttachments({
           )}
         </React.Fragment>
       ))}
-      {preview && active && (
-        <Popup
-          className={bubble('viewer')}
-          anchor={preview.anchor}
-          placement="over"
-          aria-label={active.name}
-          dismiss={() => setPreview(undefined)}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-              event.preventDefault();
-              show(event.key === 'ArrowLeft' ? -1 : 1);
-            }
-          }}
-        >
-          <div className={bubble('image-info')} aria-live="polite">
-            <bdi title={active.name}>{active.name}</bdi>
-            <span>{formatFileSize(active.size)}</span>
-            <Download file={active} label={labels.downloadFile} />
-            <button
-              type="button"
-              aria-label={labels.closePreview}
-              title={labels.closePreview}
-              onClick={() => {
-                setPreview(undefined);
-                preview.anchor.focus({ preventScroll: true });
-              }}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="m5 5 10 10M5 15 15 5" />
-              </svg>
-            </button>
-          </div>
-          <img
-            className={bubble('full')}
-            width="640"
-            height="480"
-            src={active.url}
-            alt={active.alt || active.name}
-            referrerPolicy="no-referrer"
-          />
-          {album && (
-            <div className={bubble('navigation')} dir="ltr">
-              <button
-                type="button"
-                aria-label={labels.previousImage}
-                title={labels.previousImage}
-                onClick={() => show(-1)}
-              >
-                ‹
-              </button>
-              <span aria-live="polite">
-                {selected + 1} / {photos.length}
-              </span>
-              <button
-                type="button"
-                aria-label={labels.nextImage}
-                title={labels.nextImage}
-                onClick={() => show(1)}
-              >
-                ›
-              </button>
-            </div>
-          )}
-        </Popup>
-      )}
-    </>
+    </PhotoViewer>
   );
-}
+});

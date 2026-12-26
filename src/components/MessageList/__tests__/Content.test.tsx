@@ -356,3 +356,39 @@ it('allows independent wrappers and replacements for text, quotes and files', ()
   expect(screen.getByText('Photo image-1')).toBeVisible();
   expect(screen.queryByRole('img')).toBeNull();
 });
+
+it('updates only the viewer when browsing an album and closes it for a removed photo', () => {
+  const other = { ...photo, id: 'other', name: 'other.jpg', url: '/other.jpg' };
+  const doc = {
+    id: 'pdf',
+    name: 'receipt.pdf',
+    kind: 'file',
+    size: 15,
+  } as const;
+  const renderAttachment = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  const album = (attachments: Attachment[]) => (
+    <MessageList
+      messages={[{ ...answer, attachments }]}
+      renderAttachment={renderAttachment}
+    />
+  );
+  const { rerender } = render(album([photo, other, doc]));
+  expect(renderAttachment).toHaveBeenCalledTimes(3);
+  renderAttachment.mockClear();
+
+  const trigger = screen.getByRole('link', { name: 'Open entrance.jpg' });
+  fireEvent.click(trigger);
+  const dialog = screen.getByRole('dialog');
+  fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+  expect(dialog).toHaveAccessibleName(other.name);
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(trigger).toHaveFocus();
+  expect(renderAttachment).not.toHaveBeenCalled();
+
+  fireEvent.click(trigger);
+  rerender(album([other, doc]));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByText(photo.name)).toBeNull();
+});
