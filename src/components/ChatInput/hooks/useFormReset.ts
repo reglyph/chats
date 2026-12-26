@@ -5,11 +5,10 @@ export function useFormReset(
   field: React.RefObject<HTMLTextAreaElement | null>,
   capture: () => (() => void) | undefined,
 ) {
-  const owner = React.useRef<HTMLFormElement | null>(null);
   const reset = useCallbackRef((event: Event) => {
     const node = field.current;
     const form = node?.form;
-    if (!node || form !== event.currentTarget) return;
+    if (!node || !form || form !== event.target) return;
     const apply = capture();
     if (!apply) return;
     // React delegates onReset to the root. Wait until the host can cancel it.
@@ -23,19 +22,10 @@ export function useFormReset(
     });
   });
 
-  // An external <form> can be replaced without changing its id or the field.
+  // A sibling form can be replaced without ever rendering the composer.
   React.useEffect(() => {
-    const form = field.current?.form ?? null;
-    if (form === owner.current) return;
-    owner.current?.removeEventListener('reset', reset);
-    owner.current = form;
-    form?.addEventListener('reset', reset);
-  });
-  React.useEffect(
-    () => () => {
-      owner.current?.removeEventListener('reset', reset);
-      owner.current = null;
-    },
-    [reset],
-  );
+    const root = field.current?.getRootNode();
+    root?.addEventListener('reset', reset, true);
+    return () => root?.removeEventListener('reset', reset, true);
+  }, [field, reset]);
 }

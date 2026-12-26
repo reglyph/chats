@@ -146,19 +146,41 @@ describe('ChatInput rendering', () => {
   });
 
   it('resets through the current external form even when its node was replaced', async () => {
-    const view = (key: string) => (
+    function Owner() {
+      const [version, replace] = useState(0);
+      return (
+        <form key={version} id="composer">
+          <button type="button" onClick={() => replace(version + 1)}>
+            Replace
+          </button>
+        </form>
+      );
+    }
+    const { container } = render(
       <>
-        <form key={key} id="composer" />
-        <ChatInput form="composer" defaultValue="Initial" onSend={vi.fn()} />
-      </>
+        <Owner />
+        <ChatInput
+          form="composer"
+          defaultValue="Initial"
+          onSend={vi.fn()}
+          withAttachments
+        />
+      </>,
     );
-    const { rerender, container } = render(view('first'));
     const field = screen.getByRole('textbox');
     fireEvent.change(field, { target: { value: 'Draft' } });
-    rerender(view('second'));
+    const files = [new File(['test'], 'one.txt')];
+    fireEvent.paste(field, { clipboardData: { files } });
+    const first = container.querySelector('form')!;
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    const current = container.querySelector('form')!;
+    expect(current).not.toBe(first);
+    expect(field).toHaveProperty('form', current);
     expect(field).toHaveValue('Draft');
-    container.querySelector('form')!.reset();
+    expect(screen.getByText('one.txt')).toBeVisible();
+    current.reset();
     await waitFor(() => expect(field).toHaveValue('Initial'));
+    expect(screen.queryByText('one.txt')).toBeNull();
   });
 
   it('links each error to the failed preview in its own composer', () => {
