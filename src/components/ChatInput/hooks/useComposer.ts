@@ -38,6 +38,14 @@ export function useComposer(
 
   const root = React.useRef<HTMLDivElement>(null);
   const field = useFieldRef(ref, autoFocus);
+  // Suspense temporarily detaches the field ref while keeping the draft alive.
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const labels = React.useMemo(
     () => ({ ...defaultLabels, ...overrides }),
     [overrides],
@@ -100,7 +108,7 @@ export function useComposer(
         ...files.payload(),
       },
       () => {
-        if (!field.current) return;
+        if (!mounted.current) return;
         files.sent();
         reply.clear();
         clear();

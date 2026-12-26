@@ -32,7 +32,11 @@ export function useDraft({
   if (controlled && draft) setDraft('');
   const value = controlledValue ?? draft;
   const revision = React.useRef(0);
+  const mode = React.useRef(controlled);
   useLayout(() => {
+    // Revealing a Suspense boundary also replays layout effects.
+    if (mode.current === controlled) return;
+    mode.current = controlled;
     revision.current++;
   }, [controlled]);
 

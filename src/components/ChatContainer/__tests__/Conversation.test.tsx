@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { Suspense } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ChatContainer } from '../index.js';
 import { ChatInput } from '../../ChatInput/index.js';
@@ -62,6 +63,72 @@ it.each([409, 500])(
     await waitFor(() => expect(field()).toHaveValue(''));
   },
 );
+
+it.each(['hidden', 'revealed'])(
+  'clears an accepted draft when Suspense is %s at confirmation',
+  async (timing) => {
+    const pending = request();
+    const onSend = vi.fn(() => pending.result);
+    const onValueChange = vi.fn();
+    const wait = new Promise(() => {});
+    function Pause(): never {
+      throw wait;
+    }
+    const view = (paused: boolean) => (
+      <Suspense fallback="Loading chat">
+        <ChatContainer>
+          <MessageList messages={[row]} />
+          <ChatInput
+            defaultValue="Thanks"
+            onSend={onSend}
+            withAttachments
+            onValueChange={onValueChange}
+          />
+        </ChatContainer>
+        {paused && <Pause />}
+      </Suspense>
+    );
+    const { rerender } = render(view(false));
+    const files = [new File(['test'], 'one.txt')];
+    reply();
+    fireEvent.paste(field(), { clipboardData: { files } });
+    send();
+    expect(onSend).toHaveBeenCalledWith({
+      text: 'Thanks',
+      replyToId: row.id,
+      files,
+    });
+    rerender(view(true));
+    expect(screen.getByText('Loading chat')).toBeVisible();
+    if (timing === 'revealed') rerender(view(false));
+    await act(async () => pending.finish(true));
+    if (timing === 'hidden') rerender(view(false));
+
+    expect(field()).toHaveValue('');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(screen.queryByText('one.txt')).toBeNull();
+    expect(screen.queryByText('Replying to Alex')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    send();
+    expect(onSend).toHaveBeenCalledOnce();
+  },
+);
+
+it('does not notify the host when an accepted composer was unmounted', async () => {
+  const pending = request();
+  const onValueChange = vi.fn();
+  const { unmount } = render(
+    <ChatInput
+      defaultValue="Old"
+      onSend={() => pending.result}
+      onValueChange={onValueChange}
+    />,
+  );
+  send();
+  unmount();
+  await act(async () => pending.finish(true));
+  expect(onValueChange).not.toHaveBeenCalled();
+});
 
 it.each(['accept', 'reject'])(
   'isolates text, files, replies and a late %s by conversation',
