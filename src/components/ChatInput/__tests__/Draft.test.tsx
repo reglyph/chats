@@ -315,6 +315,52 @@ describe('ChatInput drafts', () => {
     });
   });
 
+  it('identifies the repeated upload and clears the error after removal', () => {
+    const duplicate = { ...ready, file: { ...file, name: 'copy.png' } };
+    const onRemoveAttachment = vi.fn();
+    const { props, rerender, send, field } = setup({
+      attachments: [ready, duplicate],
+      onRemoveAttachment,
+      labels: { duplicateFile: 'Remove the repeated file' },
+    });
+    expect(send).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'copy.png · Remove the repeated file',
+    );
+    expect(screen.queryByRole('button', { name: /Retry upload/ })).toBeNull();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(props.onSend).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove attachment copy.png' }),
+    );
+    expect(onRemoveAttachment).toHaveBeenCalledWith(1);
+    rerender(<ChatInput {...props} attachments={[ready]} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(send);
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
+      text: props.value,
+      attachmentIds: [file.id],
+    });
+  });
+
+  it('explains an implicit read-only field from a loose props wrapper', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const props: ChatInputProps = { value: 'Locked', onSend: vi.fn() };
+      const { rerender } = render(<ChatInput {...props} />);
+      expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('defaultValue'),
+      );
+      warn.mockClear();
+      rerender(<ChatInput {...props} readOnly />);
+      rerender(<ChatInput {...props} disabled />);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('strips stale quote fields before invoking a custom draft preview', () => {
     const renderReply = vi.fn(() => 'Removed');
     const { send } = setup({

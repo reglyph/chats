@@ -30,6 +30,7 @@ export interface ChatInputLabels {
   dropFiles?: string;
   caption?: string;
   sendFailed?: string;
+  duplicateFile?: string;
   tooManyFiles?: (maximum: number) => string;
   invalidFile?: (file: File, policy: FilePolicy) => string;
 }
@@ -94,6 +95,11 @@ export interface ChatInputComponent {
     props: P &
       Record<Exclude<keyof P, keyof Props | `data-${string}`>, never> &
       (P extends { value: string } ? Controlled : unknown),
+  ): React.ReactElement | null;
+  // ComponentProps extracts the final signature. Keep the same writer
+  // requirement when an app re-exports the component through a wrapper.
+  (
+    props: Props & (Controlled | { value?: undefined }),
   ): React.ReactElement | null;
   displayName?: string;
 }

@@ -31,6 +31,38 @@ function request() {
   return { result, finish, fail };
 }
 
+it.each([409, 500])(
+  'retains the text and quote for an HTTP %i response',
+  async (status) => {
+    const onSend = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce({ ok: false });
+    render(
+      <ChatContainer>
+        <MessageList messages={[row]} />
+        <ChatInput onSend={onSend} defaultValue="Thanks!" />
+      </ChatContainer>,
+    );
+    reply();
+    send();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not send',
+    );
+    expect(field()).toHaveValue('Thanks!');
+    expect(screen.getByText('Replying to Alex')).toBeVisible();
+    send();
+    await waitFor(() => expect(field()).toHaveValue(''));
+    const payload = { text: 'Thanks!', replyToId: row.id };
+    expect(onSend.mock.calls).toEqual([[payload], [payload]]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(field(), { target: { value: 'Application receipt' } });
+    send();
+    await waitFor(() => expect(field()).toHaveValue(''));
+  },
+);
+
 it.each(['accept', 'reject'])(
   'isolates text, files, replies and a late %s by conversation',
   async (outcome) => {

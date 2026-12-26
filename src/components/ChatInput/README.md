@@ -30,9 +30,12 @@ history if there are no replies. Escape returns to the composer.
 
 Return the request Promise from `onSend` to keep the draft read-only while
 sending. A synchronous `false` or a Promise resolving to `false` keeps the draft.
-A thrown error or rejected Promise also shows `labels.sendFailed`. Returning
-nothing, `true` or a Promise resolving to the saved row clears local text,
-files and reply. Your application still owns controlled values.
+A thrown error, rejected Promise or a native fetch `Response` with `ok: false`
+also shows `labels.sendFailed`. Check `response.ok` before parsing JSON.
+An ordinary object such as `{ ok: false }` is an application receipt. Return
+`false` or throw to signal failure. Returning nothing, `true` or a Promise
+resolving to a saved row clears local text, files and reply. Your application
+still owns controlled values.
 
 In the same ChatContainer, selecting a message in MessageList adds
 `replyToId` to the next payload. The server assigns the new ID and timestamp.
@@ -40,6 +43,11 @@ Passing `replyTo`, including `replyTo={undefined}`, switches the selection
 to external control. Use `conversationId` on ChatContainer when switching chats.
 
 ### Updating a wrapper from 0.19
+
+Use `React.ComponentProps<typeof ChatInput>` for a wrapper that supports both
+modes. This keeps the controlled writer check. `ChatInputProps` remains an
+extendable interface. Passing a value without either writer through a loose
+wrapper locks editing and logs a warning unless explicitly read-only or disabled.
 
 A wrapper that always controls text can require both props with
 `ChatInputProps & Required<Pick<ChatInputProps, 'value' | 'onValueChange'>>`.
@@ -76,6 +84,10 @@ qualify, drop on the intended composer directly.
 | `withAttachments` alone           | The composer checks count, nonzero size, type and maximum bytes. Select a failed file's name in the alert to reach its card. | Original `files`               |
 | `onFilesSelect` and `attachments` | The composer limits the total count. Your app validates each file, handles upload and reports failures.                      | Ready `attachmentIds` in order |
 | `onFileSelect` and `attachment`   | One replacement file at a time. Pasting or dropping several shows an error. Your app validates the file and uploads it.      | Ready `attachmentId`           |
+
+Each ready file in `attachments` must have a unique ID. If an uploader returns
+the same ID twice, the composer marks the repeated file with
+`labels.duplicateFile` and keeps the draft until you remove it.
 
 For either controlled picker, pass `withAttachments` or an explicit policy.
 Check the file again on your server before accepting an upload.

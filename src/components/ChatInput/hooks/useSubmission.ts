@@ -33,6 +33,16 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
       void accepted.then(
         (result) => {
           busy.current = null;
+          // fetch resolves on HTTP errors. Only interpret actual Response objects,
+          // since an application receipt can use arbitrary fields.
+          if (
+            typeof Response !== 'undefined' &&
+            result instanceof Response &&
+            !result.ok
+          ) {
+            setSubmission('failed');
+            return;
+          }
           if (result !== false) onAccepted();
           setSubmission('idle');
         },

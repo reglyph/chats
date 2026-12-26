@@ -1,4 +1,10 @@
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  StrictMode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Avatar,
@@ -42,6 +48,13 @@ function typeChecks(props: MessageListProps) {
   <ChatInput value="Static" readOnly onSend={onSend} />;
   // @ts-expect-error Use defaultValue for an editable initial draft.
   <ChatInput value="Frozen" onSend={onSend} />;
+  const Wrapper = (input: ComponentProps<typeof ChatInput>) => (
+    <ChatInput {...input} />
+  );
+  <Wrapper onSend={onSend} defaultValue="Hello" />;
+  <Wrapper onSend={onSend} value="Hello" onValueChange={() => {}} />;
+  // @ts-expect-error Inferred wrapper props require a writer too.
+  <Wrapper value="Frozen" onSend={onSend} />;
   // @ts-expect-error Catch misspelled handlers in JSX.
   <ChatInput onValueChagne={() => {}} onSend={onSend} />;
   // @ts-expect-error A textarea takes its initial content through defaultValue.

@@ -58,7 +58,7 @@ export function useAttachments(
         ? { ...policy, maxFiles: 1 }
         : policy
       : undefined;
-  const drafts = !enabled
+  const selection = !enabled
     ? []
     : builtIn
       ? local.map((file, index): DraftAttachment => {
@@ -81,15 +81,23 @@ export function useAttachments(
           };
         })
       : (attachments ?? (attachment ? [attachment] : []));
-  const ids: string[] = [];
-  for (const draft of drafts)
-    if (draft.state === 'ready') ids.push(draft.file.id);
+  const seen = new Set<string>();
+  const drafts = selection.map((draft): DraftAttachment => {
+    if (draft.state !== 'ready') return draft;
+    if (seen.has(draft.file.id))
+      return {
+        state: 'failed',
+        name: draft.file.name,
+        error: labels.duplicateFile,
+        retryable: false,
+      };
+    seen.add(draft.file.id);
+    return draft;
+  });
+  const ids = [...seen];
   const maximum = policy?.maxFiles;
   const overLimit = maximum !== undefined && drafts.length > maximum;
-  const ready =
-    !overLimit &&
-    ids.length === drafts.length &&
-    new Set(ids).size === ids.length;
+  const ready = !overLimit && ids.length === drafts.length;
   const payload: Partial<SendPayload> = !drafts.length
     ? {}
     : builtIn

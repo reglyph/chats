@@ -57,7 +57,15 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       ...rest
     } = props;
     const controlled = controlledValue !== undefined;
-    const readOnly = staticField || (controlled && !onValueChange && !onChange);
+    const missingWriter =
+      controlled && !staticField && !disabled && !onValueChange && !onChange;
+    React.useEffect(() => {
+      if (missingWriter)
+        console.warn(
+          'ChatInput received value without onValueChange or onChange. Use defaultValue for an editable draft or readOnly for a static field.',
+        );
+    }, [missingWriter]);
+    const readOnly = staticField || missingWriter;
     const [draft, setDraft] = React.useState(controlled ? '' : defaultValue);
     if (controlled && draft) setDraft('');
     const revision = React.useRef(0);

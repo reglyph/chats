@@ -36,6 +36,7 @@ export const defaultLabels: Required<ChatInputLabels> = {
   dropFiles: 'Drop files here',
   caption: 'Add a caption…',
   sendFailed: 'Could not send. Try again.',
+  duplicateFile: 'This file is already attached. Remove the duplicate.',
   tooManyFiles: (maximum) =>
     `Select up to ${maximum} ${maximum === 1 ? 'file' : 'files'} per message.`,
   invalidFile: (file, policy) =>

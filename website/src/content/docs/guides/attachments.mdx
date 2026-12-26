@@ -57,7 +57,7 @@ import { ChatInput } from '@reglyph/chats';
 
 ## Upload states
 
-Update the corresponding item in `attachments` as each request progresses. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index.
+Update the corresponding item in `attachments` as each request progresses. Each ready attachment needs a unique `file.id`. If your server reuses an ID for identical content, remove the duplicate or give each attachment its own ID. The composer identifies the duplicate with `labels.duplicateFile` and blocks sending until it is resolved. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index.
 
 ```ts
 updateDraftFile(index, { state: 'uploading', name: file.name });

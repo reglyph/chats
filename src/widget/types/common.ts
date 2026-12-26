@@ -5,7 +5,7 @@ import type { SupportAdapter } from '../../types/transport.js';
 export type * from '../../types/transport.js';
 
 // Existing complete translations can adopt these actions incrementally.
-type NewActions = 'loadFile' | 'editMessage';
+type NewActions = 'loadFile' | 'editMessage' | 'duplicateFile';
 export type WidgetLabels = Omit<typeof widgetLabels, NewActions> &
   Partial<Pick<typeof widgetLabels, NewActions>>;
 
