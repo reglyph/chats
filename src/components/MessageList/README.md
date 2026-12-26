@@ -91,7 +91,8 @@ Call `event.preventDefault()` inside it to cancel that action. The existing
 IDs differ, resolve the row ID there and pass the server quote to
 [ChatInput](../ChatInput/README.md#reply-with-a-file). Passing
 `replyTo={undefined}` keeps an empty selection under your control.
-`onOpenQuote` receives the server ID directly.
+`onOpenQuote` receives `message.replyTo.id`. Use that ID to locate the
+original or fetch it if it is outside the loaded history.
 
 ```tsx
 <MessageList
@@ -208,7 +209,7 @@ The ref and native attributes go to the scrollable `<div role="log">`. Give each
 | `onBeforeReply`            | `MessageListProps['onBeforeReply']` | —         | Observe or cancel before built-in or custom selection. |
 | `onReply`                  | `(id: string) => void`              | —         | Replace built-in selection with a row ID handler.      |
 | `canReply`                 | `(message: ChatMessage) => boolean` | —         | Further restricts which messages accept replies.       |
-| `onOpenQuote`              | `(id: string) => void`              | —         | Opens or fetches the original by server ID.            |
+| `onOpenQuote`              | `(id: string) => void`              | —         | Opens or fetches the original by its quote ID.         |
 | `trustedAttachmentOrigins` | `readonly string[]`                 | `[]`      | Extra HTTPS origins allowed for images and files.      |
 
 ### Formatting

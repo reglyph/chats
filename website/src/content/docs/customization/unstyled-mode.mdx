@@ -1,11 +1,12 @@
 ---
 title: Unstyled mode
-description: Bring your own CSS while keeping the message list, keyboard controls and controlled draft.
+description: Bring your own CSS while keeping the message list, keyboard controls and local draft.
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import example from '../../../../playground/src/pages/Unstyled/unstyled.tsx?raw';
 import styles from '../../../../playground/src/styles/custom.css?raw';
+import navigation from '../../../../playground/src/styles/navigation.css?raw';
 
 Omit the `@reglyph/chats/styles.css` import and load your own stylesheet. There is no separate unstyled package or component prop. This [standalone example](/demos/playground/unstyled.html) uses the same React components as the themed chat.
 
@@ -26,11 +27,17 @@ Type a message and press **Enter** to send. Try **Shift+Enter** for a line break
 - Give the message log a height limit and `overflow-y: auto` so history can scroll.
 - Keep long messages readable with `white-space: pre-wrap` and `overflow-wrap: anywhere`.
 - Style the textarea and button, including disabled states. This example keeps the caret visible in the field and outlines the send button on keyboard focus.
+- The example replaces the entire message and sets `withReplies={false}`. To keep the default reply action, customize `renderBody` instead.
 - Keep the chat's accessible name and native button props when [replacing parts](/customization/custom-components/).
 
 ## Example files
 
-These are the files used by the preview. The example uses its own page and imports JetBrains Mono from `@fontsource-variable/jetbrains-mono`. When integrating into an existing page, scope the body styles to your chat and use your app's font or install the font package.
+The preview runs in Vite with a `<div id="root"></div>` mount point.
+Adjust the path to `custom.css` and keep `navigation.css` beside it. The
+back link uses Vite's `import.meta.env.BASE_URL`. Change it to your route
+or remove it. Install `@fontsource-variable/jetbrains-mono` or replace
+the font declaration with your own. Scope the body styles to your chat
+when integrating it into an existing page.
 
 <Tabs>
   <TabItem label="unstyled.tsx">
@@ -38,6 +45,9 @@ These are the files used by the preview. The example uses its own page and impor
   </TabItem>
   <TabItem label="custom.css">
     <Code code={styles} lang="css" />
+  </TabItem>
+  <TabItem label="navigation.css">
+    <Code code={navigation} lang="css" />
   </TabItem>
 </Tabs>
 

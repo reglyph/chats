@@ -14,7 +14,7 @@ Use `renderBody` on [MessageList](/components/message-list/) to render the card 
 
 ```tsx title="OrderHistory.tsx"
 import { MessageList, type ChatMessage } from '@reglyph/chats';
-import { OrderCard } from './OrderCard';
+import { OrderCard } from './OrderCard.js';
 
 export function OrderHistory({ messages }: { messages: ChatMessage[] }) {
   return (
@@ -69,8 +69,6 @@ To change the default icon into text, spread `buttonProps` onto a native button.
 
 ```tsx
 <ChatInput
-  value={draft}
-  onValueChange={setDraft}
   onSend={handleSend}
   sendLabel="Reply"
   renderSendButton={({ buttonProps }) => (

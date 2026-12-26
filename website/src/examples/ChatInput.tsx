@@ -19,7 +19,6 @@ export default function Composer({
 }: {
   variant?: Variant;
 }) {
-  const [draft, setDraft] = useState('Is my order ready?');
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
   const [quote, setQuote] = useState<Quote | undefined>({
@@ -41,17 +40,14 @@ export default function Composer({
       )}
       <ChatInput
         withAttachments={variant === 'attachments' || variant === 'reply'}
-        value={draft}
+        defaultValue="Is my order ready?"
         disabled={variant === 'disabled'}
         error={variant === 'offline' ? error : ''}
         replyTo={variant === 'reply' ? quote : undefined}
         onClearReply={() => setQuote(undefined)}
         {...(variant === 'reply' && file && { attachment: file })}
         onRemoveAttachment={() => setFile(undefined)}
-        onValueChange={(value) => {
-          setDraft(value);
-          setError('');
-        }}
+        onValueChange={() => setError('')}
         onSend={({ text, attachmentId, files }) => {
           if (variant === 'offline') {
             setError('Could not send. Switch to Online and try again.');
@@ -66,7 +62,6 @@ export default function Composer({
             setFile(undefined);
             setQuote(undefined);
           }
-          setDraft('');
           setError('');
           return true;
         }}

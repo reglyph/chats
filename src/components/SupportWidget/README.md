@@ -25,6 +25,21 @@ typing on each open, pass the same `open` value to
 [ChatInput](../ChatInput/README.md) as `autoFocus={open}`. The input stays
 mounted while minimized, so a constant `autoFocus` only runs on mount.
 
+## Panel size
+
+Set `--rg-widget-width` and `--rg-widget-height` on the widget to change
+the preferred size of 360 by 500 pixels. Leave the child ChatContainer's
+height unset so it can fill the space as the panel shrinks.
+
+```css
+.support {
+  --rg-widget-width: 400px;
+  --rg-widget-height: 560px;
+}
+```
+
+Pass `className="support"` to `SupportWidget` to apply these rules.
+
 ## Small screens
 
 The floating panel follows the visible viewport while the software keyboard

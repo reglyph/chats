@@ -10,7 +10,6 @@ import '../../styles/custom.css';
 
 export function CustomChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [text, setText] = useState('');
   return (
     <ChatContainer className="custom">
       <a href={import.meta.env.BASE_URL}>← Playground</a>
@@ -22,6 +21,7 @@ export function CustomChat() {
       <MessageList
         className="history"
         messages={messages}
+        withReplies={false}
         renderMessage={({ message }) => (
           <p>
             <b>You</b> {message.text}
@@ -30,8 +30,7 @@ export function CustomChat() {
       />
       <form aria-label="Host form">
         <ChatInput
-          value={text}
-          onValueChange={setText}
+          placeholder="Write a message…"
           renderSendButton={({ buttonProps }) => (
             <button {...buttonProps}>Send</button>
           )}
@@ -41,7 +40,6 @@ export function CustomChat() {
               ...rows,
               { id: String(rows.length), type: 'outgoing', createdAt, text },
             ]);
-            setText('');
           }}
         />
       </form>

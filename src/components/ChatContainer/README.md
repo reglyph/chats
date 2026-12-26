@@ -14,7 +14,11 @@ import '@reglyph/chats/styles.css';
 </ChatContainer>;
 ```
 
-Give the panel a height so the message list can scroll. Inside [SupportWidget](../SupportWidget/README.md), it inherits the widget’s theme and accent unless you override them.
+Give the panel a height so the message list can scroll. A number sets
+pixels. A CSS length such as `height="60dvh"` also works. The `height` prop
+takes precedence over `style.height`. Inside [SupportWidget](../SupportWidget/README.md),
+omit `height` to fill the panel. The chat inherits the widget’s theme and
+accent unless you override them.
 
 When reusing a panel, set `conversationId={activeId}` or change the React
 `key` on the container. Changing this ID remounts its children, including

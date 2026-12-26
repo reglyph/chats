@@ -18,16 +18,10 @@ Use the paperclip to pick photos and documents together. You can also paste a sc
 Set `withAttachments` on [ChatInput](/components/chat-input/#files). The built-in picker accepts up to ten nonempty files of 10 MiB each by default. A custom `filePolicy` replaces these limits. Include `maxFiles` to keep a limit on the number of files. Selection alone makes no network requests.
 
 ```tsx
-<ChatInput
-  withAttachments
-  value={text}
-  onValueChange={setText}
-  onSend={({ text, files = [] }) => {
-    if (!enqueue(text, files)) return false;
-    setText('');
-  }}
-/>
+<ChatInput withAttachments onSend={enqueue} />
 ```
+
+The `enqueue` handler receives the [send payload](/components/chat-input/#what-onsend-receives), including the original `files` and any `replyToId`. Return the upload Promise to keep the draft until the request succeeds. Use `FormData` for the file bytes. JSON alone loses the file contents.
 
 Use `files.map(createLocalAttachment)` from `@reglyph/chats` to create local previews for a message. Revoke each `url` when you discard the message. For a shared conversation, store files on your server and use its attachment descriptors.
 
@@ -40,8 +34,6 @@ import { ChatInput } from '@reglyph/chats';
 
 <ChatInput
   withAttachments
-  value={text}
-  onValueChange={setText}
   filePolicy={{
     accept: ['image/png', 'image/jpeg', 'application/pdf'],
     maxBytes: 10 * 1024 * 1024,
@@ -57,7 +49,7 @@ import { ChatInput } from '@reglyph/chats';
 
 ## Upload states
 
-Update the corresponding item in `attachments` as each request progresses. Each ready attachment needs a unique `file.id`. If your server reuses an ID for identical content, remove the duplicate or give each attachment its own ID. The composer identifies the duplicate with `labels.duplicateFile` and blocks sending until it is resolved. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index.
+Update the corresponding item in `attachments` as each request progresses. Each ready attachment needs a unique `file.id`. If your server reuses an ID for identical content, remove the duplicate or give each attachment its own ID. The composer identifies the duplicate with `labels.duplicateFile` and blocks sending until it is resolved. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index. Clear the controlled array after accepting the message.
 
 ```ts
 updateDraftFile(index, { state: 'uploading', name: file.name });

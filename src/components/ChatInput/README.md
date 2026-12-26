@@ -15,8 +15,10 @@ export function Composer({ send }: { send: ChatInputProps['onSend'] }) {
 Enter sends. Shift+Enter adds a line. Use `defaultValue="Hello!"` for initial
 text. Without `value`, the composer manages the draft, including clearing
 it after acceptance. A form reset restores the default text and clears local
-files and the built-in reply. To save drafts yourself, pass `value` and
-`onValueChange` and clear the controlled text after acceptance.
+files and the built-in reply. Canceling the reset leaves the draft intact.
+Edits made just after `form.reset()` belong to the next draft. To save
+drafts yourself, pass `value` and `onValueChange` and clear the controlled
+text after acceptance.
 
 Set `autoFocus` to start typing as soon as the conversation opens. The
 caret appears without scrolling the page or highlighting the field.
@@ -43,6 +45,19 @@ In the same ChatContainer, selecting a message in MessageList adds
 `replyToId` to the next payload. The server assigns the new ID and timestamp.
 Passing `replyTo`, including `replyTo={undefined}`, switches the selection
 to external control. Use `conversationId` on ChatContainer when switching chats.
+
+### What onSend receives
+
+The `SendPayload` object always contains `text`. A reply adds `replyToId`.
+Only one attachment field is present, and only when files are selected.
+
+| Field           | Type       | When included                                                                       |
+| --------------- | ---------- | ----------------------------------------------------------------------------------- |
+| `text`          | `string`   | Original input including whitespace. A file can be sent with an empty caption.      |
+| `replyToId`     | `string`   | ID of the row selected for a built-in reply or the ID of your controlled quote.     |
+| `files`         | `File[]`   | Local selection with `withAttachments`. Use `FormData` to upload the file contents. |
+| `attachmentIds` | `string[]` | Ready files in the controlled `attachments` array, in display order.                |
+| `attachmentId`  | `string`   | A single ready `attachment` supplied by your app.                                   |
 
 ### Updating a wrapper from 0.19
 
@@ -73,15 +88,7 @@ The built-in picker keeps the selection in memory and passes the original
 `File[]` in `onSend`. An empty selection produces the usual text payload.
 
 ```tsx
-<ChatInput
-  withAttachments
-  value={text}
-  onValueChange={setText}
-  onSend={({ text, files = [] }) => {
-    if (!enqueue(text, files)) return false;
-    setText('');
-  }}
-/>
+<ChatInput withAttachments onSend={enqueue} />
 ```
 
 By default the built-in picker accepts up to 10 nonempty files of up to
@@ -112,14 +119,13 @@ is discarded. See the [local example](../../../website/playground/src/components
 
 With `onFilesSelect`, append one `DraftAttachment` per selected file. Keep the
 order stable as uploads finish. The send action waits until every file is
-ready, then passes `attachmentIds` in that order. Pass the uploaded descriptors
+ready, then passes `attachmentIds` in that order. Clear the controlled uploads
+once your app accepts the message. Pass the uploaded descriptors
 to [MessageList](../MessageList/README.md#replies-and-attachments) as `attachments`.
 
 ```tsx
 <ChatInput
   withAttachments
-  value={text}
-  onValueChange={setText}
   filePolicy={policy}
   attachments={uploads}
   onFilesSelect={startUploads}
@@ -135,8 +141,6 @@ Pass a quote with the original server ID. The single-file API still supports rep
 
 ```tsx
 <ChatInput
-  value={text}
-  onValueChange={setText}
   replyTo={quote}
   onClearReply={() => setQuote(undefined)}
   withAttachments
@@ -156,8 +160,6 @@ Spread `buttonProps` to keep focus, keyboard controls and the disabled state.
 
 ```tsx
 <ChatInput
-  value={text}
-  onValueChange={setText}
   onSend={send}
   renderSendButton={({ buttonProps }) => <button {...buttonProps}>Send</button>}
 />

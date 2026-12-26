@@ -71,6 +71,36 @@ the system highlight outline.
 
 `--rg-spacing-0` through `--rg-spacing-10` multiply the base by their numeric suffix. `--rg-spacing-half` uses half the base. Adjust the two gap variables directly if you want to change message spacing while keeping the rest of the layout intact.
 
+## Avatars and presence
+
+| Variable                  | Default                | Effect                           |
+| ------------------------- | ---------------------- | -------------------------------- |
+| `--rg-avatar-group-size`  | `32px`                 | Size of each avatar in a group   |
+| `--rg-avatar-overlap`     | `8px`                  | Overlap between adjacent avatars |
+| `--rg-dialog-avatar-size` | `36px`                 | Avatar size in a dialog card     |
+| `--rg-status-size`        | `10px`                 | Presence indicator diameter      |
+| `--rg-status-online`      | `#14865c`              | Online indicator                 |
+| `--rg-status-offline`     | `var(--rg-text-muted)` | Offline ring                     |
+| `--rg-status-dnd`         | `var(--rg-danger)`     | Do not disturb indicator         |
+
+## Support panel
+
+Apply these variables to [SupportWidget](/components/support-widget/) or
+the [standalone widget host](/html-widget/configuration/#match-your-colors).
+The panel shrinks to fit the available space. For a regular chat embedded
+in a page, set `height` on [ChatContainer](/components/chat-container/).
+
+| Variable                    | Default                       | Effect                                               |
+| --------------------------- | ----------------------------- | ---------------------------------------------------- |
+| `--rg-widget-width`         | `360px`                       | Preferred panel width                                |
+| `--rg-widget-height`        | `500px`                       | Preferred panel height                               |
+| `--rg-widget-radius`        | `16px`                        | Panel corner radius                                  |
+| `--rg-widget-launcher-size` | `52px`                        | Minimum launcher size                                |
+| `--rg-widget-inset`         | `6px` to `16px`               | Space at the screen edges, `16px` when embedded      |
+| `--rg-widget-gap`           | `4px` to `12px`               | Gap between launcher and panel, `12px` when embedded |
+| `--rg-widget-shadow`        | `0 6px 24px rgb(0 0 0 / 12%)` | Panel shadow                                         |
+| `--rg-widget-z-index`       | `10`                          | Widget stacking order                                |
+
 ## Typography
 
 | Variable                     | Default                            |

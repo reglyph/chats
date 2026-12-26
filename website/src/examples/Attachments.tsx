@@ -30,7 +30,6 @@ export default function Attachments({
 }
 
 function Album() {
-  const [text, setText] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
@@ -53,8 +52,6 @@ function Album() {
       />
       <ChatInput
         withAttachments
-        value={text}
-        onValueChange={setText}
         onSend={({ text, files }) => {
           const attachments = files?.map(createLocalAttachment);
           attachments?.forEach((file) => urls.add(file.url));
@@ -69,7 +66,6 @@ function Album() {
               attachments,
             },
           ]);
-          setText('');
         }}
       />
     </>
@@ -77,7 +73,6 @@ function Album() {
 }
 
 function FileDraft({ initial }: { initial: DraftAttachment }) {
-  const [text, setText] = useState('Here are the order details.');
   const [sent, setSent] = useState('');
   const [draft, setDraft] = useState<DraftAttachment | undefined>(initial);
   const policy = { accept: ['text/plain'], maxBytes: 1024 * 1024 };
@@ -85,16 +80,19 @@ function FileDraft({ initial }: { initial: DraftAttachment }) {
   return (
     <>
       <ChatInput
-        value={text}
-        onValueChange={setText}
+        defaultValue="Here are the order details."
         attachment={draft}
         filePolicy={policy}
         onFileSelect={({ name, size, type }) => {
-          if (!policy.accept.includes(type) || size > policy.maxBytes) {
+          if (
+            !size ||
+            !policy.accept.includes(type) ||
+            size > policy.maxBytes
+          ) {
             setDraft({
               state: 'failed',
               name,
-              error: 'Choose a text file up to 1 MiB.',
+              error: 'Choose a nonempty text file up to 1 MiB.',
               retryable: false,
             });
             return;
@@ -108,7 +106,6 @@ function FileDraft({ initial }: { initial: DraftAttachment }) {
           setSent(
             attachmentId && draft?.state === 'ready' ? draft.file.name : text,
           );
-          setText('');
           setDraft(undefined);
         }}
       />

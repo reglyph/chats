@@ -9,33 +9,28 @@ be typing the next message.
 
 ## Keep rejected drafts editable
 
-Return `false` from `onSend` when your queue rejects a message. Leave the
-controlled text unchanged and pass an `error` to [ChatInput](/components/chat-input/).
+Return `false` from `onSend` when your queue rejects a message. Pass an
+`error` to [ChatInput](/components/chat-input/). The composer keeps its draft
+and calls `onValueChange` when the user edits it.
 
-```tsx
+```tsx title="Composer.tsx"
 import { useState } from 'react';
 import { ChatInput, type SendPayload } from '@reglyph/chats';
 
 type Props = { commit: (payload: SendPayload) => boolean };
 
 export function Composer({ commit }: Props) {
-  const [text, setText] = useState('');
   const [error, setError] = useState('');
 
   return (
     <ChatInput
-      value={text}
       error={error}
-      onValueChange={(value) => {
-        setText(value);
-        setError('');
-      }}
+      onValueChange={() => setError('')}
       onSend={(payload) => {
         if (!commit(payload)) {
           setError('Could not queue this message. Try again.');
           return false;
         }
-        setText('');
         setError('');
       }}
     />
