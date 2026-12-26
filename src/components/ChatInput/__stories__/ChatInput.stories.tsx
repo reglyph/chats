@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import { ChatInput, type ChatInputProps } from '../index.js';
 
 const receipt = {
@@ -16,8 +16,8 @@ const replyTo = {
   excerpt: 'Could you share your receipt?',
 } as const;
 
-function Example(props: ChatInputProps) {
-  const [draft, setDraft] = useState(props.value);
+function ControlledExample(props: ChatInputProps) {
+  const [draft, setDraft] = useState(props.value ?? '');
 
   return (
     <ChatInput
@@ -29,7 +29,7 @@ function Example(props: ChatInputProps) {
       }}
       onSend={async (payload) => {
         const accepted = await props.onSend(payload);
-        if (props.error || accepted === false) return false;
+        if (accepted === false) return false;
         setDraft('');
         return true;
       }}
@@ -43,7 +43,7 @@ function UploadExample(props: ChatInputProps) {
   const [quote, setQuote] = useState(props.replyTo);
   const maxBytes = 2 * 1024 * 1024;
   return (
-    <Example
+    <ChatInput
       {...props}
       filePolicy={{ accept: ['text/plain'], maxBytes }}
       attachment={attachment}
@@ -52,12 +52,12 @@ function UploadExample(props: ChatInputProps) {
       onRemoveAttachment={() => setAttachment(undefined)}
       onRetryUpload={() => setAttachment({ state: 'ready', file: receipt })}
       onFileSelect={({ name, size, type }) => {
-        if (type !== 'text/plain' || size > maxBytes) {
+        if (type !== 'text/plain' || !size || size > maxBytes) {
           setAttachment({
             state: 'failed',
             name,
             retryable: false,
-            error: 'Choose a plain text file up to 2 MiB.',
+            error: 'Choose a nonempty plain text file up to 2 MiB.',
           });
         } else {
           setAttachment({ state: 'ready', file: { ...receipt, name, size } });
@@ -76,38 +76,91 @@ function UploadExample(props: ChatInputProps) {
 const meta = {
   title: 'Components/ChatInput',
   component: ChatInput,
-  args: { value: '', onValueChange: fn(), onSend: fn() },
-  render: (args) => <Example key={args.value} {...args} />,
+  args: { onSend: fn() },
+  render: (args) => <ChatInput key={args.defaultValue} {...args} />,
 } satisfies Meta<typeof ChatInput>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, 'Hello!{Enter}');
+    await expect(args.onSend).toHaveBeenCalledWith({ text: 'Hello!' });
+    await expect(field).toHaveValue('');
+  },
+};
+
+export const Controlled: Story = {
+  args: { value: 'Draft from the app', onValueChange: fn() },
+  render: (args) => <ControlledExample key={args.value} {...args} />,
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, '!{Enter}');
+    await expect(args.onValueChange).toHaveBeenCalledWith(
+      'Draft from the app!',
+    );
+    await expect(args.onSend).toHaveBeenCalledWith({
+      text: 'Draft from the app!',
+    });
+    await expect(field).toHaveValue('');
+  },
+};
+
+export const FormReset: Story = {
+  args: { defaultValue: 'Start here' },
+  render: (args) => (
+    <form>
+      <ChatInput key={args.defaultValue} {...args} />
+      <button type="reset">Reset</button>
+    </form>
+  ),
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, ' and keep typing');
+    await expect(field).toHaveValue('Start here and keep typing');
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(field).toHaveValue('Start here'));
+    await expect(args.onSend).not.toHaveBeenCalled();
+  },
+};
 
 export const AutoFocus: Story = {
   args: { autoFocus: true },
 };
 
 export const WithAttachments: Story = {
-  args: { withAttachments: true, value: 'Photos from the trip' },
+  args: { withAttachments: true, defaultValue: 'Photos from the trip' },
 };
 
 export const Multiline: Story = {
-  args: { value: 'Could you check my order?\nThe number is 1234.' },
+  args: { defaultValue: 'Could you check my order?\nThe number is 1234.' },
 };
 
 export const Disabled: Story = {
-  args: { disabled: true, value: 'Waiting for a connection' },
+  args: { disabled: true, defaultValue: 'Waiting for a connection' },
 };
 
 export const Rejected: Story = {
-  args: { value: 'Is my order ready?', error: 'Could not send. Try again.' },
+  args: {
+    defaultValue: 'Is my order ready?',
+    error: 'Could not send. Try again.',
+    onSend: fn(() => false),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, '{Enter}');
+    await expect(args.onSend).toHaveBeenCalledWith({
+      text: 'Is my order ready?',
+    });
+    await expect(field).toHaveValue('Is my order ready?');
+  },
 };
 
 export const ReplyWithFile: Story = {
   args: {
-    value: 'Here is my receipt.',
+    defaultValue: 'Here is my receipt.',
     replyTo,
     attachment: { state: 'ready', file: receipt },
   },
@@ -137,7 +190,7 @@ export const RetryUpload: Story = {
 
 export const UnavailableOriginal: Story = {
   args: {
-    value: 'Let me send the receipt again.',
+    defaultValue: 'Let me send the receipt again.',
     replyTo: { id: 'server-17', state: 'unavailable' },
   },
   render: (args) => <UploadExample {...args} />,
@@ -145,7 +198,7 @@ export const UnavailableOriginal: Story = {
 
 export const CustomButton: Story = {
   args: {
-    'value': 'Thank you!',
+    'defaultValue': 'Thank you!',
     'aria-label': 'Your message',
     'placeholder': 'Write a reply…',
     'sendLabel': 'Send reply',

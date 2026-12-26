@@ -48,7 +48,8 @@ function HistoryExample() {
     <ChatContainer
       theme="dark"
       aria-label="Orders"
-      style={{ maxWidth: 380, height: 420 }}
+      height={420}
+      style={{ maxWidth: 380 }}
     >
       <MessageList
         formatDay={(iso) => iso.slice(0, 10)}
