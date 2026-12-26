@@ -178,6 +178,40 @@ it('navigates reply actions across visible histories in document order', () => {
   expect(field).toHaveFocus();
 });
 
+it('skips CSS-hidden reply actions in both directions and when entering history', () => {
+  const rows = ['one', 'two', 'three'].map((id) => ({ ...messages[0], id }));
+  const view = (hidden: string) => (
+    <ChatContainer>
+      <MessageList
+        messages={rows}
+        renderReplyButton={({ message, buttonProps }) => (
+          <button
+            {...buttonProps}
+            style={{ display: message.id === hidden ? 'none' : undefined }}
+          >
+            {message.id}
+          </button>
+        )}
+      />
+      <ChatInput onSend={vi.fn()} />
+    </ChatContainer>
+  );
+  const { rerender } = render(view('two'));
+  const field = screen.getByRole('textbox');
+  const first = screen.getByText('one');
+  const last = screen.getByText('three');
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'Escape' });
+  rerender(view('three'));
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(screen.getByText('two')).toHaveFocus();
+});
+
 it('applies explicit height before style and keeps unrelated styles intact', () => {
   const view = (height?: number | string) => (
     <ChatContainer height={height} style={{ height: 123, width: '70%' }} />

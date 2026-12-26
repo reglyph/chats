@@ -25,20 +25,26 @@ export function navigateHistory(
     Array.from(
       currentTarget.querySelectorAll<HTMLElement>('[data-rg-history]'),
     ).filter((log) => inChat(log) && visible(log));
-  function replyButtons(logs: HTMLElement[]) {
+  function nextReply(logs: HTMLElement[], step: 1 | -1) {
     const buttons: HTMLElement[] = [];
     for (const log of logs)
       for (const button of log.querySelectorAll<HTMLElement>(replies))
-        if (inChat(button)) buttons.push(button);
-    return buttons;
+        buttons.push(button);
+    // Check layout only for candidates along the requested direction.
+    const start =
+      target === composer ? buttons.length : buttons.indexOf(target);
+    for (let i = start + step; i >= 0 && i < buttons.length; i += step) {
+      const button = buttons[i];
+      if (inChat(button) && visible(button)) return button;
+    }
+    return undefined;
   }
 
   if (target === composer && altKey && key === 'ArrowUp') {
     const logs = histories();
     if (!logs.length) return;
     event.preventDefault();
-    const buttons = replyButtons(logs);
-    (buttons[buttons.length - 1] ?? logs[logs.length - 1]).focus();
+    (nextReply(logs, -1) ?? logs[logs.length - 1]).focus();
     return;
   }
 
@@ -50,10 +56,8 @@ export function navigateHistory(
     event.preventDefault();
     composer.focus();
   } else if (target !== log) {
-    const buttons = replyButtons(histories());
-    const index = buttons.indexOf(target);
     event.preventDefault();
-    if (key === 'ArrowDown') (buttons[index + 1] ?? composer).focus();
-    else buttons[index - 1]?.focus();
+    if (key === 'ArrowDown') (nextReply(histories(), 1) ?? composer).focus();
+    else nextReply(histories(), -1)?.focus();
   }
 }
