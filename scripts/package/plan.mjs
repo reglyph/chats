@@ -13,7 +13,10 @@ assert.equal(
 assert.equal(manifest.version, lock.packages[''].version);
 const { GITHUB_SHA: sha, GITHUB_REF: ref, GITHUB_OUTPUT: output } = process.env;
 assert.match(ref, /^refs\/heads\/(develop|master)$/);
-const response = await fetch(registry + name.replace('/', '%2f'), {
+// A cached version list can make consecutive runs select the same number.
+const url = new URL(name.replace('/', '%2f'), registry);
+url.searchParams.set('plan', String(Date.now()));
+const response = await fetch(url, {
   redirect: 'error',
   signal: AbortSignal.timeout(20000),
   headers: { 'cache-control': 'no-cache' },
