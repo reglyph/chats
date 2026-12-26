@@ -434,6 +434,41 @@ it('aborts revoked transfers and starts a queued document even if the adapter ig
   expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://example.org/1');
 });
 
+it('preserves untouched file rows but updates a download in the middle of an album', async () => {
+  const held = deferred<Blob>();
+  const album = record(2, {
+    attachments: [
+      { ...picture, id: 'a' },
+      { ...picture, id: 'b' },
+      { ...picture, id: 'c' },
+    ],
+  });
+  const client = clientWithFiles({
+    history: async () => ({ ...empty, items: [original, album] }),
+    changes: async () => ({ after: 'next', items: [record(3)] }),
+    download: () => held.promise,
+  });
+  await client.connect();
+  const [first, second] = client.getSnapshot().rows;
+  await client.poll();
+  expect(client.getSnapshot().rows[0]).toBe(first);
+  expect(client.getSnapshot().rows[1]).toBe(second);
+
+  client.download('b');
+  const pending = client.getSnapshot().rows[1];
+  expect(pending.downloads?.get('b')).toBe('loading');
+  expect(second.downloads?.get('b')).toBe('preview');
+  held.resolve(file);
+  await vi.waitFor(() =>
+    expect(
+      client.getSnapshot().rows[1].message.attachments?.[1].url,
+    ).toBeTruthy(),
+  );
+  expect(pending.message.attachments?.[1].url).toBeUndefined();
+  expect(client.getSnapshot().rows[0]).toBe(first);
+  client.dispose();
+});
+
 it('keeps a shared download alive until its last message is withdrawn', async () => {
   const held = deferred<Blob>();
   const download = vi

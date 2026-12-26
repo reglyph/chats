@@ -64,10 +64,23 @@ export function resolveContent(
       if (status) downloads.set(file.id, status);
       return file.url === url ? file : { ...file, url };
     });
+    const download = downloads.get(resolved[0].id);
+    // A poll or download in another row must not invalidate this album.
+    // Keep any quote revocation already applied to next.
+    if (
+      download === next.download &&
+      downloads.size === next.downloads?.size &&
+      resolved.every(
+        (file, i) =>
+          file === current[i] &&
+          downloads.get(file.id) === next.downloads?.get(file.id),
+      )
+    )
+      return next;
     return {
       ...next,
       downloads,
-      download: downloads.get(resolved[0].id),
+      download,
       message: {
         ...next.message,
         ...(message.attachments
