@@ -112,6 +112,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       viewport,
       content,
       handleScroll,
+      loadOlder,
       jump,
       scrollable,
       unread,
@@ -199,7 +200,13 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
             <>
               <span role="alert">{error}</span>
               {onRetryLoad && (
-                <button type="button" onClick={onRetryLoad}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    viewport.current?.focus({ preventScroll: true });
+                    onRetryLoad();
+                  }}
+                >
                   {labels.retry}
                 </button>
               )}
@@ -217,7 +224,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
             <>
               {olderError && <span role="alert">{olderError}</span>}
               {onLoadOlder && (
-                <button type="button" data-rg-older="" onClick={onLoadOlder}>
+                <button type="button" data-rg-older="" onClick={loadOlder}>
                   {olderError ? labels.retry : labels.older}
                 </button>
               )}
@@ -310,6 +317,9 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         >
           {history.incoming.map((message) => (
             <span key={message.id}>
+              {!message.unavailable &&
+                message.author?.name &&
+                `${message.author.name}: `}
               {message.unavailable
                 ? labels.messageUnavailable
                 : message.text ||

@@ -12,6 +12,7 @@ export const defaults: Required<MessageListLabels> = {
   retry: 'Retry',
   check: 'Check history',
   reply: 'Reply',
+  you: 'You',
   openQuote: 'Go to original message',
   quoteUnavailable: 'Original message unavailable',
   messageUnavailable: 'Message unavailable',

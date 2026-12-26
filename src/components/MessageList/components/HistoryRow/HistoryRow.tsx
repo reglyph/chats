@@ -82,6 +82,7 @@ export const HistoryRow = React.memo(function HistoryRow({
       return null;
 
     const files = message.text.trim() ? '' : excerpt('', message);
+    const contextId = bodyId + '-context';
     const buttonProps = {
       'type': 'button' as const,
       'data-rg-reply': '',
@@ -90,7 +91,8 @@ export const HistoryRow = React.memo(function HistoryRow({
       'className': bubble('reply'),
       'title': labels.reply,
       'aria-label': labels.reply,
-      'aria-describedby': files || message.text.trim() ? bodyId : undefined,
+      'aria-describedby':
+        files || message.text.trim() ? `${contextId} ${bodyId}` : contextId,
       'onClick': (event: React.MouseEvent<HTMLButtonElement>) =>
         actions.onReply(message, event),
     };
@@ -98,15 +100,22 @@ export const HistoryRow = React.memo(function HistoryRow({
     const button = renderReplyButton
       ? renderReplyButton({ message, buttonProps, defaultNode })
       : defaultNode;
-    return files && button ? (
+    if (!button) return button;
+    return (
       <>
-        <span id={bodyId} hidden>
-          {files}
+        <span id={contextId} hidden>
+          {author?.name || (type === 'outgoing' ? labels.you : '')}{' '}
+          {typeof formatted === 'string' || typeof formatted === 'number'
+            ? formatted
+            : createdAt}
         </span>
+        {files && (
+          <span id={bodyId} hidden>
+            {files}
+          </span>
+        )}
         {button}
       </>
-    ) : (
-      button
     );
   }
 
@@ -114,8 +123,9 @@ export const HistoryRow = React.memo(function HistoryRow({
   const canRetry =
     (delivery === 'failed' && message.retryable !== false) ||
     (delivery === 'unknown' && message.retryable === true);
+  const formatted = type !== 'system' && formatTime(createdAt);
   const time = type !== 'system' && (
-    <Message.Time dateTime={createdAt}>{formatTime(createdAt)}</Message.Time>
+    <Message.Time dateTime={createdAt}>{formatted}</Message.Time>
   );
   const defaultMeta = delivery ? (
     <>

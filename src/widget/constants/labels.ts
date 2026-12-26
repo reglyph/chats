@@ -16,7 +16,6 @@ export const widgetLabels = {
   messages: 'Messages',
   unread: '{count} unread messages',
   unreadOne: '1 unread message',
-  you: 'You',
   input: 'Message',
   placeholder: 'Type a message…',
   send: 'Send',

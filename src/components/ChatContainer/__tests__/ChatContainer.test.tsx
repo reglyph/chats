@@ -58,6 +58,7 @@ it('preserves keyboard access to history when the composer is disabled or absent
     <ChatContainer>
       <MessageList
         messages={messages}
+        formatTime={() => '20:30'}
         withReplies={reply}
         onReply={reply ? vi.fn() : undefined}
       />
@@ -75,7 +76,7 @@ it('preserves keyboard access to history when the composer is disabled or absent
   const reply = screen.getByRole('button', { name: 'Reply' });
   expect(log.tabIndex).toBe(-1);
   expect(reply.tabIndex).toBe(-1);
-  expect(reply).toHaveAccessibleDescription(messages[0].text);
+  expect(reply).toHaveAccessibleDescription('20:30 Ready to collect');
   input.focus();
   fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true, isComposing: true });
   expect(input).toHaveFocus();

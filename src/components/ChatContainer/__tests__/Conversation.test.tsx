@@ -203,8 +203,8 @@ it('distinguishes reply actions on documents with no caption', () => {
     </ChatContainer>,
   );
   const buttons = screen.getAllByRole('button', { name: 'Reply' });
-  expect(buttons[0]).toHaveAccessibleDescription('order.txt');
-  expect(buttons[1]).toHaveAccessibleDescription('receipt.pdf');
+  expect(buttons[0]).toHaveAccessibleDescription(/order\.txt$/);
+  expect(buttons[1]).toHaveAccessibleDescription(/receipt\.pdf$/);
 });
 
 it('resets the local draft and reply with the form unless reset was canceled', async () => {

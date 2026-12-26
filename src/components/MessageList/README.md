@@ -50,6 +50,12 @@ retries remain reachable. A scrollable conversation without a load button
 offers a small up arrow on keyboard focus. Activate it to read from the
 first message. Override its label with `labels.jumpToStart`.
 
+Activating **Load older messages** moves focus to the log and shows the
+start of the new page when it arrives. Scrolling to the top loads history
+without moving focus or changing the reading position. New announcements
+include the sender name. Reply descriptions include the sender and time.
+Use `labels.you` for outgoing messages without an author name.
+
 From the composer, Alt+↑ focuses the latest available Reply button or the log
 if there are no replies. Use ↑ and ↓ to move between mounted replies,
 Enter to reply and Escape to return to the draft. Forward `buttonProps` in

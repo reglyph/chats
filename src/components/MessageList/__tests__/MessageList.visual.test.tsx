@@ -1,6 +1,51 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { MessageList } from '../index';
 
+for (const virtualize of [false, true]) {
+  test(`manual history load focuses the log and shows the new page (virtualize = ${virtualize})`, async ({
+    mount,
+    page,
+  }) => {
+    const rows = Array.from({ length: 140 }, (_, i) => ({
+      id: String(i),
+      type: 'incoming' as const,
+      text: 'History row ' + i,
+      createdAt: '2026-03-04T20:30:00Z',
+    }));
+    let requests = 0;
+    const view = (messages: typeof rows, loadingOlder = false) => (
+      <MessageList
+        virtualize={virtualize}
+        messages={messages}
+        hasOlder
+        loadingOlder={loadingOlder}
+        onLoadOlder={() => {
+          requests++;
+        }}
+        style={{ width: 320, height: 320 }}
+      />
+    );
+    const initial = rows.slice(10);
+    const component = await mount(view(initial));
+    const log = page.getByRole('log');
+    await expect(log.locator('[data-message-id="139"]')).toBeInViewport();
+    const older = log.getByRole('button', { name: 'Load older messages' });
+    await older.focus();
+    await older.press('Enter');
+    await expect.poll(() => requests).toBe(1);
+    await component.update(view(initial, true));
+    await expect(log).toBeFocused();
+    await component.update(view(rows));
+    await expect(log.locator('[data-message-id="0"]')).toBeInViewport();
+    await expect(log).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await expect
+      .poll(() => log.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+    expect(requests).toBe(1);
+  });
+}
+
 test('windowed history handles scrollbar jumps, focus, prepend and append', async ({
   mount,
   page,

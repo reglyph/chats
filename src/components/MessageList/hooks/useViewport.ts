@@ -5,6 +5,7 @@ import type { MessageListProps } from '../types/common.js';
 
 export function useViewport(
   {
+    messages,
     onScroll,
     virtualize = false,
     onAtEndChange,
@@ -28,6 +29,9 @@ export function useViewport(
   const index = React.useRef<ReturnType<typeof rowIndex> | undefined>(
     undefined,
   );
+  const firstId = messages[0]?.id;
+  const manual = React.useRef<string | undefined>(undefined);
+  const showingStart = React.useRef(false);
   const anchor = React.useRef(initialAnchor);
   const [pinnedId, setPinnedId] = React.useState(initialAnchor?.id);
   const last = React.useRef(changes);
@@ -132,6 +136,26 @@ export function useViewport(
       }
       last.current = changes;
     }
+    // A keyboard request starts at the newly loaded page. A background
+    // prepend, a user scroll or moving focus elsewhere keeps the anchor.
+    if (manual.current !== undefined && !loadingOlder) {
+      const previous = manual.current;
+      const node = viewport.current;
+      if (firstId !== previous || !hasOlder || olderError || changes.sent)
+        manual.current = undefined;
+      if (
+        firstId !== previous &&
+        changes.ids.has(previous) &&
+        !changes.sent &&
+        node?.matches(':focus') &&
+        node.clientHeight
+      ) {
+        showingStart.current = true;
+        node.scrollTop = 0;
+        remember(node);
+        return;
+      }
+    }
     // Images and newly registered reply buttons can change the height of
     // earlier rows. Restore the anchor before the next scroll event.
     if (
@@ -141,7 +165,16 @@ export function useViewport(
       atEnd.current
     )
       restore(changes.sent);
-  }, [changes, restore, remember, showReplies]);
+  }, [
+    changes,
+    restore,
+    remember,
+    showReplies,
+    firstId,
+    loadingOlder,
+    hasOlder,
+    olderError,
+  ]);
 
   useLayout(() => {
     if (typeof ResizeObserver === 'undefined') return;
@@ -168,14 +201,24 @@ export function useViewport(
       restore();
       return;
     }
+    if (pendingScroll(node)) manual.current = undefined;
+    if (node.scrollTop > 0) showingStart.current = false;
     remember(node);
     if (
-      event.currentTarget.scrollTop <= 0 &&
+      node.scrollTop <= 0 &&
+      !showingStart.current &&
       hasOlder &&
       !loadingOlder &&
       !olderError
     )
       onLoadOlder?.();
+  }
+
+  function loadOlder() {
+    // Transfer focus before the button is replaced, never after the request.
+    viewport.current?.focus({ preventScroll: true });
+    manual.current = firstId;
+    onLoadOlder?.();
   }
 
   function jump() {
@@ -187,6 +230,7 @@ export function useViewport(
     viewport,
     content,
     handleScroll,
+    loadOlder,
     jump,
     scrollable,
     unread,

@@ -28,6 +28,7 @@ it('keeps state controls separate from the loaded conversation and offers scoped
   expect(screen.getByRole('alert')).toHaveTextContent('No connection');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(initial).toHaveBeenCalledOnce();
+  expect(screen.getByRole('log')).toHaveFocus();
   rerender(
     <MessageList
       messages={[]}
@@ -50,6 +51,78 @@ it('keeps state controls separate from the loaded conversation and offers scoped
   expect(screen.getByText(first.text)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(older).toHaveBeenCalledOnce();
+});
+
+it.each([true, false])(
+  'opens an explicitly requested page and keeps focus on the log (async = %s)',
+  (asyncLoad) => {
+    const load = vi.fn();
+    const view = (messages: ChatMessage[], loadingOlder = false) => (
+      <MessageList
+        messages={messages}
+        hasOlder
+        loadingOlder={loadingOlder}
+        onLoadOlder={load}
+      />
+    );
+    const { rerender } = render(view([first]));
+    const log = screen.getByRole('log');
+    Object.defineProperties(log, {
+      scrollHeight: { value: 800 },
+      clientHeight: { value: 300 },
+    });
+    log.scrollTop = 500;
+    fireEvent.scroll(log);
+    const button = screen.getByRole('button', { name: 'Load older messages' });
+    button.focus();
+    fireEvent.click(button);
+    if (asyncLoad) rerender(view([first], true));
+    expect(log).toHaveFocus();
+    rerender(view([{ ...first, id: 'm0' }, first]));
+    expect(log).toHaveFocus();
+    expect(log.scrollTop).toBe(0);
+    fireEvent.scroll(log);
+    expect(load).toHaveBeenCalledOnce();
+    log.scrollTop = 50;
+    fireEvent.scroll(log);
+    log.scrollTop = 0;
+    fireEvent.scroll(log);
+    expect(load).toHaveBeenCalledTimes(2);
+  },
+);
+
+it('does not pull focus away from the editor when an older page arrives', () => {
+  const load = vi.fn();
+  const view = (messages: ChatMessage[], loadingOlder = false) => (
+    <>
+      <MessageList
+        messages={messages}
+        hasOlder
+        loadingOlder={loadingOlder}
+        onLoadOlder={load}
+      />
+      <input />
+    </>
+  );
+  const { rerender } = render(view([first]));
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 300 },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }));
+  rerender(view([first], true));
+  const field = screen.getByRole('textbox');
+  field.focus();
+  rerender(view([{ ...first, id: 'm0' }, first]));
+  expect(log.scrollTop).toBeGreaterThan(0);
+  expect(field).toHaveFocus();
+  log.scrollTop = 0;
+  fireEvent.scroll(log);
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(field).toHaveFocus();
 });
 
 it('limits retry to a retryable failure and keeps actions around a custom body', () => {
@@ -207,6 +280,36 @@ it('bounds row measurements during scroll and reuses the visible anchor', () => 
   log.scrollTop += 3;
   fireEvent.scroll(log);
   expect(reads).toBe(1);
+});
+
+it('distinguishes identical group messages by author and describes replies with the time', () => {
+  const view = (messages: ChatMessage[]) => (
+    <MessageList
+      messages={messages}
+      onReply={vi.fn()}
+      formatTime={() => '20:30'}
+      labels={{ you: 'Me' }}
+    />
+  );
+  const { container, rerender } = render(view([first]));
+  const other = {
+    ...first,
+    id: 'm2',
+    author: { id: 'b', name: 'Eve' },
+    text: 'OK',
+  };
+  const same = { ...first, id: 'm3', text: 'OK' };
+  const mine = { ...pending, text: 'OK', delivery: 'sent' as const };
+  rerender(view([first, other, same, mine]));
+  const live = container.querySelectorAll('[aria-live="polite"] > span');
+  expect(Array.from(live, (node) => node.textContent)).toEqual([
+    'Eve: OK',
+    'Alex: OK',
+  ]);
+  const buttons = screen.getAllByRole('button', { name: 'Reply' });
+  expect(buttons[1]).toHaveAccessibleDescription('Eve 20:30 OK');
+  expect(buttons[2]).toHaveAccessibleDescription('Alex 20:30 OK');
+  expect(buttons[3]).toHaveAccessibleDescription('Me 20:30 OK');
 });
 
 it('announces new arrivals before a failed row without replaying older pages or receipts', () => {
