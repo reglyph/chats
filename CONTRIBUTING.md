@@ -2,8 +2,8 @@
 
 Start a `feature/<topic>` branch from `develop` and open a pull request
 against `develop`. Use `hotfix/<topic>` from `master` for a production fix
-and bring it back to `develop`. A push to `master` triggers the
-[release workflow](RELEASING.md).
+and bring it back to `develop`. The [release workflow](RELEASING.md) publishes
+eligible changes from `develop` under `beta` and from `master` under `latest`.
 
 Report bugs with a [small reproduction](.github/ISSUE_TEMPLATE/bug_report.md).
 Follow the [private reporting instructions](.github/SECURITY.md) for security issues.

@@ -25,20 +25,37 @@ Save this as `Chat.tsx` and render `<Chat />` on localhost or HTTPS. Press
 stores messages in React state, so reloading clears the conversation.
 
 ```tsx
-import { ChatContainer, ChatHeader, ChatInput, MessageList, type ChatInputProps, type ChatMessage } from '@reglyph/chats';
+import { useState } from 'react';
+import {
+  ChatContainer,
+  ChatHeader,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-type Props = {
-  messages: readonly ChatMessage[];
-  sendMessage: ChatInputProps['onSend'];
-};
+export function Chat() {
+  const [draft, setDraft] = useState('Hello!');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-export function Chat({ messages, sendMessage }: Props) {
   return (
-    <ChatContainer aria-label="Support" height={420}>
+    <ChatContainer aria-label="Support" style={{ height: 420 }}>
       <ChatHeader heading="Support" />
       <MessageList messages={messages} />
-      <ChatInput defaultValue="Hello!" onSend={sendMessage} />
+      <ChatInput
+        value={draft}
+        onValueChange={setDraft}
+        onSend={({ text }) => {
+          const id = crypto.randomUUID();
+          const createdAt = new Date().toISOString();
+          setMessages((rows) => [
+            ...rows,
+            { id, type: 'outgoing', text, createdAt },
+          ]);
+          setDraft('');
+        }}
+      />
     </ChatContainer>
   );
 }
