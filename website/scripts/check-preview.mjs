@@ -84,6 +84,22 @@ async function checkNavigation(page) {
   const scroll = () => sidebar.evaluate((el) => el.scrollTop);
 
   await page.goto('/');
+  const preview = page.getByRole('region', { name: 'Local chat preview' });
+  const composer = preview.getByRole('textbox');
+  const log = preview.getByRole('log');
+  await page.locator('astro-island:not([ssr]) .live-chat').waitFor();
+  await preview
+    .getByRole('button', { name: 'Reply', exact: true })
+    .last()
+    .click();
+  await composer.fill('See you there');
+  await composer.press('Enter');
+  const sent = log.locator('[data-message-id]').last();
+  await sent.getByText('See you there', { exact: true }).waitFor();
+  await sent
+    .getByText('Meet me at the main entrance at seven?', { exact: true })
+    .waitFor();
+  assert.equal(await composer.inputValue(), '');
   const header = await page.locator('header.header').elementHandle();
   const theme = page.getByRole('combobox', { name: 'Select theme' });
   await theme.selectOption('light');

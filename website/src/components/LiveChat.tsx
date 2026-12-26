@@ -41,7 +41,6 @@ const accents = [
 export default function LiveChat() {
   const [accent, setAccent] = useState(accents[0][1]);
   const [messages, setMessages] = useState(history);
-  const [draft, setDraft] = useState('');
 
   return (
     <div className="live-chat" data-pagefind-ignore="">
@@ -71,10 +70,8 @@ export default function LiveChat() {
         />
         <MessageList messages={messages} aria-label="Messages with Alex" />
         <ChatInput
-          placeholder="Type a message…"
-          value={draft}
-          onValueChange={setDraft}
-          onSend={({ text }) => {
+          onSend={({ text, replyToId }) => {
+            const original = messages.find((row) => row.id === replyToId);
             const createdAt = new Date().toISOString();
             setMessages((rows) => [
               ...rows,
@@ -83,9 +80,14 @@ export default function LiveChat() {
                 type: 'outgoing',
                 text,
                 createdAt,
+                replyTo: original && {
+                  id: original.id,
+                  state: 'available',
+                  author: original.type === 'incoming' ? 'Alex Morgan' : 'You',
+                  excerpt: original.text,
+                },
               },
             ]);
-            setDraft('');
           }}
         />
       </ChatContainer>
