@@ -135,6 +135,39 @@ test('a session error keeps Escape available while navigating replies', async ({
   await expect(page.locator('[part=launcher]')).toBeFocused();
 });
 
+for (const action of ['Send', 'Cancel reply']) {
+  test(`session expiry keeps Escape available from ${action}`, async ({
+    page,
+  }) => {
+    const expire = await expireWhileTyping(page);
+    const { field, log } = chat(page);
+    if (action === 'Send') await field.press('Tab');
+    else {
+      await log.getByRole('button', { name: 'Reply' }).last().click();
+      await page.getByRole('button', { name: action }).focus();
+    }
+    await expect(
+      page.getByRole('button', { name: action, exact: true }),
+    ).toBeFocused();
+    expire();
+    await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[part=launcher]')).toBeFocused();
+  });
+}
+
+test('session expiry keeps focus on the persistent close button', async ({
+  page,
+}) => {
+  const expire = await expireWhileTyping(page);
+  const close = page.locator('[part=close]');
+  await close.focus();
+  expire();
+  await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
+  await expect(close).toBeFocused();
+});
+
 test('a session error does not pull focus away from the host page', async ({
   page,
 }) => {

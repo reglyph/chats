@@ -36,12 +36,16 @@ export function Thread({
   useLayoutEffect(() => {
     // Expiry removes this keyed thread. Check focus before the browser
     // drops it on body, leaving the host page and header controls alone.
-    const input = editor.current;
-    const history = list.current;
+    const chat = (editor.current ?? list.current)?.closest<HTMLElement>(
+      '[data-rg-chat]',
+    );
     return () => {
-      if (client.getSnapshot().error?.scope !== 'session') return;
-      if (input?.matches(':focus')) focusPanel(input);
-      else if (history?.matches(':focus-within')) focusPanel(history);
+      if (
+        client.getSnapshot().error?.scope === 'session' &&
+        chat?.matches(':focus-within') &&
+        !chat.querySelector('[part="header"]:focus-within')
+      )
+        focusPanel(chat);
     };
   }, [client]);
 
