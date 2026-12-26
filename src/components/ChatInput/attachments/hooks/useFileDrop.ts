@@ -2,13 +2,22 @@ import * as React from 'react';
 import { chatInput } from '../../chat-input/chat-input.js';
 import { visible } from '../../../../shared/focus/utils/visible.js';
 
+// The browser inherits disabled from a fieldset even when the props never change.
+export function pickerDisabled(root: HTMLElement) {
+  return !!root.querySelector(':scope > input[type="file"]:disabled');
+}
+
 // Only an unambiguous active composer may receive a drop outside its own field.
 function dropTarget(panel: HTMLElement) {
   let active: HTMLElement | undefined;
   for (const candidate of panel.querySelectorAll<HTMLElement>(
     '[data-rg-drop-target]',
   )) {
-    if (candidate.closest('[data-rg-chat]') !== panel || !visible(candidate))
+    if (
+      candidate.closest('[data-rg-chat]') !== panel ||
+      pickerDisabled(candidate) ||
+      !visible(candidate)
+    )
       continue;
     if (active) return;
     active = candidate;
@@ -41,7 +50,8 @@ export function useFileDrop(
     const accepts = (event: DragEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return false;
-      if (input.contains(target)) return visible(input);
+      if (input.contains(target))
+        return !pickerDisabled(input) && visible(input);
       return (
         target.closest(panel) === container &&
         !target.closest('.' + chatInput()) &&

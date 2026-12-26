@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { visible } from '../../../../shared/focus/utils/visible.js';
-import { useFileDrop } from './useFileDrop.js';
+import { pickerDisabled, useFileDrop } from './useFileDrop.js';
 import { defaults } from '../constants/filePolicy.js';
 import { localDrafts, selection, validPolicy } from '../utils/selection.js';
 import { useCallbackRef } from '../../hooks/useCallbackRef.js';
@@ -75,7 +75,14 @@ export function useAttachments(
   if (!picker && error) setError('');
 
   const select = useCallbackRef((files: File[]) => {
-    if (!picker || locked || !files.length) return;
+    if (
+      !picker ||
+      locked ||
+      !files.length ||
+      !root.current ||
+      pickerDisabled(root.current)
+    )
+      return;
     if (!multiple && files.length > 1) {
       setError(labels.tooManyFiles(1));
       return;
@@ -117,10 +124,11 @@ export function useAttachments(
       if (!picker || locked || !visible(event.currentTarget)) return;
       drop(event.nativeEvent);
     },
-    paste(event: React.ClipboardEvent) {
+    paste(event: React.ClipboardEvent<HTMLDivElement>) {
       if (
         !picker ||
         locked ||
+        pickerDisabled(event.currentTarget) ||
         event.defaultPrevented ||
         !event.clipboardData.files?.length
       )

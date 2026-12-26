@@ -141,6 +141,44 @@ describe('ChatInput drafts', () => {
     expect(second).toHaveBeenCalledExactlyOnceWith(files);
   });
 
+  it('honors inherited fieldset state for local drops and shared history', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const props = { withAttachments: true, onSend: vi.fn() };
+    const view = (both: boolean) => (
+      <ChatContainer>
+        <div>History</div>
+        <fieldset disabled>
+          <ChatInput {...props} onFilesSelect={first} />
+        </fieldset>
+        {both && <ChatInput {...props} onFilesSelect={second} />}
+      </ChatContainer>
+    );
+    const { container, rerender } = render(view(false));
+    const history = screen.getByText('History');
+    const field = screen.getByRole('textbox');
+    const files = [new File(['a'], 'a.txt')];
+    const dataTransfer = { files, types: ['Files'] };
+    expect(field).toBeDisabled();
+    fireEvent.dragOver(history, { dataTransfer });
+    fireEvent.drop(history, { dataTransfer });
+    fireEvent.drop(field, { dataTransfer });
+    fireEvent.paste(field, { clipboardData: { files } });
+    expect(first).not.toHaveBeenCalled();
+
+    rerender(view(true));
+    fireEvent.drop(history, { dataTransfer });
+    expect(second).toHaveBeenCalledExactlyOnceWith(files);
+    const group = container.querySelector('fieldset')!;
+    group.disabled = false;
+    fireEvent.drop(field, { dataTransfer });
+    expect(first).toHaveBeenCalledExactlyOnceWith(files);
+    fireEvent.dragOver(field, { dataTransfer });
+    group.disabled = true;
+    fireEvent.drop(field, { dataTransfer });
+    expect(first).toHaveBeenCalledOnce();
+  });
+
   it('advertises a single selection and rejects a multi-file paste without discarding files', () => {
     const onFileSelect = vi.fn();
     const { field } = setup({ withAttachments: true, onFileSelect });
