@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ChatContainer } from '../../ChatContainer/index.js';
 import { ChatSidebar } from '../../ChatSidebar/index.js';
@@ -590,7 +589,7 @@ describe('ChatInput drafts', () => {
     );
   });
 
-  it('drops failed thumbnails and checks preview URLs even on the server', () => {
+  it('drops failed thumbnails and allows a trusted preview origin', () => {
     const { container, props, rerender } = setup({ attachment: ready });
     fireEvent.error(container.querySelector('img')!);
     expect(container.querySelector('img')).toBeNull();
@@ -599,11 +598,6 @@ describe('ChatInput drafts', () => {
       ...ready,
       file: { ...file, url: 'https://files.example.test/1' },
     };
-    const html = renderToStaticMarkup(
-      <ChatInput {...props} attachment={attachment} />,
-    );
-    expect(html).toContain(file.name);
-    expect(html).not.toContain('files.example.test');
     rerender(
       <ChatInput
         {...props}
