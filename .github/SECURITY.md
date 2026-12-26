@@ -14,5 +14,5 @@ credentials, cookies and unredacted logs.
 
 For a service operated by another organization, report issues in its
 authentication or storage directly to that operator. The
-[example HTTP server](https://github.com/reglyph/landing/tree/develop/playground/demo/api)
-uses selectable test identities and in-memory data. Keep it on a development machine.
+[local demo server](../examples/tanstack-ws/server.mjs)
+uses fixed test identities and in-memory data. Keep it on a development machine.

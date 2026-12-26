@@ -71,7 +71,6 @@ to produce `public/demos/playground/`. The [static HTML demo](src/examples/widge
 loads the widget with an [in-memory adapter](public/widget-demo.js).
 Open support, send a local message and press **Escape** to check focus recovery.
 
-The HTTP tab links to a [separate playground](https://github.com/reglyph/landing/tree/develop/playground).
+The HTTP tab links to the [local example](../examples/tanstack-ws/README.md).
 Follow the [setup guide](src/content/docs/guides/connecting-your-api.md#run-the-local-demo)
-to run its visitor and agent views. Building the documentation requires
-only this repository.
+to send a message from the README and receive it in the agent view.

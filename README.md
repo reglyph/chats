@@ -2,7 +2,8 @@
 
 # Reglyph Chats
 
-Build a conversation view, a searchable inbox or a support panel with React.
+Build a React chat or a support inbox on your existing API. Reglyph handles
+drafts, replies and scrolling. You own the data, delivery and authentication.
 For a plain HTML page, [embed the support widget](#standalone-support-widget)
 with one script tag.
 
@@ -20,26 +21,36 @@ See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/in
 
 ### React
 
-Save this as `Chat.tsx`. Pass your query's rows as `messages` and your send
-handler as `sendMessage`. Press **Enter** to send or **Shift+Enter** for a new line.
+Save this as `Chat.tsx` and render `<Chat />`. The example displays messages
+you send in this tab. It expects `POST /api/messages` to return a saved
+`ChatMessage`. To try it without a backend, run the [local demo](#local-demo).
 
 ```tsx
+import { useState } from 'react';
 import {
   ChatContainer,
   ChatHeader,
   ChatInput,
   MessageList,
-  type ChatInputProps,
   type ChatMessage,
+  type SendPayload,
 } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-type Props = {
-  messages: readonly ChatMessage[];
-  sendMessage: ChatInputProps['onSend'];
-};
+export function Chat() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-export function Chat({ messages, sendMessage }: Props) {
+  async function sendMessage(draft: SendPayload) {
+    const response = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    });
+    if (!response.ok) throw new Error('Could not send message');
+    const saved: ChatMessage = await response.json();
+    setMessages((rows) => [...rows, saved]);
+  }
+
   return (
     <ChatContainer aria-label="Support" height={420}>
       <ChatHeader heading="Support" />
@@ -50,17 +61,37 @@ export function Chat({ messages, sendMessage }: Props) {
 }
 ```
 
-Import `@reglyph/chats/styles.css` once for the built-in themes.
-Set `height` in pixels or CSS units so the list can scroll. The input manages
-its own draft and sends `{ text }` or `{ text, replyToId }`. The server assigns
-the message ID and timestamp. Update `messages` from your API response or
-subscription. Return the request Promise to clear the draft on success.
-Returning or resolving to `false` keeps it, as does a failed request.
+Press **Enter** to send or **Shift+Enter** for a new line. Select **Reply**
+to send `{ text, replyToId }` instead of `{ text }`. The server assigns the ID
+and timestamp and returns the quote. The composer clears the draft on success.
+Throw on failure to keep the draft and show the built-in error. Return `false`
+to keep the draft when the app shows its own error.
 
-Use `value` with `onValueChange` to control the text yourself. When switching
-threads in one panel, pass `conversationId={activeId}` to `ChatContainer`.
-[Connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/)
-or try the [TanStack Query and WebSocket demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws).
+For live data, pass your query's rows to `MessageList` and the mutation's
+`mutateAsync` to `ChatInput`. Update the query cache from a receipt or a
+subscription. Use `value` with `onValueChange` to control the draft yourself.
+Set `conversationId={activeId}` on `ChatContainer` when switching threads.
+
+Set `height` in pixels or CSS units to give the history a scroll area. For
+thousands of rows, try [`virtualize`](https://docs.reglyph.dev/chats/components/message-list/#long-conversations).
+Off-screen pages are absent from browser search and screen readers.
+
+### Local demo
+
+With Node.js from `.nvmrc`, run the following in a fresh checkout.
+
+```sh
+git clone https://github.com/reglyph/chats.git
+cd chats
+npm ci
+npm run demo
+```
+
+Open the [HTTP quick start](http://127.0.0.1:4192/quick) and the
+[agent view](http://127.0.0.1:4192/?as=agent) in separate tabs. Send a message
+and reply to it. The [two-way demo](http://127.0.0.1:4192/) uses
+[TanStack Query and WebSocket](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws).
+Both use the same local in-memory server. Use sample data only.
 
 ### Standalone support widget
 

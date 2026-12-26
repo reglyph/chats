@@ -49,11 +49,16 @@ absolute archive path to test the packaged script. [Browser fixtures](widget/fix
 intercept requests within each page. The suite checks mounting, sending,
 cancellation and [SPA navigation](widget/lifecycle.spec.ts).
 
-## Landing integration
+## HTTP and WebSocket integration
 
-The [landing playground](https://github.com/reglyph/landing/tree/develop/playground) has its own lockfile and Playwright
-configuration. Install the candidate archive there. Run `npm test` for the
-HTTP contract and `npm run test:e2e` and `npm run test:widget` sequentially
-for real exchanges across clients, both wire formats and plain HTML pages.
-`npm run test:landing` starts a local Next.js site and checks deep links,
-nested assets, navigation, file exchange and the public fallback.
+After the library build, run these commands from the repository root.
+
+```sh
+npm --prefix examples/tanstack-ws ci
+npm --prefix examples/tanstack-ws run check
+npm --prefix examples/tanstack-ws test
+```
+
+The [browser test](../examples/tanstack-ws/test.mjs) starts a loopback
+server on a free port, checks replies from the HTTP quick start and tests
+lost WebSocket receipts, reconnects and retries in Chromium.

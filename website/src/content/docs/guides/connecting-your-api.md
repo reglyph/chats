@@ -9,6 +9,39 @@ HTTP client or real-time connection for delivery. The standalone
 [standard HTTP API](/html-widget/http-api/) or a
 [custom adapter](/html-widget/javascript-api/#connect-a-custom-api).
 
+## Send a message over HTTP
+
+If your endpoint already returns a [ChatMessage](/components/message-list/),
+pass a function like this to `<ChatInput onSend={sendMessage} />` and update
+your history from the receipt. The [React quick start](/getting-started/react-quick-start/)
+shows the complete component.
+
+```ts title="sendMessage.ts"
+import type { ChatMessage, SendPayload } from '@reglyph/chats';
+
+export async function sendMessage(draft: SendPayload): Promise<ChatMessage> {
+  const response = await fetch('/api/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  });
+  if (!response.ok) throw new Error('Could not send message');
+  return response.json();
+}
+```
+
+With TanStack Query, use the function as `mutationFn` and pass
+`mutation.mutateAsync` to ChatInput. Insert the confirmed row in
+`onSuccess`, or let your subscription update the cache. Use one stable ID
+to merge the two paths. A callback that calls `mutate` and returns nothing
+acknowledges the draft before the request completes.
+
+`fetch` resolves even on HTTP 409 or 500. Check `response.ok` before parsing
+the body. Throw to keep the draft, files and quote and show a built-in error.
+Return `false` to keep them while rendering your own error. Returning a raw
+unsuccessful fetch `Response` also triggers the built-in error. An ordinary
+application object with an `ok` field has no special meaning.
+
 ## Map your service to the UI
 
 Pass [MessageList](/components/message-list/) a new array ordered oldest
@@ -31,6 +64,7 @@ export function toRow(
     text: record.unavailable ? '' : record.body,
     createdAt: record.createdAt,
     unavailable: record.unavailable ?? false,
+    replyTo: record.unavailable ? undefined : record.replyTo,
   };
   if (record.kind === 'system') return { ...row, type: 'system' };
   if (record.senderId !== viewerId) return { ...row, type: 'incoming' };
@@ -66,27 +100,31 @@ conversation. Cancel obsolete requests when the user signs out.
 
 ## Run the local demo
 
-Try the [WebSocket example with TanStack Query](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
-for a customer and agent signed into the same sample conversation.
-
-The [standalone playground](https://github.com/reglyph/landing/tree/develop/playground)
-includes a sample client and an in-memory server. To try the visitor and
-agent views, clone the example and start both services.
+Use Node.js from `.nvmrc` and npm. The [example](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
+builds the library from this checkout and starts one loopback server.
 
 ```sh
-git clone --branch develop --single-branch https://github.com/reglyph/landing.git
-cd landing/playground
+git clone https://github.com/reglyph/chats.git
+cd chats
 npm ci
-npm install --no-save @reglyph/chats@0.20
 npm run demo
 ```
 
-Open the [visitor window](http://127.0.0.1:5189/?view=http&identity=visitor)
-and select **Open as agent**. Send a question, reply from the agent and
-try [pagination](/guides/message-history/) or a
-[lost confirmation](/guides/error-handling/#simulate-a-lost-confirmation).
-Use sample data only. Restarting the server clears messages and files.
+1. Open the [HTTP quick start](http://127.0.0.1:4192/quick) and
+   [agent view](http://127.0.0.1:4192/?as=agent). Send **Hello!** in the
+   first tab. The saved row appears in both tabs. The HTTP view only shows
+   messages sent from that tab. Choose **Reply** and inspect the second
+   request for `replyToId`.
+2. Open [both live views](http://127.0.0.1:4192/) to exchange replies in
+   both directions. Compare the draft and receipt below the panels.
+3. Send more than 2,000 characters in the HTTP view to see a rejected
+   request preserve the text. Shorten it and retry. To exercise a lost
+   receipt, run the [recovery test](/guides/error-handling/#simulate-a-lost-confirmation).
 
-The [sample server](https://github.com/reglyph/landing/blob/develop/playground/demo/api/README.md#wire-contract)
-and [reference client](https://github.com/reglyph/landing/blob/develop/playground/demo/client/client.ts)
-support two response formats. Both examples live outside the npm package.
+[Chat.tsx](https://github.com/reglyph/chats/blob/master/examples/tanstack-ws/Chat.tsx)
+uses TanStack Query. [room.ts](https://github.com/reglyph/chats/blob/master/examples/tanstack-ws/room.ts)
+applies WebSocket events and reuses an operation key across an uncertain
+retry. The [server](https://github.com/reglyph/chats/blob/master/examples/tanstack-ws/server.mjs)
+stores 200 text messages in memory and has two fixed roles. Use sample data
+only. Restarting clears the room. For file uploads and the standalone widget,
+see the separate [widget HTTP contract](/html-widget/http-api/).

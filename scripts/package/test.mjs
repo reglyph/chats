@@ -124,6 +124,15 @@ function build(dir) {
     );
     const quickStart = readme.match(/```tsx\r?\n([\s\S]*?)\r?\n```/);
     assert(quickStart, 'Missing the README React example');
+    const demo = readFileSync(
+      join(root, 'examples/tanstack-ws/QuickChat.tsx'),
+      'utf8',
+    );
+    assert.equal(
+      quickStart[1].replaceAll('\r\n', '\n').trim(),
+      demo.replaceAll('\r\n', '\n').trim(),
+      'Keep the README aligned with the running HTTP demo',
+    );
     writeFileSync(join(dir, 'Chat.tsx'), quickStart[1]);
     const supportGuide = readFileSync(
       join(root, 'website/src/content/docs/guides/support-widget.md'),
@@ -143,6 +152,11 @@ function build(dir) {
     );
     assert(mapper, 'Missing the guide’s public API example');
     writeFileSync(join(dir, 'toRow.ts'), mapper[1]);
+    const sender = guide.match(
+      /```ts title="sendMessage\.ts"\r?\n([\s\S]*?)\r?\n```/,
+    );
+    assert(sender, 'Missing the guide’s HTTP send example');
+    writeFileSync(join(dir, 'sendMessage.ts'), sender[1]);
     copyFileSync(
       join(import.meta.dirname, 'quick.tsx'),
       join(dir, 'quick.tsx'),
@@ -383,10 +397,37 @@ async function checkBrowser(dir) {
       );
       await checkSupport(page);
       await checkChats(page);
+      const saved = [];
+      const drafts = [];
+      await page.route(origin + '/api/messages', (route) => {
+        const draft = route.request().postDataJSON();
+        drafts.push(draft);
+        // A fetch Promise resolves even when the server rejects the write.
+        if (drafts.length === 1)
+          return route.fulfill({ status: 409, json: {} });
+        const original = saved.find((row) => row.id === draft.replyToId);
+        const row = {
+          id: String(saved.length + 1),
+          type: 'outgoing',
+          createdAt: new Date().toISOString(),
+          text: draft.text,
+          replyTo: original && {
+            id: original.id,
+            author: 'You',
+            state: 'available',
+            excerpt: original.text,
+          },
+        };
+        saved.push(row);
+        return route.fulfill({ status: 201, json: row });
+      });
       await page.goto(origin + '/quick.html');
       const field = page.getByRole('textbox', { name: 'Message' });
       await expect(field).toHaveValue(/\S/);
       const firstMessage = await field.inputValue();
+      await field.press('Enter');
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(field).toHaveValue(firstMessage);
       await field.press('Enter');
       await expect(page.getByRole('log')).toContainText(firstMessage);
       await expect(field).toHaveValue('');
@@ -399,6 +440,11 @@ async function checkBrowser(dir) {
         page.getByRole('log').getByText(firstMessage, { exact: true }),
       ).toHaveCount(2);
       await expect(field).toHaveValue('');
+      assert.deepEqual(drafts, [
+        { text: firstMessage },
+        { text: firstMessage },
+        { text: 'My first message', replyToId: saved[0].id },
+      ]);
     }
     assert.deepEqual(errors, []);
   } finally {

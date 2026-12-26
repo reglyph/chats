@@ -57,15 +57,13 @@ preview the documentation playground.
 
 ## Exchange messages over HTTP
 
-The [landing playground](https://github.com/reglyph/landing/tree/develop/playground)
-contains a visitor chat, an agent inbox and a
-[standalone widget](https://github.com/reglyph/landing/tree/develop/playground/demo/plain-html).
-Follow the [setup instructions](../website/src/content/docs/guides/connecting-your-api.md#run-the-local-demo).
-Open the visitor URL and select **Open as agent**.
+From the repository root, run `npm ci` and `npm run demo`. Open the
+[HTTP quick start](http://127.0.0.1:4192/quick) and
+[agent view](http://127.0.0.1:4192/?as=agent) in separate tabs.
+Press Enter in the first tab. The [server](./tanstack-ws/server.mjs)
+returns the saved row and broadcasts it to the agent.
 
-The [local server](https://github.com/reglyph/landing/blob/develop/playground/demo/api/README.md)
-keeps synthetic messages and files in memory. The
-[sample client](https://github.com/reglyph/landing/blob/develop/playground/demo/client/client.ts)
-supports two wire formats.
-Use the [API guide](https://docs.reglyph.dev/chats/guides/connecting-your-api/)
-when integrating a real service.
+Use [both views](http://127.0.0.1:4192/) for two-way replies, reconnects and
+the [TanStack Query example](./tanstack-ws/README.md). Use sample data only.
+The [API guide](https://docs.reglyph.dev/chats/guides/connecting-your-api/)
+explains how to map a different backend to the same components.

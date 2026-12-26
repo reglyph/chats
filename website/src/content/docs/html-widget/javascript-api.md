@@ -68,8 +68,8 @@ before resending a message whose outcome was unknown.
 
 Implement `SupportAdapter` to use your own endpoints and authentication.
 Load `widget.js` with `data-auto="false"` before calling `startSupport`.
-The [guest adapter](https://github.com/reglyph/landing/blob/develop/playground/demo/plain-html/adapter.js)
-shows a working integration with the [local demo](/getting-started/html-quick-start/#exchange-a-photo-with-an-agent).
+The [in-memory adapter](https://github.com/reglyph/chats/blob/master/website/public/widget-demo.js)
+powers the [interactive HTML example](/getting-started/html-quick-start/#try-the-panel).
 
 ```ts
 import type { SupportAdapter, WidgetHandle } from '@reglyph/chats';

@@ -34,10 +34,10 @@ The example runs entirely in your browser. Reloading clears the conversation.
 
 <iframe title="Local support chat" src="/demos/widget/" width="100%" height="608"></iframe>
 
-## Exchange a photo with an agent
+## Connect your server
 
-Start the [local HTTP demo](/guides/connecting-your-api/#run-the-local-demo).
-Open the [HTML page](http://127.0.0.1:5189/plain-html/) and the
-[agent inbox](http://127.0.0.1:5189/?view=http&identity=agent) in separate windows.
-Send a sample photo, then reply in **Alex Morgan**. The
-[custom adapter example](http://127.0.0.1:5189/plain-html/manual.html) uses **Guest**.
+Use the [HTTP contract](/html-widget/http-api/) to load a session and history,
+then test sending a message and a file. If your endpoints differ, start with
+the [working in-memory adapter](https://github.com/reglyph/chats/blob/master/website/public/widget-demo.js)
+and replace its methods with your own requests. See [custom adapters](/html-widget/javascript-api/#connect-a-custom-api)
+for the type definitions and lifecycle.
