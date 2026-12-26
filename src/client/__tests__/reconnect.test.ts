@@ -121,6 +121,50 @@ it('keeps text through a history retry and blocks a reply whose original is miss
   expect(client.commit({ text: 'Check me', replyToId: 'm-1' })).toBe(false);
 });
 
+it.each([false, true])(
+  'resolves a paged reply on reconnect only with access to its original (revoked = %s)',
+  async (revoked) => {
+    const history = vi
+      .fn<SupportAdapter['history']>()
+      .mockResolvedValueOnce(page)
+      .mockResolvedValueOnce({
+        ...empty,
+        before: 'older',
+        items: [
+          record(
+            2,
+            revoked ? { replyTo: { id: 'm-1', state: 'unavailable' } } : {},
+          ),
+        ],
+      })
+      .mockResolvedValueOnce({
+        ...empty,
+        items: [record(1, { version: 2, body: 'Current' })],
+      });
+    const client = setup({ changes, history });
+    await client.connect();
+    client.setReply('remote-m-1');
+    client.setDraft('Answer');
+    await client.poll();
+    await client.connect();
+    const unavailable = { id: 'm-1', state: 'unavailable' };
+    expect(client.getSnapshot().replyTo).toEqual(unavailable);
+    await client.history('older');
+    expect(client.getSnapshot().replyTo).toEqual(
+      revoked
+        ? unavailable
+        : {
+            id: 'm-1',
+            state: 'available',
+            author: 'visitor',
+            excerpt: 'Current',
+          },
+    );
+    expect(client.commit({ text: 'Answer', replyToId: 'm-1' })).toBe(!revoked);
+    client.dispose();
+  },
+);
+
 it.each(['viewer', 'dialog', 'denied', 'disposed'])(
   'forgets the interrupted draft after a change of access (%s)',
   async (reason) => {

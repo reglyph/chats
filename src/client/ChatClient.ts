@@ -86,8 +86,17 @@ export class ChatClient {
     )
       this.resumeDraft(dialog);
     const reply = dialog.state.replyTo;
-    if (reply && dialog.revoked.has(reply.id))
-      dialog.state.replyTo = { id: reply.id, state: 'unavailable' };
+    if (reply && patch.rows) {
+      // A restored reply may first appear on an older page. Explicit
+      // revocation always wins, even if a stale page still has the text.
+      const original =
+        !dialog.revoked.has(reply.id) &&
+        patch.rows.find(({ remote }) => remote?.id === reply.id)?.remote;
+      if (original && original.kind !== 'system')
+        dialog.state.replyTo = quoteOf(original, reply);
+      else if (reply.state === 'available')
+        dialog.state.replyTo = { id: reply.id, state: 'unavailable' };
+    }
     if (patch.rows || 'readError' in patch) {
       // A failure only blocks another automatic attempt for the same marker.
       const { rows, readError } = dialog.state;
@@ -129,12 +138,7 @@ export class ChatClient {
 
     state.draft = saved.text;
     const id = saved.replyToId;
-    if (!id) return;
-    const original = state.rows.find((row) => row.remote?.id === id)?.remote;
-    state.replyTo =
-      original && original.kind !== 'system'
-        ? quoteOf(original)
-        : { id, state: 'unavailable' };
+    if (id) state.replyTo = { id, state: 'unavailable' };
   }
 
   private clear() {

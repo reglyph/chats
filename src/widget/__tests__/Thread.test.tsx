@@ -51,7 +51,8 @@ vi.mock('../../index.js', async (importOriginal) => {
   };
 });
 
-it('isolates typing from history and previews and updates one revised row', async () => {
+async function renderThread() {
+  let change = record(2, { version: 2, body: 'Corrected' });
   const client = setup({
     openSession: async () => ({
       viewerId: 'visitor',
@@ -76,8 +77,8 @@ it('isolates typing from history and previews and updates one revised row', asyn
       after: 'a',
     }),
     changes: async () => ({
-      items: [record(2, { version: 2, body: 'Corrected' })],
-      after: 'b',
+      items: [change],
+      after: change.id + '-' + change.version,
     }),
     upload: async (file) => ({
       id: file.name,
@@ -105,7 +106,24 @@ it('isolates typing from history and previews and updates one revised row', asyn
 
   await client.connect();
   const { unmount, rerender } = render(<View />);
-  const field = screen.getByRole('textbox');
+  return {
+    client,
+    field: screen.getByRole('textbox'),
+    setLabels: (labels: typeof widgetLabels) =>
+      rerender(<View labels={labels} />),
+    async update(next: typeof change) {
+      change = next;
+      await act(async () => client.poll());
+    },
+    close() {
+      unmount();
+      client.dispose();
+    },
+  };
+}
+
+it('isolates typing from history and previews and updates one revised row', async () => {
+  const { client, field, setLabels, close } = await renderThread();
   slots.body.mockClear();
   fireEvent.change(field, { target: { value: 'x' } });
   expect(slots.body).not.toHaveBeenCalled();
@@ -133,10 +151,33 @@ it('isolates typing from history and previews and updates one revised row', asyn
   expect(slots.file).not.toHaveBeenCalled();
   expect(field).toHaveValue('New draft');
 
-  rerender(<View labels={{ ...widgetLabels, you: 'Me', heading: 'Sales' }} />);
+  setLabels({ ...widgetLabels, you: 'Me', heading: 'Sales' });
   expect(screen.getByText('Replying to Me')).toBeVisible();
   expect(screen.getByRole('log')).toHaveTextContent('Sales');
   expect(field).toHaveValue('New draft');
-  unmount();
-  client.dispose();
+  close();
+});
+
+it('refreshes only the selected quote and keeps revoked previews stable while typing', async () => {
+  const { client, field, update, close } = await renderThread();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Reply' })[0]);
+  await update(record(1, { version: 2, body: 'Updated quote' }));
+  expect(field).toHaveAccessibleDescription(/Updated quote/);
+  const updated = client.getSnapshot().replyTo;
+  await update(
+    record(1, { version: 3, body: 'Updated quote', delivery: 'seen' }),
+  );
+  expect(client.getSnapshot().replyTo).toBe(updated);
+
+  await update(record(1, { version: 4, body: '', unavailable: true }));
+  expect(client.getSnapshot().replyTo).toEqual({
+    id: 'm-1',
+    state: 'unavailable',
+  });
+  slots.quote.mockClear();
+  for (const value of ['A', 'An', 'Answer'])
+    fireEvent.change(field, { target: { value } });
+  expect(slots.quote).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  close();
 });
