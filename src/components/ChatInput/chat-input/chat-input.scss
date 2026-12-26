@@ -96,6 +96,42 @@ $block: '.#{variables.$ns}chat-input';
     }
   }
 
+  // Overlay the empty field only on keyboard entry. Keep the grid columns,
+  // placeholder and caret unchanged, including on narrow screens.
+  &:has(> #{$block}__shortcut) {
+    position: relative;
+  }
+
+  &__shortcut,
+  &__shortcut kbd {
+    display: none;
+  }
+
+  &__field:focus-visible:where(:not([data-rg-autofocus], [data-rg-pointer]))
+    + &__shortcut {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    grid-column: -3 / -2;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+    container: rg-shortcut / inline-size;
+  }
+
+  @container rg-shortcut (width >= 17rem) {
+    &__shortcut kbd {
+      display: block;
+      margin-inline-end: 12px;
+      padding: 2px 6px;
+      border: 1px solid var(--rg-border, #d7dbe3);
+      border-radius: 4px;
+      color: var(--rg-text-muted, #596170);
+      font: inherit;
+      font-size: var(--rg-font-size-caption, 12px);
+    }
+  }
+
   &__attach,
   &__remove,
   &__retry,

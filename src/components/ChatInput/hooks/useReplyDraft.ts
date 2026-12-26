@@ -59,5 +59,9 @@ export function useReplyDraft(
       }),
     [selection, source],
   );
-  return { quote, clear: () => setSelection(undefined), inChat: !!scope };
+  return {
+    quote,
+    clear: () => setSelection(undefined),
+    hasHistory: !!scope?.lists.length,
+  };
 }

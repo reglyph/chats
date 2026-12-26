@@ -26,7 +26,9 @@ shows the keyboard indicator.
 
 With a [MessageList](../MessageList/README.md#keyboard-navigation) in the same
 ChatContainer, Alt+↑ moves to the last available reply button or to the
-history if there are no replies. Escape returns to the composer.
+history if there are no replies. Escape returns to the composer. Tab into a
+wide, empty composer to see the shortcut beside the default placeholder.
+Pointer focus and automatic focus leave it hidden.
 
 Return the request Promise from `onSend` to keep the draft read-only while
 sending. A synchronous `false` or a Promise resolving to `false` keeps the draft.
@@ -48,6 +50,15 @@ Use `React.ComponentProps<typeof ChatInput>` for a wrapper that supports both
 modes. This keeps the controlled writer check. `ChatInputProps` remains an
 extendable interface. Passing a value without either writer through a loose
 wrapper locks editing and logs a warning unless explicitly read-only or disabled.
+
+```tsx
+import type { ComponentProps } from 'react';
+import { ChatInput } from '@reglyph/chats';
+
+export function SupportInput(props: ComponentProps<typeof ChatInput>) {
+  return <ChatInput aria-label="Message to support" {...props} />;
+}
+```
 
 A wrapper that always controls text can require both props with
 `ChatInputProps & Required<Pick<ChatInputProps, 'value' | 'onValueChange'>>`.

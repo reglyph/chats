@@ -1,5 +1,47 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { ChatInput, type SendPayload } from '../index';
+import { ChatContainer } from '../../ChatContainer/index';
+import { MessageList } from '../../MessageList/index';
+
+test('shows a history hint only on keyboard entry in a roomy empty field', async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <div>
+      <button type="button">Start</button>
+      <ChatContainer height={320}>
+        <MessageList messages={[]} />
+        <ChatInput autoFocus onSend={() => {}} />
+      </ChatContainer>
+    </div>,
+  );
+  const field = component.getByRole('textbox');
+  const start = component.getByRole('button', { name: 'Start' });
+  const hint = component.locator('kbd');
+  await expect(field).toBeFocused();
+  await expect(hint).toBeHidden();
+  await start.focus();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await expect(hint).toBeVisible();
+  const box = (await field.boundingBox())!;
+  const keys = (await hint.boundingBox())!;
+  expect(keys.x).toBeGreaterThan(box.x + 150);
+  expect(keys.x + keys.width).toBeLessThan(box.x + box.width);
+  expect(keys.y).toBeGreaterThanOrEqual(box.y);
+  expect(keys.y + keys.height).toBeLessThanOrEqual(box.y + box.height);
+  await field.fill('Hi');
+  await expect(hint).toBeHidden();
+  await field.fill('');
+  await expect(hint).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect(hint).toBeHidden();
+  await page.setViewportSize({ width: 640, height: 480 });
+  await start.click();
+  await field.click();
+  await expect(hint).toBeHidden();
+});
 
 test('autofocus leaves the composer unhighlighted until keyboard re-entry', async ({
   mount,

@@ -237,6 +237,20 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       },
     };
 
+    const placeholder =
+      rest.placeholder ??
+      (files.drafts.length ? labels.caption : 'Type a message…');
+    const showShortcut =
+      reply.hasHistory &&
+      !locked &&
+      !value &&
+      !replyTo &&
+      !files.drafts.length &&
+      !error &&
+      !files.dragging &&
+      !rest['aria-keyshortcuts'] &&
+      placeholder === 'Type a message…';
+
     return (
       <div
         ref={root}
@@ -315,17 +329,14 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
         )}
         <textarea
           rows={value.split('\n', 5).length}
-          aria-keyshortcuts={reply.inChat ? 'Alt+ArrowUp' : undefined}
+          aria-keyshortcuts={reply.hasHistory ? 'Alt+ArrowUp' : undefined}
           {...rest}
           {...fieldFocus<HTMLTextAreaElement>(rest)}
           aria-label={
             rest['aria-label'] ??
             (rest['aria-labelledby'] ? undefined : 'Message')
           }
-          placeholder={
-            rest.placeholder ??
-            (files.drafts.length ? labels.caption : 'Type a message…')
-          }
+          placeholder={placeholder}
           ref={field}
           className={chatInput('field', className)}
           value={value}
@@ -361,6 +372,11 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             composing.current = false;
           }}
         />
+        {showShortcut && (
+          <span aria-hidden="true" className={chatInput('shortcut')}>
+            <kbd>Alt+↑</kbd>
+          </span>
+        )}
         <ActionButton
           icon="send"
           buttonProps={buttonProps}
