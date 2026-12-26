@@ -1,14 +1,21 @@
 # Releasing @reglyph/chats
 
-A push to `master` in `reglyph/chats` starts
-[Publish to npm](.github/workflows/npm.yml). Pull requests and pushes to
-`develop` run [checks](.github/workflows/checks.yml) without publishing.
-The publish job uses the same archive the browser and consumer jobs tested.
+[Publish to npm](.github/workflows/npm.yml) runs on pushes to two branches.
+Pull requests run [checks](.github/workflows/checks.yml) without publishing.
+
+| Branch    | npm tag  | Install                           |
+| --------- | -------- | --------------------------------- |
+| `develop` | `beta`   | `npm install @reglyph/chats@beta` |
+| `master`  | `latest` | `npm install @reglyph/chats`      |
+
+Both tags are public. The workflow queues pushes across both branches and
+publishes the archive tested by the consumer and browser jobs. A failed
+check leaves both tags unchanged.
 
 ## One-time setup
 
 1. Configure the [GitHub environment](https://github.com/reglyph/chats/settings/environments)
-   named `npm` to allow deployments from `master`.
+   named `npm` to allow deployments from `master` and `develop`.
 2. Configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers/)
    in the settings for [@reglyph/chats](https://www.npmjs.com/package/@reglyph/chats).
    Select GitHub Actions, owner `reglyph`, repository `chats`, workflow
@@ -16,20 +23,45 @@ The publish job uses the same archive the browser and consumer jobs tested.
 3. Confirm that the publish job has `id-token: write`. It authenticates
    with OIDC. Keep npm tokens out of the workflow.
 
-## Prepare a version
+## Choose the next version
+
+The [version planner](scripts/package/release.mjs) reads the published
+`gitHead` values from npm and checks the unpublished Git history. The largest
+change in the batch determines the next version.
+
+| Conventional commit                                         | Before 1.0 | From 1.0 |
+| ----------------------------------------------------------- | ---------- | -------- |
+| `fix:`, `perf:`                                             | Patch      | Patch    |
+| `feat:`                                                     | Minor      | Minor    |
+| `!` after the type or scope, or a `BREAKING CHANGE:` footer | Minor      | Major    |
+| Other types without a breaking change                       | Skip       | Skip     |
+
+With `latest` at `0.19.1`, two fixes on `develop` produce `0.19.2-beta.1`
+and `0.19.2-beta.2`. A feature starts `0.20.0-beta.1`. A subsequent fix
+produces `0.20.0-beta.2`. A documentation-only push after that beta skips
+publication. Unreleased changes from a failed run remain eligible.
+
+CI stamps the package and widget in a temporary checkout. It never pushes
+version commits. Retrying a published commit skips the upload. A commit
+tested as a beta can still ship on `master` as a stable release.
+
+## Prepare a stable release
 
 Create `release/<version>` from `develop`. Review the
 [changes since master](https://github.com/reglyph/chats/compare/master...develop)
 and update the [changelog](CHANGELOG.md), [README](README.md) and
 [documentation](website/src/content/docs/).
 
-The manifest and lockfile set the starting version for a release line.
-For a new line, run a command such as `npm version 0.20.0 --no-git-tag-version`.
-The [version planner](scripts/package/release.mjs) uses that version when
-it exceeds every stable release on npm. For subsequent pushes on the
-same line, it increments the highest stable patch. CI stamps the version
-and `gitHead` in its checkout before building. It leaves the repository
-version unchanged. Re-running a published commit skips the upload.
+For a squash merge, use a Conventional Commit title that represents the
+largest change, such as `feat(chat): add reactions`. The resulting commit
+is what the planner sees on `master`. A squash with only a `chore:` title
+and no version change skips publication.
+
+**The first 1.0 release is manual.** When the team approves it, run
+`npm version 1.0.0 --no-git-tag-version` and include `package.json` and
+`package-lock.json` in the reviewed release. A manifest version above
+all stable releases sets a minimum target. On `develop` it can prepare
+`1.0.0-beta.1`. Only `master` can publish `1.0.0`.
 
 ## Test the package
 
@@ -58,7 +90,7 @@ Inspect `npm-package/rehearsal/checksums.json` for the source commit,
 working tree status, SHA-512 archive integrities and SHA-256 script hashes.
 To exercise a particular archive, set `REGLYPH_ARCHIVE` to its absolute
 path before running `npm run test:widget`. Repeat for both archives.
-For automatic patches, use the workflow's `npm-package` artifact to verify
+For automatic versions, use the workflow's `npm-package` artifact to verify
 the final version.
 
 ## Review the integration
@@ -88,14 +120,16 @@ or focus regressions before release.
    to `develop`. Watch [GitHub Actions](https://github.com/reglyph/chats/actions/workflows/npm.yml)
    for the exact commit. All checks must pass before publishing.
 2. The workflow verifies the archive name, version, commit and SHA-512,
-   uploads it to npm, then checks the registry response. If an upload
+   uploads it to npm with an explicit tag, then verifies the tag, commit
+   and integrity in the registry. A beta must preserve `latest`. If an upload
    was interrupted, check the registry before retrying. Re-run the full
    workflow if its artifacts have expired.
 3. Substitute the version reported by CI in these commands. Compare
    `gitHead` and `dist.integrity` with the workflow commit and artifact.
 
 ```sh
-npm view @reglyph/chats@0.19.0 version gitHead dist.integrity
+npm view @reglyph/chats@beta version gitHead dist.integrity
+npm view @reglyph/chats@latest version gitHead dist.integrity
 npm view @reglyph/chats dist-tags
 ```
 
@@ -106,14 +140,14 @@ before switching traffic.
 
 ## Roll back
 
-1. Pause merges into `master`. Restore the last working application and
+1. Pause merges into the affected branch. Restore the last working application and
    lockfile. Pin the known-good package version and rebuild if needed.
 2. Destroy live widgets and restore the previous script with its compatible
    API. If no compatible script is available, restore a contact link.
-3. An npm maintainer can restore the default by substituting the verified
-   version in `npm dist-tag add @reglyph/chats@<version> latest`.
+3. An npm maintainer can restore the affected channel by substituting the
+   verified version and tag in `npm dist-tag add @reglyph/chats@<version> <tag>`.
    Check `dist-tags` and tell consumers which version to pin.
    Existing lockfiles and semver ranges can still select the affected build.
-4. Rolling back `latest` stops automatic patch increments. Set a reviewed
+4. Rolling back `latest` stops automatic increments. Set a reviewed
    fix to a version above every published stable version and repeat the
    checks. Never reuse a published version.
