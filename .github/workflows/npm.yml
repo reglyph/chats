@@ -25,7 +25,7 @@ jobs:
       ((github.ref == 'refs/heads/master' && needs.checks.outputs.tag == 'latest') ||
        (github.ref == 'refs/heads/develop' && needs.checks.outputs.tag == 'beta'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: npm
     permissions:
       contents: read
@@ -62,7 +62,9 @@ jobs:
           # A previous attempt may have completed the write before losing its response.
           registry='https://registry.npmjs.org/@reglyph%2fchats'
           read_registry() {
-            curl -fsS --max-time 20 --retry 2 -H 'Cache-Control: no-cache' "$registry"
+            # Each poll must bypass any cached pre-publish package document.
+            curl -fsS --max-time 20 --retry 2 -H 'Cache-Control: no-cache' \
+              "$registry?workflow=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$SECONDS"
           }
           metadata=$(read_registry)
           previous=$(jq -er '."dist-tags".latest' <<< "$metadata")
@@ -71,18 +73,22 @@ jobs:
             npm publish "$archive" --tag "$TAG" --ignore-scripts --access public --registry=https://registry.npmjs.org/
           fi
 
-          # Read the full package document so the tag and archive are from the same response.
-          for delay in 0 2 5 10 20 30 45; do
-            sleep "$delay"
+          # npm can acknowledge an upload minutes before it becomes readable.
+          # Retry only the read and check the tag and archive in one response.
+          deadline=$((SECONDS + 600))
+          while true; do
             if read_registry | jq -e --arg previous "$previous" '
               ."dist-tags"[env.TAG] == env.VERSION and
               (env.TAG != "beta" or ."dist-tags".latest == $previous) and
               (.versions[env.VERSION] |
                 .dist.integrity == env.INTEGRITY and .gitHead == env.GITHUB_SHA)
-            '; then
+            ' >/dev/null; then
               echo "Verified @reglyph/chats@$VERSION tagged $TAG ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
+            if (( SECONDS >= deadline )); then break; fi
+            echo "Waiting for npm to serve @reglyph/chats@$VERSION under $TAG"
+            sleep 15
           done
           echo "::error::The registry did not confirm the release tag, archive and commit."
           exit 1

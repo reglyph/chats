@@ -121,9 +121,11 @@ or focus regressions before release.
    for the exact commit. All checks must pass before publishing.
 2. The workflow verifies the archive name, version, commit and SHA-512,
    uploads it to npm with an explicit tag, then verifies the tag, commit
-   and integrity in the registry. A beta must preserve `latest`. If an upload
-   was interrupted, check the registry before retrying. Re-run the full
-   workflow if its artifacts have expired.
+   and integrity in the registry. A beta must preserve `latest`. npm can
+   acknowledge an upload before the package is visible. The job polls the
+   registry for up to ten minutes without repeating the upload. If the check
+   times out, confirm the version is visible before retrying the failed job.
+   Re-run the full workflow if its artifacts have expired.
 3. Substitute the version reported by CI in these commands. Compare
    `gitHead` and `dist.integrity` with the workflow commit and artifact.
 
