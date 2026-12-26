@@ -43,10 +43,10 @@ export default function Composer({
         withAttachments={variant === 'attachments' || variant === 'reply'}
         value={draft}
         disabled={variant === 'disabled'}
-        error={variant === 'offline' ? error : undefined}
+        error={variant === 'offline' ? error : ''}
         replyTo={variant === 'reply' ? quote : undefined}
         onClearReply={() => setQuote(undefined)}
-        attachment={variant === 'reply' ? file : undefined}
+        {...(variant === 'reply' && file && { attachment: file })}
         onRemoveAttachment={() => setFile(undefined)}
         onValueChange={(value) => {
           setDraft(value);
@@ -55,7 +55,7 @@ export default function Composer({
         onSend={({ text, attachmentId, files }) => {
           if (variant === 'offline') {
             setError('Could not send. Switch to Online and try again.');
-            return;
+            return false;
           }
           setSent(
             attachmentId && file?.state === 'ready'
@@ -68,11 +68,14 @@ export default function Composer({
           }
           setDraft('');
           setError('');
+          return true;
         }}
-        renderSendButton={
-          variant === 'custom'
-            ? ({ buttonProps }) => <button {...buttonProps}>Send</button>
-            : undefined
+        renderSendButton={({ buttonProps, defaultNode }) =>
+          variant === 'custom' ? (
+            <button {...buttonProps}>Send</button>
+          ) : (
+            defaultNode
+          )
         }
       />
     </>

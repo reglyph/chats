@@ -40,8 +40,19 @@ export function toRow(
 
 ## Send and confirm
 
+For a server-confirmed chat, pass your async function to `<ChatInput onSend={sendMessage} />`.
+It receives the text and optional `replyToId`. The server assigns the message ID
+and timestamp. Apply the saved row and its quote to your query cache or refetch
+the history. The local draft clears when the request succeeds.
+
+If you show optimistic rows, keep their local keys stable. When the original key
+differs from the server ID, use `onReply(id)` to select the server quote and pass
+it as `replyTo` on ChatInput. To observe built-in selection without replacing it,
+use `onBeforeReply`. The [reply guide](/components/message-list/#replies-and-attachments)
+explains how to cancel an individual selection.
+
 1. In [ChatInput](/components/chat-input/), enqueue the draft in `onSend`.
-   Return `false` on rejection. On acceptance, clear the draft and append
+   Return `false` on rejection. On acceptance, clear any controlled text and append
    an outgoing row with a unique `id` and `delivery: 'sending'`.
 2. Include a stable `clientId` in the request. When a response or change
    event arrives, match that key and pass the pending row's ID to `toRow`
@@ -55,6 +66,9 @@ conversation. Cancel obsolete requests when the user signs out.
 
 ## Run the local demo
 
+Try the [WebSocket example with TanStack Query](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
+for a customer and agent signed into the same sample conversation.
+
 The [standalone playground](https://github.com/reglyph/landing/tree/develop/playground)
 includes a sample client and an in-memory server. To try the visitor and
 agent views, clone the example and start both services.
@@ -63,7 +77,7 @@ agent views, clone the example and start both services.
 git clone --branch develop --single-branch https://github.com/reglyph/landing.git
 cd landing/playground
 npm ci
-npm install --no-save @reglyph/chats@0.19
+npm install --no-save @reglyph/chats@0.20
 npm run demo
 ```
 

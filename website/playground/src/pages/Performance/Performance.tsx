@@ -7,8 +7,10 @@ import {
   ChatInput,
   MessageList,
   type ChatMessage,
+  type SendPayload,
   type MessageAnchor,
 } from '@reglyph/chats';
+import { localMessage } from '../../data/localMessage';
 import { Icon } from '../../components/Icon/Icon';
 import './performance.css';
 
@@ -95,20 +97,6 @@ interface Preview {
   anchor?: MessageAnchor;
 }
 
-function Editor({ send }: { send: (text: string) => void }) {
-  const [draft, setDraft] = useState('');
-  return (
-    <ChatInput
-      value={draft}
-      onValueChange={setDraft}
-      onSend={({ text }) => {
-        send(text);
-        setDraft('');
-      }}
-    />
-  );
-}
-
 export default function Performance({ hidden }: { hidden: boolean }) {
   const [end] = useState(Date.now);
   const [sample, setSample] = useState(() => generate(limit, end));
@@ -162,12 +150,9 @@ export default function Performance({ hidden }: { hidden: boolean }) {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }
 
-  function send(text: string) {
-    const createdAt = new Date().toISOString();
-    setSent((current) => [
-      ...current,
-      { id: 'local-' + current.length, type: 'outgoing', text, createdAt },
-    ]);
+  function send(payload: SendPayload) {
+    const message = localMessage(payload, messages, 'Contact');
+    setSent((current) => [...current, message]);
     setTimings(undefined);
   }
 
@@ -223,7 +208,7 @@ export default function Performance({ hidden }: { hidden: boolean }) {
               initialAnchor={preview.anchor}
             />
           )}
-          <Editor send={send} />
+          <ChatInput onSend={send} />
         </ChatContainer>
       </div>
       <div className="inspector">

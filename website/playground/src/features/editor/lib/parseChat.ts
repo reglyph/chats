@@ -39,6 +39,11 @@ const size: Check = (value) =>
   typeof value === 'number'
     ? value <= 256
     : typeof value === 'string' && /^\d{1,3}(?:px|em|rem|%)$/.test(value);
+const height: Check = (value) =>
+  typeof value === 'number'
+    ? value >= 0 && value <= 2000
+    : typeof value === 'string' &&
+      /^(?:auto|\d{1,4}(?:\.\d+)?(?:px|rem|em|%|vh|dvh|svh))$/.test(value);
 const historySettings = {
   dateSeparators: (value: unknown) =>
     value === false || oneOf('relative', 'date')(value),
@@ -68,6 +73,8 @@ const tags: Record<string, Tag> = {
   'ChatContainer': group(ChatContainer, {
     ...historySettings,
     timeZone: text,
+    height,
+    conversationId: (value) => text(value) || typeof value === 'number',
     className: oneOf('panel'),
     withScrollbar: flag,
     accent: { bind: 'accent', literal: oneOf(...chatAccents) },
@@ -87,6 +94,8 @@ const tags: Record<string, Tag> = {
     MessageList,
     {
       messages: { bind: 'messages' },
+      withReplies: flag,
+      virtualize: flag,
       ...historySettings,
       withScrollbar: flag,
       formatTime: { bind: 'formatTime' },
@@ -99,6 +108,8 @@ const tags: Record<string, Tag> = {
     ChatInput,
     {
       value: { bind: 'draft' },
+      defaultValue: text,
+      autoFocus: flag,
       onValueChange: { bind: 'setDraft' },
       onSend: { bind: 'send' },
       renderSendButton: { bind: 'renderSendButton' },
@@ -109,7 +120,7 @@ const tags: Record<string, Tag> = {
       placeholder: text,
       sendLabel: text,
     },
-    ['value', 'onValueChange', 'onSend'],
+    ['onSend'],
   ),
   'Avatar': leaf(
     Avatar,
@@ -244,7 +255,10 @@ function readValue(
     return readValue(node.expression, rule, depth, inline);
   if (typeof rule === 'object') {
     const { bind, literal: allowed } = rule;
-    if (node.type === 'Identifier' && node.name === bind)
+    if (
+      node.type === 'Identifier' &&
+      (node.name === bind || (bind === 'send' && node.name === 'sendMessage'))
+    )
       return (bindings) => bindings[bind];
     if (!allowed || node.type === 'Identifier')
       fail(node, `Use the {${bind}} binding here.`);
@@ -290,6 +304,11 @@ function attributes(
   }
   for (const key of required) {
     if (!props.has(key)) fail(node, `<${tag}> requires "${key}".`);
+  }
+  if (tag === 'ChatInput' && props.has('value')) {
+    if (props.has('defaultValue')) fail(node, 'Choose value or defaultValue.');
+    if (!props.has('onValueChange'))
+      fail(node, 'Provide onValueChange with value, or use defaultValue.');
   }
   return props;
 }

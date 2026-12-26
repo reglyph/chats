@@ -20,12 +20,18 @@ See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/in
 
 ### React
 
-Save this as `Chat.tsx` and render `<Chat />` on localhost or HTTPS. Press
-**Enter** to send the draft or **Shift+Enter** for a new line. This example
-stores messages in React state, so reloading clears the conversation.
+Save this as `Chat.tsx`. Pass your query's rows as `messages` and your send
+handler as `sendMessage`. Press **Enter** to send or **Shift+Enter** for a new line.
 
 ```tsx
-import { ChatContainer, ChatHeader, ChatInput, MessageList, type ChatInputProps, type ChatMessage } from '@reglyph/chats';
+import {
+  ChatContainer,
+  ChatHeader,
+  ChatInput,
+  MessageList,
+  type ChatInputProps,
+  type ChatMessage,
+} from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
 type Props = {
@@ -45,11 +51,16 @@ export function Chat({ messages, sendMessage }: Props) {
 ```
 
 Import `@reglyph/chats/styles.css` once for the built-in themes.
-Give the container a height so the list can scroll. The React components
-leave authentication, delivery and storage to your app. When you
-[connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/),
-keep the row ID stable across retries and confirmations. Clear the controlled
-draft only when your app accepts the message.
+Set `height` in pixels or CSS units so the list can scroll. The input manages
+its own draft and sends `{ text }` or `{ text, replyToId }`. The server assigns
+the message ID and timestamp. Update `messages` from your API response or
+subscription. Return the request Promise to clear the draft on success.
+Returning or resolving to `false` keeps it, as does a failed request.
+
+Use `value` with `onValueChange` to control the text yourself. When switching
+threads in one panel, pass `conversationId={activeId}` to `ChatContainer`.
+[Connect your API](https://docs.reglyph.dev/chats/guides/connecting-your-api/)
+or try the [TanStack Query and WebSocket demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws).
 
 ### Standalone support widget
 
@@ -93,7 +104,7 @@ Set `theme="dark"` and `accent="blue"` on `ChatContainer`, override
 | [Loader](https://docs.reglyph.dev/chats/components/loader/)                    | Loading indicator or skeleton                          |
 | [TypingIndicator](https://docs.reglyph.dev/chats/components/typing-indicator/) | Typing announcement                                    |
 | [Message](https://docs.reglyph.dev/chats/components/message/)                  | Sender, body, time and metadata                        |
-| [ChatInput](https://docs.reglyph.dev/chats/components/chat-input/)             | Controlled draft, files and send actions               |
+| [ChatInput](https://docs.reglyph.dev/chats/components/chat-input/)             | Local or controlled drafts, replies and files          |
 | [ChatSidebar](https://docs.reglyph.dev/chats/components/chat-sidebar/)         | Inbox navigation                                       |
 | [DialogList](https://docs.reglyph.dev/chats/components/dialog-list/)           | Conversation selection and loading states              |
 | [DialogCard](https://docs.reglyph.dev/chats/components/dialog-card/)           | Last message and unread count                          |

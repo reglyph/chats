@@ -3,9 +3,10 @@ title: In-app chat
 description: Switch between conversations without losing drafts or mixing message histories.
 ---
 
-Store drafts and errors by conversation ID. Derive distinct keys for
-[MessageList](/components/message-list/) and [ChatInput](/components/chat-input/)
-from that ID to reset their internal state when switching threads. To restore scroll position,
+Pass the active conversation ID to [ChatContainer](/components/chat-container/).
+Changing it resets local replies, files, text and history state together.
+A React key on the whole panel also works. To retain text across visits, store
+controlled drafts and errors by conversation ID. To restore scroll position,
 save `onAnchorChange` by ID and pass the saved `initialAnchor` on remount.
 
 ## Separate drafts by conversation
@@ -22,6 +23,7 @@ import {
   ChatInput,
   MessageList,
   type ChatMessage,
+  type SendPayload,
 } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
@@ -30,7 +32,7 @@ type Thread = (typeof threads)[number];
 
 type Props = {
   histories: Record<Thread, readonly ChatMessage[]>;
-  enqueue: (thread: Thread, text: string) => boolean;
+  enqueue: (thread: Thread, draft: SendPayload) => boolean;
 };
 
 export function Inbox({ histories, enqueue }: Props) {
@@ -44,7 +46,7 @@ export function Inbox({ histories, enqueue }: Props) {
   }
 
   return (
-    <ChatContainer aria-label="Cases" style={{ height: 480 }}>
+    <ChatContainer aria-label="Cases" height={480} conversationId={active}>
       <ChatHeader
         heading={active}
         actions={threads.map((thread) => (
@@ -59,21 +61,20 @@ export function Inbox({ histories, enqueue }: Props) {
         ))}
       />
       <MessageList
-        key={'history-' + active}
         aria-label={active + ' history'}
         messages={histories[active]}
       />
       <ChatInput
-        key={'input-' + active}
         value={drafts[active]}
         error={errors[active]}
         onValueChange={edit}
-        onSend={({ text }) => {
-          if (!enqueue(active, text)) {
+        onSend={(draft) => {
+          if (!enqueue(active, draft)) {
             setErrors((all) => ({ ...all, [active]: 'Try again.' }));
             return false;
           }
           edit('');
+          return true;
         }}
       />
     </ChatContainer>

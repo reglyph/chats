@@ -38,6 +38,49 @@ const message = {
   createdAt: '2026-03-15T12:15:00Z',
 };
 
+test('accepts a self-managed composer and keeps the selected quote in local history', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const support = chat(page);
+  const example = `<ChatContainer height={420} conversationId="sample">
+    <MessageList messages={messages} withReplies />
+    <ChatInput defaultValue="Received" onSend={sendMessage} />
+  </ChatContainer>`;
+  await support.edit('messages.json', JSON.stringify([message]));
+  await support.edit('Chat.jsx', example);
+  await expect(support.draft).toHaveValue('Received');
+  await expect(support.preview).toHaveCSS('height', '420px');
+  await support.log.getByRole('button', { name: 'Reply' }).click();
+  await expect(support.draft).toBeFocused();
+  await support.draft.press('Enter');
+  await expect(support.draft).toHaveValue('');
+  await expect(
+    support.log.getByText(message.text, { exact: true }),
+  ).toHaveCount(2);
+  await support.edit(
+    'Chat.jsx',
+    example
+      .replace('height={420}', 'height="50vh"')
+      .replace('withReplies', 'withReplies={false}')
+      .replace('defaultValue="Received" ', ''),
+  );
+  await expect(support.log.getByRole('button', { name: 'Reply' })).toHaveCount(
+    0,
+  );
+  await expect(support.error).toBeHidden();
+  await support.edit(
+    'Chat.jsx',
+    example.replace('defaultValue="Received"', 'value={draft}'),
+  );
+  await expect(support.error).toContainText('onValueChange');
+  await support.edit(
+    'Chat.jsx',
+    example.replace('height={420}', 'height="url(unknown)"'),
+  );
+  await expect(support.error).toBeVisible();
+});
+
 test('live JSX keeps the last working preview and its conversation through a syntax error', async ({
   page,
 }) => {

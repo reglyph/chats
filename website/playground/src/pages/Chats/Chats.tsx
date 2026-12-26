@@ -5,18 +5,17 @@ import {
   DialogCard,
   DialogList,
   Search,
-  createLocalAttachment,
   useDialogTime,
   type SendPayload,
   type DialogCardRenderProps,
 } from '@reglyph/chats';
+import { localMessage } from '../../data/localMessage';
 import { Icon } from '../../components/Icon/Icon';
 import {
   files,
   messageHistory,
   readChats,
   type Contact,
-  type Entry,
 } from './data/chatsData';
 import { Workspace } from '../../components/Workspace/Workspace';
 import type { FileName } from '../../features/editor/hooks/useExample';
@@ -147,17 +146,11 @@ export default function Chats({ hidden }: { hidden: boolean }) {
     setShowList(true);
     setFocusRequested(false);
   }
-  function send(person: Contact, { text, files }: SendPayload) {
-    const attachments = files?.map(createLocalAttachment);
-    attachments?.forEach((file) => urls.add(file.url));
-    const createdAt = new Date().toISOString();
-    const message: Entry = {
-      id: 'local-' + crypto.randomUUID(),
-      createdAt,
-      type: 'outgoing',
-      text,
-      attachments,
-    };
+  function send(person: Contact, payload: SendPayload) {
+    const message = localMessage(payload, person.messages, person.name);
+    message.attachments?.forEach((file) => {
+      if (file.url) urls.add(file.url);
+    });
     update(person.id, {
       typing: false,
       unreadCount: 0,

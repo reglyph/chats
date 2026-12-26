@@ -125,6 +125,15 @@ function build(dir) {
     const quickStart = readme.match(/```tsx\r?\n([\s\S]*?)\r?\n```/);
     assert(quickStart, 'Missing the README React example');
     writeFileSync(join(dir, 'Chat.tsx'), quickStart[1]);
+    const supportGuide = readFileSync(
+      join(root, 'website/src/content/docs/guides/support-widget.md'),
+      'utf8',
+    );
+    const help = supportGuide.match(
+      /```tsx title="Help\.tsx"\r?\n([\s\S]*?)\r?\n```/,
+    );
+    assert(help, 'Missing the support widget example');
+    writeFileSync(join(dir, 'Help.tsx'), help[1]);
     const guide = readFileSync(
       join(root, 'website/src/content/docs/guides/connecting-your-api.md'),
       'utf8',
@@ -134,13 +143,9 @@ function build(dir) {
     );
     assert(mapper, 'Missing the guide’s public API example');
     writeFileSync(join(dir, 'toRow.ts'), mapper[1]);
-    writeFileSync(
+    copyFileSync(
+      join(import.meta.dirname, 'quick.tsx'),
       join(dir, 'quick.tsx'),
-      [
-        "import { createRoot } from 'react-dom/client';",
-        "import { Chat } from './Chat.js';",
-        "createRoot(document.getElementById('root')!).render(<Chat />);",
-      ].join('\n'),
     );
     writeFileSync(join(dir, 'quick.html'), page('quick'));
     copyFileSync(
@@ -385,9 +390,15 @@ async function checkBrowser(dir) {
       await field.press('Enter');
       await expect(page.getByRole('log')).toContainText(firstMessage);
       await expect(field).toHaveValue('');
+      await page.getByRole('button', { name: 'Reply', exact: true }).click();
+      await expect(field).toBeFocused();
       await field.fill('My first message');
       await field.press('Enter');
       await expect(page.getByRole('log')).toContainText('My first message');
+      await expect(
+        page.getByRole('log').getByText(firstMessage, { exact: true }),
+      ).toHaveCount(2);
+      await expect(field).toHaveValue('');
     }
     assert.deepEqual(errors, []);
   } finally {

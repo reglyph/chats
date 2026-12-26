@@ -17,7 +17,7 @@ the default. The example uses Berlin time for timestamps and day boundaries.
 ```tsx
 import { ChatContainer, MessageList } from '@reglyph/chats';
 
-<ChatContainer locale="de-DE" timeZone="Europe/Berlin" style={{ height: 420 }}>
+<ChatContainer locale="de-DE" timeZone="Europe/Berlin" height={420}>
   <MessageList messages={messages} dateSeparators="date" />
 </ChatContainer>;
 ```

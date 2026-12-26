@@ -10,21 +10,24 @@ and the unread count. For plain HTML, use the [standalone script](/getting-start
 ## Open a React support panel
 
 ```tsx title="Help.tsx"
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { SupportWidget } from '@reglyph/chats';
-import { Chat } from './Chat';
+import { Chat } from './Chat.js';
 
-export function Help({ unread }: { unread: number }) {
+type Props = ComponentProps<typeof Chat> & { unread: number };
+
+export function Help({ unread, ...chat }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <SupportWidget open={open} onOpenChange={setOpen} unreadCount={unread}>
-      <Chat />
+      <Chat {...chat} />
     </SupportWidget>
   );
 }
 ```
 
-Render `<Help unread={0} />` near the root of your app. Pressing **Escape**
+Render `<Help unread={0} messages={messages} sendMessage={sendMessage} />`
+near the root of your app. Pressing **Escape**
 minimizes the panel and restores launcher focus. Children stay mounted,
 so the draft survives reopening.
 
@@ -46,7 +49,7 @@ the ref, accessible label and keyboard behavior.
     <button {...buttonProps}>{open ? 'Minimize' : 'Support'}</button>
   )}
 >
-  <Chat />
+  <Chat {...chat} />
 </SupportWidget>
 ```
 

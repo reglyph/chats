@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
-import {
-  createLocalAttachment,
-  type ChatMessage,
-  type SendPayload,
-} from '@reglyph/chats';
+import { type ChatMessage, type SendPayload } from '@reglyph/chats';
 import { Conversation } from '../Conversation/Conversation';
 import { OrderCard } from '../OrderCard/OrderCard';
 import type { Appearance } from '../Toolbar/Toolbar';
+import { localMessage } from '../../data/localMessage';
 import { personal, shop } from '../../data/data';
 import { Options } from '../Options/Options';
 import { useExample } from '../../features/editor/hooks/useExample';
@@ -67,24 +64,16 @@ export function Demo({
     [urls],
   );
 
-  function commit({ text, files }: SendPayload) {
+  function commit(payload: SendPayload) {
     if (rejectNext) {
       setRejectNext(false);
       return false;
     }
-    const createdAt = new Date().toISOString();
-    const attachments = files?.map(createLocalAttachment);
-    attachments?.forEach((file) => urls.add(file.url));
-    setSent((rows) => [
-      ...rows,
-      {
-        id: `local-${rows.length}`,
-        type: 'outgoing',
-        createdAt,
-        text,
-        attachments,
-      },
-    ]);
+    const message = localMessage(payload, [...messages, ...sent], heading);
+    message.attachments?.forEach((file) => {
+      if (file.url) urls.add(file.url);
+    });
+    setSent((rows) => [...rows, message]);
     return true;
   }
 

@@ -1,6 +1,6 @@
 ---
 title: React quick start
-description: Render a chat, control the draft and append messages in React state.
+description: Render API messages and send drafts with built-in replies.
 ---
 
 import ComponentDemo from '../../../components/ComponentDemo';
@@ -13,48 +13,32 @@ npm install @reglyph/chats
 
 ## Create a conversation
 
-Save this as `Chat.tsx` and render `<Chat />` in a client component.
+Save this as `Chat.tsx` and pass your current messages and send handler.
 The fixed height lets the message list scroll between the header and input.
 
 ```tsx title="Chat.tsx"
-import { useState } from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
-  ChatInput,
-  MessageList,
-  type ChatMessage,
-} from '@reglyph/chats';
+import { ChatContainer, ChatHeader, ChatInput, MessageList, type ChatInputProps, type ChatMessage } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-export function Chat() {
-  const [draft, setDraft] = useState('Hello!');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+type Props = {
+  messages: readonly ChatMessage[];
+  sendMessage: ChatInputProps['onSend'];
+};
 
+export function Chat({ messages, sendMessage }: Props) {
   return (
-    <ChatContainer aria-label="Support" style={{ height: 420 }}>
+    <ChatContainer aria-label="Support" height={420}>
       <ChatHeader heading="Support" />
       <MessageList messages={messages} />
-      <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const id = crypto.randomUUID();
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id, type: 'outgoing', text, createdAt },
-          ]);
-          setDraft('');
-        }}
-      />
+      <ChatInput defaultValue="Hello!" onSend={sendMessage} />
     </ChatContainer>
   );
 }
 ```
 
 Press **Enter** to send or **Shift + Enter** to insert a line break.
-The example keeps messages in React state until you reload the page.
+The input manages its draft. Remove `defaultValue` to start with a blank field.
+Select **Reply** to include the original row ID in the next send.
 
 ## Try it with sample messages
 
@@ -63,6 +47,8 @@ The example keeps messages in React state until you reload the page.
 ## Connect your backend
 
 Keep message [IDs stable](/guides/message-history/) across confirmations and retries.
-Clear the draft when your app accepts the message. If it rejects the draft,
-return `false` from `onSend` and leave the text in place.
+Return the request Promise from `onSend`. The built-in draft clears on success
+and stays available on rejection or a `false` result. Update `messages` when
+your server returns the saved row. For controlled text, pass `value` and
+`onValueChange` and clear the value in your application.
 See [API integration](/guides/connecting-your-api/) and [error handling](/guides/error-handling/).
