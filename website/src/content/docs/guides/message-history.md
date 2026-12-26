@@ -56,9 +56,13 @@ leaves the current page readable.
    pages. If the request fails, set `olderError` to pause automatic loading.
    Leave `onLoadOlder` in place for manual retries.
 
-The list uses the first visible row and its offset to preserve the reader's
-place. For custom image renderers, reserve space with `width` and `height`
-so images loading above the viewport cause fewer layout changes.
+When scrolling triggers a load, the first visible row and its offset
+preserve the reading position. Choosing **Load older messages** moves
+focus into the log and shows the start of the new page. Moving focus
+elsewhere or scrolling while the request runs cancels that jump.
+
+For custom image renderers, reserve space with `width` and `height` so
+images loading above the viewport cause fewer layout changes.
 
 ## Keep polling independent
 
@@ -90,7 +94,14 @@ this automatically.
 
 ## Check the behavior
 
-In the [local demo](/guides/connecting-your-api/#run-the-local-demo),
-scroll up in the visitor window until a second page loads. Have the agent
-send a message. The visitor's position should stay put until they choose
-**New messages**.
+1. In the [MessageList example](/components/message-list/), choose
+   **history**, then **Load older messages**. The first page gains a
+   **Welcome back!** row. The history keeps keyboard focus.
+2. In [Performance](/demos/playground/?view=performance), scroll into
+   the middle of the history and switch virtualization on and off.
+   Check that the same part of the conversation stays visible.
+3. In the [two-way demo](/guides/connecting-your-api/#run-the-local-demo),
+   send enough messages to fill the panel. Scroll up in the customer
+   view, then send a message from the agent. The customer should see
+   **New messages** without losing their place. This demo keeps a single
+   window of the last 200 messages in memory.

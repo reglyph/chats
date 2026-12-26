@@ -18,6 +18,10 @@ npm install @reglyph/chats
 Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and an
 ESM bundler with CSS support. The package includes TypeScript declarations.
 See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/).
+[Upgrading from 0.19](https://docs.reglyph.dev/chats/getting-started/installation/#upgrading-from-019)?
+Replies are enabled by default when the history and composer share a
+`ChatContainer`. Use `withReplies={false}` on `MessageList` until your API
+accepts `replyToId`.
 
 ### React
 
@@ -91,7 +95,9 @@ Open the [HTTP quick start](http://127.0.0.1:4192/quick) and the
 [agent view](http://127.0.0.1:4192/?as=agent) in separate tabs. Send a message
 and reply to it. The [two-way demo](http://127.0.0.1:4192/) uses
 [TanStack Query and WebSocket](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws).
-Both use the same local in-memory server. Use sample data only.
+Both use the same local in-memory server. Use sample data only. Restarting
+clears the history. The [standalone widget](#standalone-support-widget)
+uses a separate API.
 
 ### Standalone support widget
 

@@ -10,26 +10,28 @@ and the unread count. For plain HTML, use the [standalone script](/getting-start
 ## Open a React support panel
 
 ```tsx title="Help.tsx"
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { SupportWidget } from '@reglyph/chats';
 import { Chat } from './Chat.js';
 
-type Props = ComponentProps<typeof Chat> & { unread: number };
-
-export function Help({ unread, ...chat }: Props) {
+export function Help({ unread }: { unread: number }) {
   const [open, setOpen] = useState(false);
   return (
     <SupportWidget open={open} onOpenChange={setOpen} unreadCount={unread}>
-      <Chat {...chat} />
+      <Chat />
     </SupportWidget>
   );
 }
 ```
 
-Render `<Help unread={0} messages={messages} sendMessage={sendMessage} />`
-near the root of your app. Pressing **Escape**
-minimizes the panel and restores launcher focus. Children stay mounted,
-so the draft survives reopening.
+Save the [quick start component](/getting-started/react-quick-start/#create-a-conversation)
+as `Chat.tsx` next to `Help.tsx` and render `<Help unread={0} />` near your
+app root. The example uses the same `POST /api/messages` endpoint as the
+React quick start. Remove `height={420}` from the inner `ChatContainer`
+to fill the panel. Set `--rg-widget-height` on `SupportWidget` to resize it.
+
+**Escape** minimizes the panel and restores launcher focus. Children stay
+mounted, so the draft survives reopening.
 
 The panel takes focus when it opens unless a child already has focus.
 To focus the message field on each open, pass `open` into your chat component
@@ -49,7 +51,7 @@ the ref, accessible label and keyboard behavior.
     <button {...buttonProps}>{open ? 'Minimize' : 'Support'}</button>
   )}
 >
-  <Chat {...chat} />
+  <Chat />
 </SupportWidget>
 ```
 

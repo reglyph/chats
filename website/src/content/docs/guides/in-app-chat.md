@@ -3,7 +3,7 @@ title: In-app chat
 description: Switch between conversations without losing drafts or mixing message histories.
 ---
 
-Pass the active conversation ID to [ChatContainer](/components/chat-container/).
+Set `conversationId={activeId}` on [ChatContainer](/components/chat-container/).
 Changing it resets local replies, files, text and history state together.
 A React key on the whole panel also works. To retain text across visits, store
 controlled drafts and errors by conversation ID. To restore scroll position,
@@ -93,5 +93,7 @@ Compose [ChatSidebar](/components/chat-sidebar/#keyboard-navigation),
 Keep the active ID separate from the filtered list. Press **Enter** in
 search to open the first match or use the arrow keys to browse results.
 
-Try switching between drafts in the [Chats playground](/demos/playground/?view=chats)
-or in the [local agent inbox](/guides/connecting-your-api/#run-the-local-demo).
+In the [Chats playground](/demos/playground/?view=chats), type a draft,
+select another contact and return to check that each chat keeps its own
+text. To test delivery between two roles in a single conversation, run
+the [local demo](/guides/connecting-your-api/#run-the-local-demo).

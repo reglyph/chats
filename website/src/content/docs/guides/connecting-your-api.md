@@ -11,10 +11,14 @@ HTTP client or real-time connection for delivery. The standalone
 
 ## Send a message over HTTP
 
+This JSON endpoint accepts text and an optional `replyToId`. For local files,
+use [multipart uploads](/guides/attachments/) or upload first and send the IDs.
+
 If your endpoint already returns a [ChatMessage](/components/message-list/),
 pass a function like this to `<ChatInput onSend={sendMessage} />` and update
 your history from the receipt. The [React quick start](/getting-started/react-quick-start/)
-shows the complete component.
+shows how to append the saved row. Returning it from `onSend` alone clears
+the local draft but does not insert a row in `MessageList`.
 
 ```ts title="sendMessage.ts"
 import type { ChatMessage, SendPayload } from '@reglyph/chats';

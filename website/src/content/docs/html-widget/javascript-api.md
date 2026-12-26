@@ -71,7 +71,7 @@ Load `widget.js` with `data-auto="false"` before calling `startSupport`.
 The [in-memory adapter](https://github.com/reglyph/chats/blob/master/website/public/widget-demo.js)
 powers the [interactive HTML example](/getting-started/html-quick-start/#try-the-panel).
 
-```ts
+```ts title="startSupport.ts"
 import type { SupportAdapter, WidgetHandle } from '@reglyph/chats';
 
 export function startSupport(adapter: SupportAdapter): WidgetHandle {

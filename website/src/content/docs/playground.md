@@ -81,6 +81,9 @@ resets both files. Reload the page to clear your messages.
 
 ## Exchange messages over HTTP
 
-The **HTTP** tab links to the standalone demo. Follow the
-[local setup](/guides/connecting-your-api/#run-the-local-demo) to exchange
-messages between a visitor and an agent, load history and test retries.
+The **HTTP** tab links to the [local setup](/guides/connecting-your-api/#run-the-local-demo).
+Send a message from the README component and watch it arrive in the agent
+view over WebSocket. Use **Both views** for a two-way conversation.
+
+To try the HTML widget without a backend, open the
+[in-memory support example](/getting-started/html-quick-start/#try-the-panel).
