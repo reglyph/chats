@@ -47,6 +47,13 @@ npm run test:widget
 npm run test:performance
 ```
 
+Set `REGLYPH_ARCHIVE` to the absolute path of the archive from
+`pack:release` before `test:package` and `test:widget` to check the same
+bytes. Without it, the consumer tests pack the local build on demand
+and the widget tests read `dist/`. The performance tests use `dist/`.
+The [example list](scripts/package/examples.mjs) supplies the TypeScript
+snippets and interactive examples used by both consumer tests and rehearsal.
+
 For an **unpublished manifest version**, run `npm run rehearse:release`.
 The rehearsal builds the first free `-rc.N` and the stable version in
 a temporary directory. It checks both archives with React 18.3.1 and
@@ -68,14 +75,17 @@ assistive technology used. Keep test messages and accounts synthetic.
 
 - Have another developer install the archive in a clean app and follow
   both quick starts. Confirm that a failed upload keeps the draft.
-- Use the [visitor and agent demo](examples/README.md#exchange-messages-over-http)
-  to test replies, lost confirmations, retries and sign-out. Confirm that
-  retries never duplicate a message and that changing users clears the
-  previous session.
+- Use the [customer and agent demo](examples/README.md#exchange-messages-over-http)
+  to test replies. Run the [lost confirmation test](website/src/content/docs/guides/error-handling.md#simulate-a-lost-confirmation)
+  and confirm a retry saves only one message.
+- In the standalone widget, select a reply before typing, expire the session
+  and reconnect. Verify that only the same viewer and conversation recover
+  the selection. Check that sign-out clears the previous session.
 - Use a keyboard with NVDA or VoiceOver in both themes. Search and open a
   conversation, type a draft and receive a reply. Check that the reply is
   announced once and the draft keeps focus. Use Alt+↑ to reach replies
-  and Escape to return. Loading older history should stay quiet.
+  and Escape to return. Use **Load older messages** and confirm focus
+  stays in the history. Check that old rows are not announced as new.
 - On a phone, check typing, sending, retrying and rotating the screen
   with the keyboard open. Keep the editor and send action visible.
 
@@ -95,7 +105,7 @@ or focus regressions before release.
    `gitHead` and `dist.integrity` with the workflow commit and artifact.
 
 ```sh
-npm view @reglyph/chats@0.19.0 version gitHead dist.integrity
+npm view @reglyph/chats@0.20.0 version gitHead dist.integrity
 npm view @reglyph/chats dist-tags
 ```
 

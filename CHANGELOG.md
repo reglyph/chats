@@ -7,6 +7,8 @@
 - `ChatInput` manages its draft when `value` is omitted. Set initial text with
   `defaultValue` or keep using `value` and `onValueChange`. The draft survives
   failed requests. Async handlers can resolve to a server receipt.
+  Resetting a form clears the old local draft, files and reply while
+  keeping changes made immediately after the reset.
 - `MessageList` and `ChatInput` in a shared `ChatContainer` support replies by
   default. The send payload includes `replyToId` for the selected row. Set
   `withReplies={false}` to opt out. Existing `onReply(id)` handlers own the
@@ -24,6 +26,7 @@
   The empty composer hints at Alt+↑ when there is room.
 - On session expiry the standalone widget can restore unsent text and a
   reply ID once the same viewer regains access to the same conversation.
+  A reply selected before any text was typed also survives reconnection.
   Files must be attached again. Reopening and retrying preserve keyboard
   access to the panel.
 - Short support panels keep the send action visible with a long reply and

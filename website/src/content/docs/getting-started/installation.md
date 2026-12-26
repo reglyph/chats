@@ -44,8 +44,9 @@ change in 0.20 is that a `MessageList` paired with a `ChatInput` in the same
 1. **Check your API first.** If the server ignores `replyToId`, use
    `<MessageList messages={messages} withReplies={false} />` until it can
    save and return the quote. For a text-only composer, send `text` and
-   `replyToId` to the API. Upload [local files](/guides/attachments/) separately. An existing `onReply(id)` still replaces selection. Use
-   `onBeforeReply` to observe it while keeping the built-in behavior.
+   `replyToId` to the API. Upload [local files](/guides/attachments/) separately.
+   An existing `onReply(id)` still replaces selection. Use `onBeforeReply`
+   to observe it while keeping the built-in behavior.
 2. **Choose who clears the draft.** Keep `value`, `onValueChange` and your
    success callback to manage the text yourself. To switch to a local
    draft, remove those two props and the manual reset. Use `defaultValue`
