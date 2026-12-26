@@ -150,6 +150,34 @@ it('respects a controlled empty selection and an external server ID', () => {
   expect(onClearReply).toHaveBeenCalledOnce();
 });
 
+it('keeps the original across ISO representations without ignoring changes of identity or precision', () => {
+  const onSend = vi.fn();
+  const view = (createdAt: string, author = first.author) => (
+    <ChatContainer>
+      <MessageList messages={[{ ...first, author, createdAt }]} />
+      <ChatInput defaultValue="OK" onSend={onSend} />
+    </ChatContainer>
+  );
+  const { rerender } = render(view(first.createdAt));
+  fireEvent.click(actions()[0]);
+  const send = screen.getByRole('button', { name: 'Send' });
+  rerender(view('2026-03-04T20:30:00.000Z'));
+  expect(send).toBeEnabled();
+  rerender(view('2026-03-04T20:30:00.000001Z'));
+  expect(send).toBeDisabled();
+  rerender(view('2026-03-04T20:30:00.001Z'));
+  expect(send).toBeDisabled();
+  rerender(view('2026-03-04T20:30:00.000Z', { id: 'b', name: 'Alex' }));
+  expect(send).toBeDisabled();
+  rerender(view('2026-03-04T21:30:00.000000+01:00'));
+  expect(send).toBeEnabled();
+  fireEvent.click(send);
+  expect(onSend).toHaveBeenCalledExactlyOnceWith({
+    text: 'OK',
+    replyToId: first.id,
+  });
+});
+
 it('refreshes the selection and blocks stale replies when the original becomes unavailable', () => {
   const view = (rows: ChatMessage[]) => (
     <ChatContainer>

@@ -28,6 +28,22 @@ export function replyable(message: ChatMessage) {
   );
 }
 
+// Compare instants only for zoned ISO timestamps. Date.parse drops digits
+// beyond milliseconds, so keep the fractional part at the server's precision.
+function sameTime(a: string, b: string) {
+  if (a === b) return true;
+  const zoned =
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.(\d+))?)?(?:Z|[+-]\d\d:?\d\d)$/i;
+  const left = zoned.exec(a);
+  const right = zoned.exec(b);
+  return (
+    !!left &&
+    !!right &&
+    Date.parse(a) === Date.parse(b) &&
+    (left[1] ?? '').replace(/0+$/, '') === (right[1] ?? '').replace(/0+$/, '')
+  );
+}
+
 export function useReplies({
   messages,
   withReplies,
@@ -53,7 +69,7 @@ export function useReplies({
       if (
         !row ||
         source.name !== name ||
-        source.createdAt !== row.createdAt ||
+        !sameTime(source.createdAt, row.createdAt) ||
         source.type !== row.type ||
         source.author !== row.author?.id ||
         !replyable(row) ||

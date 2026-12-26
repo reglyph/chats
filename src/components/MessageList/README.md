@@ -73,7 +73,11 @@ With an editable [ChatInput](../ChatInput/README.md#usage) in the same
 ChatContainer, confirmed messages have a **Reply** action by default. It
 focuses the input, shows a preview and includes the row ID as `replyToId`
 on send. If the original disappears, cancel the reply or restore the row
-before sending. Set `withReplies={false}` to hide the actions.
+before sending. Keep the same author ID, direction and creation time across
+refreshes. Equivalent ISO times such as `20:30:00Z` and `21:30:00.000+01:00`
+on the same date preserve the selection. A change in the actual instant,
+even below millisecond precision, invalidates it.
+Set `withReplies={false}` to hide the actions.
 
 Use `onBeforeReply={(id, event) => track(id)}` to observe a selection.
 Call `event.preventDefault()` inside it to cancel that action. The existing
