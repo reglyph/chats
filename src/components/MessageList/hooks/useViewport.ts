@@ -49,7 +49,10 @@ export function useViewport(
   const remember = React.useCallback(
     (node: HTMLElement) => {
       const range = node.scrollHeight - node.clientHeight;
-      setScrollable(range > 1);
+      // Scroll and resize events often report the same control state.
+      const wasScrollable = position.current.range > 1;
+      const isScrollable = range > 1;
+      if (isScrollable !== wasScrollable) setScrollable(isScrollable);
       position.current = { top: node.scrollTop, range };
       const distance = range - node.scrollTop;
       follow.current = distance <= 48;
@@ -66,9 +69,9 @@ export function useViewport(
         handlers.current.onAnchorChange?.(next);
       if (visible !== atEnd.current) {
         atEnd.current = visible;
+        if (visible) setUnread(false);
         handlers.current.onAtEndChange?.(visible);
       }
-      if (visible) setUnread(false);
     },
     [virtualize],
   );

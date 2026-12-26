@@ -1,3 +1,4 @@
+import { Profiler } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MessageList, type ChatMessage, type MessageAnchor } from '../index.js';
@@ -236,6 +237,29 @@ it('announces the first server arrival ahead of a local failed send', () => {
   );
 });
 
+it('commits a correction once when scroll controls are unchanged', () => {
+  const commit = vi.fn();
+  const view = (row: ChatMessage) => (
+    <Profiler id="history" onRender={commit}>
+      <MessageList messages={[row]} />
+    </Profiler>
+  );
+  const { rerender } = render(view(first));
+  const log = screen.getByRole('log');
+  Object.defineProperties(log, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 300 },
+  });
+  log.scrollTop = 500;
+  fireEvent.scroll(log);
+  commit.mockClear();
+  fireEvent.scroll(log);
+  expect(commit).not.toHaveBeenCalled();
+  rerender(view({ ...first, text: 'Updated' }));
+  expect(log).toHaveTextContent('Updated');
+  expect(commit).toHaveBeenCalledOnce();
+});
+
 it('respects an upward scroll that races with an incoming message', () => {
   const { rerender } = render(<MessageList messages={[first]} />);
   const log = screen.getByRole('log');
@@ -250,7 +274,11 @@ it('respects an upward scroll that races with an incoming message', () => {
   height += 50;
   rerender(<MessageList messages={[first, { ...first, id: 'new' }]} />);
   expect(log.scrollTop).toBe(260);
-  expect(screen.getByRole('button', { name: 'New messages' })).toBeVisible();
+  const jump = screen.getByRole('button', { name: 'New messages' });
+  expect(jump).toBeVisible();
+  log.scrollTop = height - 300;
+  fireEvent.scroll(log);
+  expect(jump).not.toBeInTheDocument();
 });
 
 it('bounds row measurements during scroll and reuses the visible anchor', () => {
