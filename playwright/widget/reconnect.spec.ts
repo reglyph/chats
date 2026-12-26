@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixture';
 import { chat } from './chat';
 
@@ -58,9 +59,7 @@ test('retrying history and a rejected send leaves Escape available', async ({
   await expect(launcher).toBeFocused();
 });
 
-test('a session error hides the draft until the same dialog reconnects', async ({
-  page,
-}) => {
+async function expireWhileTyping(page: Page) {
   let expire!: () => void;
   const wait = new Promise<void>((resolve) => {
     expire = resolve;
@@ -78,15 +77,49 @@ test('a session error hides the draft until the same dialog reconnects', async (
   );
   await page.goto('/plain-html/');
   await page.locator('[part=launcher]').click();
+  await chat(page).field.fill('Unsent message');
+  return expire;
+}
+
+test('a session error hides the draft until the same dialog reconnects', async ({
+  page,
+}) => {
+  const expire = await expireWhileTyping(page);
   const { field, rows } = chat(page);
-  await field.fill('Unsent message');
   expire();
   const reconnect = page.getByRole('button', { name: 'Reconnect' });
   await expect(reconnect).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeFocused();
   await expect(field).toHaveValue('');
   await expect(rows).toHaveCount(0);
   await reconnect.press('Enter');
   await expect(field).toHaveValue('Unsent message');
   await expect(rows).toHaveCount(30);
   await expect(page.getByRole('dialog')).toBeFocused();
+});
+
+test('a session error keeps Escape available while navigating replies', async ({
+  page,
+}) => {
+  const expire = await expireWhileTyping(page);
+  const { field, log } = chat(page);
+  await field.press('Alt+ArrowUp');
+  await expect(log.getByRole('button', { name: 'Reply' }).last()).toBeFocused();
+  expire();
+  await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[part=launcher]')).toBeFocused();
+});
+
+test('a session error does not pull focus away from the host page', async ({
+  page,
+}) => {
+  const expire = await expireWhileTyping(page);
+  await page.evaluate(() =>
+    document.body.appendChild(document.createElement('input')).focus(),
+  );
+  expire();
+  await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
+  await expect(page.locator('body > input')).toBeFocused();
 });

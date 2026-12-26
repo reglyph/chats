@@ -59,7 +59,11 @@ put the click handler in your existing approved JavaScript bundle.
 4. Open it again and activate **Close support**. The launcher reports `aria-expanded="false"`.
 
 After a keyboard retry of the initial load or a send, focus moves to the
-panel so **Escape** still closes the widget. Calling `open()` from elsewhere on the page moves
-focus back to the panel. Calling it while typing leaves the caret in place.
+panel so **Escape** still closes the widget. If the session expires while
+you type or navigate the history, focus stays in the panel. A field on
+the host page keeps its focus during expiry.
+
+Calling `open()` from elsewhere on the page moves focus back to the panel.
+Calling it while typing leaves the caret in place.
 
 For application-level callbacks, use the React components. [ChatInput](/components/chat-input/) reports draft changes and send requests, while [MessageList](/components/message-list/) reports scroll position and retry requests.

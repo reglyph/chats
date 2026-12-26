@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChatInput,
   Loader,
@@ -14,8 +14,7 @@ import { useReadReceipts } from '../../hooks/useReadReceipts.js';
 import { useDownloadFocus } from '../../hooks/useDownloadFocus.js';
 import { FileRequest } from './FileRequest.js';
 
-// Unlike the thread, the panel survives a session change. Move focus only
-// during the user's action so a late response cannot interrupt another task.
+// Unlike the thread, the panel survives a session change.
 function focusPanel(node: HTMLElement | null) {
   node?.closest<HTMLElement>('[part="panel"]')?.focus({ preventScroll: true });
 }
@@ -68,6 +67,18 @@ export function Thread({
 
   useReadReceipts(client, state, list, atEnd, connected);
   const focusDownload = useDownloadFocus(rows);
+
+  useLayoutEffect(() => {
+    // Expiry removes this keyed thread. Check focus before the browser
+    // drops it on body, leaving the host page and header controls alone.
+    const input = editor.current;
+    const history = list.current;
+    return () => {
+      if (client.getSnapshot().error?.scope !== 'session') return;
+      if (input?.matches(':focus')) focusPanel(input);
+      else if (history?.matches(':focus-within')) focusPanel(history);
+    };
+  }, [client]);
 
   const actions = useMemo(() => {
     const byKey = new Map(rows.map((row) => [row.message.id, row]));
