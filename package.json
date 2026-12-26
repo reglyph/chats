@@ -1,6 +1,6 @@
 {
   "name": "@reglyph/chats",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Composable React chat components and a standalone support widget for plain HTML.",
   "repository": {
     "type": "git",

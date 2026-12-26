@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.20.0
+
+- `ChatInput` manages its draft when `value` is omitted. Set initial text with
+  `defaultValue` or keep using `value` and `onValueChange`. The draft survives
+  failed requests. Async handlers can resolve to a server receipt.
+- `MessageList` and `ChatInput` in a shared `ChatContainer` support replies by
+  default. The send payload includes `replyToId` for the selected row. Set
+  `withReplies={false}` to opt out. Existing `onReply(id)` handlers own the
+  selection. Use `onBeforeReply(id, event)` to observe or cancel an action.
+- `ChatContainer` accepts `height` and a `conversationId` that resets local state
+  when switching threads.
 
 - The standalone widget skips queued read receipts for removed messages.
   A failed receipt no longer blocks read updates for later visible messages.
