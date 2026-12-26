@@ -113,6 +113,28 @@ it('lets onBeforeReply observe selection or replace it without losing the previo
   expect(screen.queryByText('Replying to Alex')).toBeNull();
 });
 
+it('refreshes an existing draft when reply handling returns from the host', () => {
+  const handler = vi.fn();
+  const view = (text: string, external: boolean) => (
+    <ChatContainer>
+      <MessageList
+        messages={[{ ...first, text }]}
+        onReply={external ? handler : undefined}
+      />
+      <ChatInput onSend={vi.fn()} />
+    </ChatContainer>
+  );
+  const { rerender } = render(view('Original', false));
+  fireEvent.click(actions()[0]);
+  expect(screen.getByRole('status')).toHaveTextContent('Original');
+  rerender(view('Revised', true));
+  expect(screen.getByText('Original message unavailable')).toBeVisible();
+  fireEvent.click(actions()[0]);
+  expect(handler).toHaveBeenCalledWith(first.id);
+  rerender(view('Latest', false));
+  expect(screen.getByRole('status')).toHaveTextContent('Latest');
+});
+
 it('respects a controlled empty selection and an external server ID', () => {
   const onReply = vi.fn();
   const onSend = vi.fn();

@@ -1,7 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { forwardRef, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  forwardRef,
+  Profiler,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { expect, it, vi } from 'vitest';
-import type { ChatInputProps, MessageListProps } from '../../index.js';
+import {
+  ChatContainer,
+  type ChatInputProps,
+  type MessageListProps,
+} from '../../index.js';
 import { record, setup } from '../../client/__tests__/fixture.js';
 import { Thread } from '../components/Thread/Thread.js';
 import { widgetLabels } from '../constants/labels.js';
@@ -11,6 +20,7 @@ const slots = vi.hoisted(() => {
   const probe = () =>
     vi.fn(({ defaultNode }: { defaultNode: ReactNode }) => defaultNode);
   return {
+    inputCommit: vi.fn(),
     body: probe(),
     file: probe(),
     quote: probe(),
@@ -27,14 +37,16 @@ vi.mock('../../index.js', async (importOriginal) => {
       <library.MessageList {...props} ref={ref} renderBody={slots.body} />
     )),
     ChatInput: forwardRef<HTMLTextAreaElement, ChatInputProps>((props, ref) => (
-      <library.ChatInput
-        {...props}
-        ref={ref}
-        renderReply={slots.quote}
-        renderAttachment={slots.file}
-        renderAttachButton={slots.picker}
-        renderSendButton={slots.send}
-      />
+      <Profiler id="input" onRender={slots.inputCommit}>
+        <library.ChatInput
+          {...props}
+          ref={ref}
+          renderReply={slots.quote}
+          renderAttachment={slots.file}
+          renderAttachButton={slots.picker}
+          renderSendButton={slots.send}
+        />
+      </Profiler>
     )),
   };
 });
@@ -47,7 +59,19 @@ it('isolates typing from history and previews and updates one revised row', asyn
       filePolicy: { accept: ['text/plain'], maxFiles: 3, maxBytes: 1024 },
     }),
     history: async () => ({
-      items: [record(1), record(2), record(3, { senderId: 'agent' })],
+      items: [
+        record(1),
+        record(2),
+        record(3, {
+          senderId: 'agent',
+          attachment: {
+            id: 'manual',
+            kind: 'file',
+            name: 'manual.pdf',
+            size: 48,
+          },
+        }),
+      ],
       before: null,
       after: 'a',
     }),
@@ -66,14 +90,16 @@ it('isolates typing from history and previews and updates one revised row', asyn
   function View({ labels = widgetLabels }: { labels?: typeof widgetLabels }) {
     const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
     return (
-      <Thread
-        client={client}
-        state={state}
-        connected={false}
-        uploads
-        labels={labels}
-        anchors={anchors}
-      />
+      <ChatContainer>
+        <Thread
+          client={client}
+          state={state}
+          connected={false}
+          uploads
+          labels={labels}
+          anchors={anchors}
+        />
+      </ChatContainer>
     );
   }
 
@@ -92,13 +118,18 @@ it('isolates typing from history and previews and updates one revised row', asyn
     expect(slot).toHaveBeenCalled();
     slot.mockClear();
   }
+  slots.inputCommit.mockClear();
   fireEvent.change(field, { target: { value: 'New draft' } });
   expect(client.getSnapshot().draft).toBe('New draft');
+  expect(slots.inputCommit).toHaveBeenCalledOnce();
+  slots.inputCommit.mockClear();
   for (const slot of Object.values(slots)) expect(slot).not.toHaveBeenCalled();
 
   await act(async () => client.poll());
   expect(screen.getByText('Corrected')).toBeVisible();
   expect(slots.body).toHaveBeenCalledOnce();
+  expect(slots.inputCommit).not.toHaveBeenCalled();
+  expect(screen.getByText('manual.pdf')).toBeVisible();
   expect(slots.file).not.toHaveBeenCalled();
   expect(field).toHaveValue('New draft');
 

@@ -60,12 +60,15 @@ export function useReplies({
   const target = scope?.target;
   const select = onReply ? undefined : target?.select;
   const field = target?.field;
+  // Hosts handling their own replies still own a list slot, but no built-in
+  // selection can follow their rows. Do not wake every draft on each poll.
+  const sources = withReplies === false || onReply ? undefined : messages;
   // Each draft resolves its own selection, even when another input is active
   // or the original row has been virtualized out of the DOM.
   useLayout(() => {
     if (!register) return;
     function resolve({ id, source }: Selection): Quote {
-      const row = messages.find((message) => message.id === id);
+      const row = sources?.find((message) => message.id === id);
       if (
         !row ||
         source.name !== name ||
@@ -73,8 +76,6 @@ export function useReplies({
         source.type !== row.type ||
         source.author !== row.author?.id ||
         !replyable(row) ||
-        withReplies === false ||
-        onReply ||
         canReply?.(row) === false
       )
         return { id, state: 'unavailable' };
@@ -86,7 +87,7 @@ export function useReplies({
       };
     }
     return register({ instance, resolve });
-  }, [register, instance, name, messages, withReplies, canReply, onReply]);
+  }, [register, instance, name, sources, canReply]);
 
   const disabled = !!select && !!target?.locked;
   const skipReplies = !!target?.keyboard;
