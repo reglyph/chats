@@ -11,7 +11,25 @@
   selection. Use `onBeforeReply(id, event)` to observe or cancel an action.
 - `ChatContainer` accepts `height` and a `conversationId` that resets local state
   when switching threads.
-
+- A rejected send or an unsuccessful native fetch response preserves the
+  draft and reply. Duplicate upload IDs identify the file to remove.
+  TypeScript checks for missing change handlers on controlled inputs,
+  including wrappers using `ComponentProps<typeof ChatInput>`.
+- Equivalent ISO representations of an original message's timestamp now
+  keep the selected quote. Reply descriptions include sender and time.
+  New message announcements include the sender when available.
+- Loading an older page with the keyboard keeps focus inside the history.
+  The empty composer hints at Alt+↑ when there is room.
+- On session expiry the standalone widget can restore unsent text and a
+  reply ID once the same viewer regains access to the same conversation.
+  Files must be attached again. Reopening and retrying preserve keyboard
+  access to the panel.
+- Short support panels keep the send action visible with a long reply and
+  multiple files. Touch screens have a larger reply target.
+- The [local demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
+  runs the README's HTTP component and a two-way TanStack Query chat over
+  WebSocket. A [shadcn/ui example](https://github.com/reglyph/chats/tree/master/examples/shadcn)
+  uses an application's own Button and theme variables.
 - The standalone widget skips queued read receipts for removed messages.
   A failed receipt no longer blocks read updates for later visible messages.
   A `seen` update for the same message clears the error and retry action.

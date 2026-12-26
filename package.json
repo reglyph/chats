@@ -1,7 +1,7 @@
 {
   "name": "@reglyph/chats",
   "version": "0.20.0",
-  "description": "Composable React chat components and a standalone support widget for plain HTML.",
+  "description": "React chat UI, inbox components and an embeddable HTML support widget for your own API.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/reglyph/chats.git"
@@ -34,17 +34,18 @@
     "./dist/widget.js"
   ],
   "keywords": [
-    "component",
-    "design-system",
-    "reglyph",
-    "reglyph-ui",
-    "chats",
-    "reglyph-chats",
     "react",
-    "react-component",
-    "ui",
-    "uikit",
-    "web"
+    "react-chat",
+    "chat-ui",
+    "chat-components",
+    "chat-widget",
+    "support-widget",
+    "customer-support",
+    "inbox",
+    "messaging",
+    "typescript",
+    "reglyph",
+    "reglyph-chats"
   ],
   "license": "MIT",
   "scripts": {
