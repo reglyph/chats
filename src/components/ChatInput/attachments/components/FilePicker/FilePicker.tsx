@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { FilePolicy } from '../../../../Message/index.js';
+import { useComposerContext } from '../../../contexts/ComposerContext.js';
 import { ActionButton } from '../../../components/ActionButton/ActionButton.js';
 import { chatInput } from '../../../chat-input/chat-input.js';
 import type {
@@ -9,23 +10,20 @@ import type {
 
 interface FilePickerProps {
   policy: FilePolicy;
-  label: string;
-  limits: string;
-  disabled: boolean;
+  replace: boolean;
   multiple: boolean;
   onSelect: (files: File[]) => void;
   render?: ChatInputProps['renderAttachButton'];
 }
 
-export function FilePicker({
+export const FilePicker = React.memo(function FilePicker({
   policy,
-  label,
-  limits,
-  disabled,
+  replace,
   multiple,
   onSelect,
   render,
 }: FilePickerProps) {
+  const { labels, locked: disabled } = useComposerContext();
   const input = React.useRef<HTMLInputElement>(null);
   const button = React.useRef<HTMLButtonElement>(null);
   const limitsId = React.useId();
@@ -33,7 +31,7 @@ export function FilePicker({
     'ref': button,
     'type': 'button',
     'className': chatInput('attach'),
-    'aria-label': label,
+    'aria-label': replace ? labels.replaceFile : labels.attachFile,
     'aria-describedby': limitsId,
     disabled,
     'onClick': (event) => {
@@ -61,9 +59,9 @@ export function FilePicker({
       <div className={chatInput('picker')}>
         <ActionButton icon="attach" buttonProps={buttonProps} render={render} />
         <span className={chatInput('limits')} id={limitsId} role="tooltip">
-          {limits}
+          {labels.fileLimits(policy)}
         </span>
       </div>
     </>
   );
-}
+});

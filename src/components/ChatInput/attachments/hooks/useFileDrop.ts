@@ -22,18 +22,15 @@ export function useFileDrop(
 ) {
   const [dragging, setDragging] = React.useState(false);
   if (!allowDrop && dragging) setDragging(false);
-  function drop(event: DragEvent) {
-    setDragging(false);
-    if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
-    event.preventDefault();
-    select(Array.from(event.dataTransfer.files));
-  }
-
-  const receive = React.useRef(drop);
-
-  React.useEffect(() => {
-    receive.current = drop;
-  });
+  const drop = React.useCallback(
+    (event: DragEvent) => {
+      setDragging(false);
+      if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
+      event.preventDefault();
+      select(Array.from(event.dataTransfer.files));
+    },
+    [select],
+  );
 
   // Let React run the host's field handlers before handling files in the composer.
   React.useEffect(() => {
@@ -72,7 +69,7 @@ export function useFileDrop(
     };
     const onDrop = (event: DragEvent) => {
       if (input.contains(event.target as Node)) return;
-      if (accepts(event)) receive.current(event);
+      if (accepts(event)) drop(event);
       else setDragging(false);
     };
     container.addEventListener('dragover', over);
@@ -83,6 +80,6 @@ export function useFileDrop(
       container.removeEventListener('dragleave', leave);
       container.removeEventListener('drop', onDrop);
     };
-  }, [root, allowDrop]);
+  }, [root, allowDrop, drop]);
   return { dragging, drop };
 }
