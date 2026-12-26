@@ -75,19 +75,32 @@ it('reuses calendar keys across prepends but invalidates them for a new formatte
   expect(next).toHaveBeenCalledTimes(2);
 });
 
-it('updates inline body renderers without formatting timestamps again', () => {
+it('updates inline body renderers without reformatting timestamps or day separators', () => {
   const messages = [entry];
   const formatTime = vi.fn(() => '12:34');
-  const view = (content: string) => (
+  const formatDay = vi.fn(() => 'Monday');
+  const view = (content: string, day = formatDay) => (
     <MessageList
       messages={messages}
       formatTime={formatTime}
+      dateSeparators="date"
+      formatDay={day}
       renderBody={() => content}
     />
   );
   const { rerender } = render(view('Before'));
   rerender(view('After'));
   expect(screen.getByText('After')).toBeVisible();
+  expect(formatTime).toHaveBeenCalledOnce();
+  expect(formatDay).toHaveBeenCalledOnce();
+  rerender(
+    view(
+      'Again',
+      vi.fn(() => 'Tuesday'),
+    ),
+  );
+  expect(screen.getByText('Tuesday')).toBeVisible();
+  expect(screen.getByText('Again')).toBeVisible();
   expect(formatTime).toHaveBeenCalledOnce();
 });
 

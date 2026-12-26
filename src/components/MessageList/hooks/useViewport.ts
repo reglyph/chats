@@ -221,6 +221,13 @@ export function useViewport(
     onLoadOlder?.();
   }
 
+  function jumpToStart() {
+    const node = viewport.current;
+    if (!node) return;
+    node.scrollTop = 0;
+    node.focus({ preventScroll: true });
+  }
+
   function jump() {
     follow.current = true;
     restore(true);
@@ -232,6 +239,7 @@ export function useViewport(
     handleScroll,
     loadOlder,
     jump,
+    jumpToStart,
     scrollable,
     unread,
     pinnedId,
