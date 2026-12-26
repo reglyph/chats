@@ -66,8 +66,21 @@ try {
       (mode) => globalThis.pendingReply(mode),
       virtualize,
     );
-    console.log('Pending reply in a 3,001-row history', pending);
-    assert.equal(pending.sends, 1);
+    const count = virtualize ? 5000 : 3001;
+    console.log(
+      'Select, send and confirm a reply in a',
+      count,
+      'row history',
+      pending,
+    );
+    assert.deepEqual(pending.sends, [
+      { text: 'Ready', replyToId: 'm' + (count - 1) },
+    ]);
+    assert.equal(pending.confirmed, true);
+    assert.equal(pending.draft, '');
+    if (virtualize)
+      assert(pending.afterReceipt > 0 && pending.afterReceipt <= 96);
+    else assert.equal(pending.afterReceipt, count + 1);
     assert.equal(pending.bodies, 0);
     if (virtualize) assert(pending.mounted > 0 && pending.mounted <= 96);
     else assert.equal(pending.mounted, 3001);

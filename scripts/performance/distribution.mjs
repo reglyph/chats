@@ -4,21 +4,27 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
-export async function checkSizes() {
+async function compileEntry(filename) {
   const bundle = await build({
     configFile: false,
     logLevel: 'error',
     build: {
       write: false,
       rollupOptions: {
-        input: join(import.meta.dirname, 'conversation.mjs'),
+        input: join(import.meta.dirname, filename),
         preserveEntrySignatures: 'strict',
         external: [/^react(?:-dom)?(?:\/|$)/],
         output: { format: 'es', inlineDynamicImports: true },
       },
     },
   });
-  const [entry] = bundle.output;
+  return bundle.output[0];
+}
+
+export async function checkSizes() {
+  const entry = await compileEntry('conversation.mjs');
+  const input = await compileEntry('input.mjs');
+  assert.deepEqual(input.exports, ['ChatInput']);
   assert.deepEqual(entry.exports.sort(), [
     'ChatContainer',
     'ChatHeader',
@@ -26,6 +32,7 @@ export async function checkSizes() {
     'MessageList',
   ]);
   const sizes = [
+    ['ChatInput', Buffer.from(input.code), 10],
     ['conversation', Buffer.from(entry.code), 35],
     ['styles.css', readFileSync('dist/styles.css'), 12],
     ['widget.js', readFileSync('dist/widget.js'), 110],

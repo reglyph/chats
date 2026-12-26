@@ -75,29 +75,32 @@ globalThis.pendingReply = async (virtualize) => {
     accept = resolve;
   });
   let bodies = 0;
-  let sends = 0;
-  render(
+  const sends = [];
+  const messages = Array.from({ length: virtualize ? 5000 : 3001 }, (_, i) =>
+    row(i),
+  );
+  const renderBody = ({ defaultNode }) => {
+    bodies++;
+    return defaultNode;
+  };
+  const submit = (draft) => {
+    sends.push(draft);
+    return pending;
+  };
+  const view = (rows) => (
     <ChatContainer height={560} style={{ width: 480 }}>
       <MessageList
         virtualize={virtualize}
-        messages={Array.from({ length: 3001 }, (_, i) => row(i))}
-        renderBody={({ defaultNode }) => {
-          bodies++;
-          return defaultNode;
-        }}
+        messages={rows}
+        renderBody={renderBody}
       />
-      <ChatInput
-        withAttachments
-        defaultValue="Ready"
-        onSend={() => {
-          sends++;
-          return pending;
-        }}
-      />
-    </ChatContainer>,
+      <ChatInput withAttachments defaultValue="Ready" onSend={submit} />
+    </ChatContainer>
   );
+  render(view(messages));
   await settle();
   const buttons = () => [...host.querySelectorAll('[data-rg-reply]')];
+  const selectedAt = performance.now();
   buttons().at(-1).click();
   await settle();
   bodies = 0;
@@ -118,15 +121,44 @@ globalThis.pendingReply = async (virtualize) => {
   await settle();
   observer.disconnect();
   const enabled = buttons().filter((button) => !button.disabled).length;
+  const unlockedAt = performance.now();
+  const pendingBodies = bodies;
+  const original = messages.at(-1);
+  const saved = {
+    ...row(messages.length),
+    type: 'outgoing',
+    delivery: 'sent',
+    text: sends[0]?.text,
+    replyTo: {
+      id: sends[0]?.replyToId,
+      state: 'available',
+      author: 'Alex',
+      excerpt: original.text,
+    },
+  };
+  render(view([...messages, saved]));
+  await settle();
+  const receipt = host.querySelector('[data-message-id="' + saved.id + '"]');
+  const log = host.querySelector('[role=log]').getBoundingClientRect();
+  const bounds = receipt?.getBoundingClientRect();
   return {
     sends,
-    bodies,
+    bodies: pendingBodies,
+    confirmed:
+      !!bounds &&
+      bounds.top >= log.top &&
+      bounds.bottom <= log.bottom + 1 &&
+      receipt.textContent.includes(original.text) &&
+      receipt.textContent.includes('Ready'),
+    afterReceipt: host.querySelectorAll('[data-message-id]').length,
+    draft: host.querySelector('textarea').value,
+    quoteToReceiptMs: Math.round(performance.now() - selectedAt),
     changes,
     mounted,
     locked,
     enabled,
     lockMs: Math.round(busy - start),
-    unlockMs: Math.round(performance.now() - busy),
+    unlockMs: Math.round(unlockedAt - busy),
   };
 };
 

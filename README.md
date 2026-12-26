@@ -73,7 +73,7 @@ subscription. Use `value` with `onValueChange` to control the draft yourself.
 Set `conversationId={activeId}` on `ChatContainer` when switching threads.
 
 Set `height` in pixels or CSS units to give the history a scroll area. For
-thousands of rows, try [`virtualize`](https://docs.reglyph.dev/chats/components/message-list/#long-conversations).
+thousands of rows, try [`<MessageList virtualize messages={messages} />`](https://docs.reglyph.dev/chats/components/message-list/#long-conversations).
 Off-screen pages are absent from browser search and screen readers.
 
 ### Local demo
