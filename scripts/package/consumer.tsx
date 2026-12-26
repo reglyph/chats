@@ -1,5 +1,7 @@
 import {
   type ComponentProps,
+  type ForwardRefExoticComponent,
+  type RefAttributes,
   StrictMode,
   useEffect,
   useRef,
@@ -43,6 +45,10 @@ export function InputWrapper({
 function typeChecks(props: MessageListProps) {
   props.onReply?.('row');
   const onSend = async () => ({ id: 'server' });
+  const Forwarded: ForwardRefExoticComponent<
+    ChatInputProps & RefAttributes<HTMLTextAreaElement>
+  > = ChatInput;
+  <Forwarded onSend={onSend} />;
   <ChatInput onSend={onSend} />;
   <ChatInput value="Initial" onChange={() => {}} onSend={onSend} />;
   <ChatInput value="Static" readOnly onSend={onSend} />;

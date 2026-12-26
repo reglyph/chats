@@ -90,7 +90,11 @@ type Controlled =
   | { disabled: true };
 
 type Props = ChatInputProps & React.RefAttributes<HTMLTextAreaElement>;
-export interface ChatInputComponent {
+// Preserve forwardRef's marker for typed wrappers without widening the JSX overloads.
+export interface ChatInputComponent extends Pick<
+  React.ExoticComponent<unknown>,
+  '$$typeof'
+> {
   <P extends Props>(
     props: P &
       Record<Exclude<keyof P, keyof Props | `data-${string}`>, never> &
