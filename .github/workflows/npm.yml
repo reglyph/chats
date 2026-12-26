@@ -2,13 +2,13 @@ name: Publish to npm
 
 on:
   push:
-    branches: [master]
+    branches: [master, develop]
 
 permissions:
   contents: read
 
 # Serialize version selection, testing and upload so two pushes cannot
-# reserve the same patch or cancel an in-flight publish.
+# reserve the same version or cancel an in-flight publish.
 concurrency:
   group: reglyph-chats-npm
   queue: max
@@ -20,7 +20,10 @@ jobs:
 
   publish:
     needs: checks
-    if: needs.checks.outputs.publish == 'true' && github.ref == 'refs/heads/master'
+    if: >-
+      needs.checks.outputs.publish == 'true' &&
+      ((github.ref == 'refs/heads/master' && needs.checks.outputs.tag == 'latest') ||
+       (github.ref == 'refs/heads/develop' && needs.checks.outputs.tag == 'beta'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm
@@ -29,6 +32,7 @@ jobs:
       id-token: write
     env:
       VERSION: ${{ needs.checks.outputs.version }}
+      TAG: ${{ needs.checks.outputs.tag }}
       INTEGRITY: ${{ needs.checks.outputs.integrity }}
     steps:
       # No source checkout, dependency installation or package scripts in this job.
@@ -44,7 +48,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          case "$GITHUB_REF:$TAG" in
+            refs/heads/master:latest) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ;;
+            refs/heads/develop:beta) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]*$ ]] ;;
+            *) exit 1 ;;
+          esac
           archive="./npm-package/reglyph-chats-$VERSION.tgz"
           test "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$INTEGRITY"
           tar -xOf "$archive" package/package.json | jq -e \
@@ -53,19 +61,28 @@ jobs:
 
           # A previous attempt may have completed the write before losing its response.
           registry='https://registry.npmjs.org/@reglyph%2fchats'
-          metadata=$(curl -fsS --retry 3 "$registry")
+          read_registry() {
+            curl -fsS --max-time 20 --retry 2 -H 'Cache-Control: no-cache' "$registry"
+          }
+          metadata=$(read_registry)
+          previous=$(jq -er '."dist-tags".latest' <<< "$metadata")
           exists=$(jq -er '.versions | has(env.VERSION) | tostring' <<< "$metadata")
           if [[ "$exists" == false ]]; then
-            npm publish "$archive" --ignore-scripts --access public --registry=https://registry.npmjs.org/
+            npm publish "$archive" --tag "$TAG" --ignore-scripts --access public --registry=https://registry.npmjs.org/
           fi
 
-          for delay in 0 2 5 10 20; do
+          # Read the full package document so the tag and archive are from the same response.
+          for delay in 0 2 5 10 20 30 45; do
             sleep "$delay"
-            if curl -fsS "$registry/$VERSION" | jq -e \
-              '.dist.integrity == env.INTEGRITY and .gitHead == env.GITHUB_SHA'; then
-              echo "Verified @reglyph/chats@$VERSION ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+            if read_registry | jq -e --arg previous "$previous" '
+              ."dist-tags"[env.TAG] == env.VERSION and
+              (env.TAG != "beta" or ."dist-tags".latest == $previous) and
+              (.versions[env.VERSION] |
+                .dist.integrity == env.INTEGRITY and .gitHead == env.GITHUB_SHA)
+            '; then
+              echo "Verified @reglyph/chats@$VERSION tagged $TAG ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
           done
-          echo "::error::The registry did not confirm the expected archive and commit."
+          echo "::error::The registry did not confirm the release tag, archive and commit."
           exit 1
