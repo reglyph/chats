@@ -135,13 +135,13 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           if (
             field.current !== node ||
             node.form !== form ||
-            revision.current !== initialRevision ||
             event.defaultPrevented ||
             pending
           )
             return;
           clearFailure();
-          if (!controlled) {
+          // A host can start the next draft synchronously after form.reset().
+          if (!controlled && revision.current === initialRevision) {
             setDraft(defaultValue);
             if (value !== defaultValue) onValueChange?.(defaultValue);
           }
@@ -358,7 +358,10 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             if (!event.defaultPrevented && !locked) {
               clearFailure();
               const next = event.currentTarget.value;
-              if (controlledValue === undefined) setDraft(next);
+              if (!controlled) {
+                revision.current++;
+                setDraft(next);
+              }
               onValueChange?.(next);
             }
           }}

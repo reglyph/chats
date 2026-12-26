@@ -167,7 +167,11 @@ export function useAttachments(
         : undefined,
     sent() {
       if (builtIn && local.length)
-        setLocal((current) => (current === local ? [] : current));
+        setLocal((current) => {
+          if (current === local) return [];
+          const previous = new Set(local);
+          return current.filter((file) => !previous.has(file));
+        });
       setError('');
     },
   };

@@ -61,7 +61,11 @@ export function useReplyDraft(
   );
   return {
     quote,
-    clear: () => setSelection(undefined),
+    // A replacement reply has its own source even if the row ID matches.
+    clear: () =>
+      setSelection((current) =>
+        current?.source === selection?.source ? undefined : current,
+      ),
     hasHistory: !!scope?.lists.length,
   };
 }

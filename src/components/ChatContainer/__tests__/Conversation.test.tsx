@@ -239,6 +239,70 @@ it('resets the local draft and reply with the form unless reset was canceled', a
   expect(screen.queryByText('test.txt')).toBeNull();
 });
 
+it('keeps new edits made before a deferred form reset runs', async () => {
+  const change = vi.fn();
+  const { container } = render(
+    <form>
+      <ChatContainer>
+        <MessageList messages={[row]} />
+        <ChatInput
+          defaultValue="Initial"
+          onSend={vi.fn()}
+          onValueChange={change}
+        />
+      </ChatContainer>
+    </form>,
+  );
+  fireEvent.change(field(), { target: { value: 'Previous draft' } });
+  reply();
+  container.querySelector('form')!.reset();
+  fireEvent.change(field(), { target: { value: 'New draft' } });
+  await waitFor(() =>
+    expect(screen.queryByText('Replying to Alex')).toBeNull(),
+  );
+  expect(field()).toHaveValue('New draft');
+  expect(change).toHaveBeenLastCalledWith('New draft');
+});
+
+it('clears only the reply selected before a form reset', async () => {
+  const { container } = render(
+    <form>
+      <ChatContainer>
+        <MessageList
+          messages={[row, { ...row, id: 'two', text: 'New original' }]}
+        />
+        <ChatInput defaultValue="Initial" onSend={vi.fn()} />
+      </ChatContainer>
+    </form>,
+  );
+  fireEvent.change(field(), { target: { value: 'Previous draft' } });
+  const actions = screen.getAllByRole('button', { name: 'Reply' });
+  fireEvent.click(actions[0]);
+  container.querySelector('form')!.reset();
+  fireEvent.click(actions[1]);
+  await waitFor(() => expect(field()).toHaveValue('Initial'));
+  expect(field()).toHaveAccessibleDescription('Replying to Alex New original');
+});
+
+it('removes only the files present at the time of a form reset', async () => {
+  const onSend = vi.fn();
+  const { container } = render(
+    <form>
+      <ChatInput defaultValue="Initial" onSend={onSend} withAttachments />
+    </form>,
+  );
+  const input = container.querySelector('input[type=file]')!;
+  const old = new File(['old'], 'old.txt', { type: 'text/plain' });
+  const added = new File(['new'], 'new.txt', { type: 'text/plain' });
+  fireEvent.change(field(), { target: { value: 'Previous draft' } });
+  fireEvent.change(input, { target: { files: [old] } });
+  container.querySelector('form')!.reset();
+  fireEvent.change(input, { target: { files: [added] } });
+  await waitFor(() => expect(field()).toHaveValue('Initial'));
+  send();
+  expect(onSend).toHaveBeenCalledWith({ text: 'Initial', files: [added] });
+});
+
 it('does not reapply a local draft or clear host text after changing control mode', async () => {
   const pending = request();
   const onValueChange = vi.fn();
