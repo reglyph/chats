@@ -3,7 +3,7 @@ import { message as bubble } from '../../../../../../shared/bem/blocks/message.j
 import type { Attachment } from '../../../../../../types/index.js';
 import type { MessageListLabels } from '../../../../types/common.js';
 import { Download } from '../Download/Download.js';
-import { ChatPopup as Popup } from '../../../../../ChatPopup/index.js';
+import { PhotoPopup } from './PhotoPopup.js';
 import { OpenPhoto, type Preview } from './OpenPhoto.js';
 
 interface PhotoViewerProps {
@@ -35,7 +35,7 @@ export function PhotoViewer({
     <OpenPhoto.Provider value={setPreview}>
       {children}
       {preview && active && (
-        <Popup
+        <PhotoPopup
           className={bubble('viewer')}
           anchor={preview.anchor}
           placement="over"
@@ -106,7 +106,7 @@ export function PhotoViewer({
               </button>
             </div>
           )}
-        </Popup>
+        </PhotoPopup>
       )}
     </OpenPhoto.Provider>
   );

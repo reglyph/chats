@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Attachment, Quote } from '../../Message/index.js';
 import {
@@ -392,6 +398,47 @@ it('updates only the viewer when browsing an album and closes it for a removed p
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText(photo.name)).toBeNull();
 });
+
+it.each(['active', 'anchor', 'all', 'outside'])(
+  'returns focus to a surviving album control when replacing %s photos',
+  async (change) => {
+    const other = { ...photo, id: 'b', name: 'b.jpg', url: '/b.jpg' };
+    const last = { ...photo, id: 'c', name: 'c.jpg', url: '/c.jpg' };
+    const album = (attachments: Attachment[]) => (
+      <>
+        <button>Host</button>
+        <MessageList
+          messages={[{ ...answer, attachment: undefined, attachments }]}
+        />
+      </>
+    );
+    const { rerender } = render(album([photo, other, last]));
+    const trigger = screen.getByRole('link', { name: 'Open entrance.jpg' });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    expect(dialog).toHaveAccessibleName(other.name);
+    const host = screen.getByRole('button', { name: 'Host' });
+    if (change === 'outside') host.focus();
+    if (change === 'anchor') {
+      rerender(album([other, last]));
+      expect(dialog).toHaveFocus();
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+    } else {
+      rerender(album(change === 'all' ? [] : [photo, last]));
+    }
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const target =
+      change === 'active'
+        ? trigger
+        : change === 'anchor'
+          ? screen.getByRole('link', { name: 'Open b.jpg' })
+          : change === 'all'
+            ? screen.getByRole('log')
+            : host;
+    await waitFor(() => expect(target).toHaveFocus());
+  },
+);
 
 it('can replace message metadata without rerendering a stable attachment', () => {
   const messages = [answer];
