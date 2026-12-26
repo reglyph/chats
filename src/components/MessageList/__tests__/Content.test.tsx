@@ -392,3 +392,21 @@ it('updates only the viewer when browsing an album and closes it for a removed p
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText(photo.name)).toBeNull();
 });
+
+it('can replace message metadata without rerendering a stable attachment', () => {
+  const messages = [answer];
+  const renderAttachment = vi.fn(
+    ({ defaultNode }: MessageRenderProps) => defaultNode,
+  );
+  const props = { messages, renderAttachment };
+  const { rerender } = render(
+    <MessageList {...props} renderMeta={() => 'Original status'} />,
+  );
+  expect(screen.getByText('Original status')).toBeVisible();
+  expect(renderAttachment).toHaveBeenCalledOnce();
+  const link = screen.getByRole('link', { name: 'Open entrance.jpg' });
+  rerender(<MessageList {...props} renderMeta={() => 'Updated status'} />);
+  expect(screen.getByText('Updated status')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Open entrance.jpg' })).toBe(link);
+  expect(renderAttachment).toHaveBeenCalledOnce();
+});

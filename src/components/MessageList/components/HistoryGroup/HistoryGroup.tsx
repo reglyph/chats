@@ -5,7 +5,8 @@ import { MessageGroup } from '../../../MessageGroup/index.js';
 import { Avatar } from '../../../Avatar/index.js';
 import type { ChatMessage, MessageListProps } from '../../types/common.js';
 import type { Group } from '../../lib/groupMessages.js';
-import { HistoryRow, type Renderers } from '../HistoryRow/HistoryRow.js';
+import type { Renderers } from '../../types/renderers.js';
+import { HistoryRow } from '../HistoryRow/HistoryRow.js';
 
 interface GroupProps {
   group: Group;
