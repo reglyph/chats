@@ -43,6 +43,57 @@ for (const virtualize of [false, true]) {
       .poll(() => log.evaluate((node) => node.scrollTop))
       .toBeGreaterThan(0);
     expect(requests).toBe(1);
+    await expect(
+      page.getByRole('button', { name: 'New messages' }),
+    ).toHaveCount(0);
+  });
+
+  test(`simultaneous older and incoming messages keep the unread shortcut (virtualize = ${virtualize})`, async ({
+    mount,
+    page,
+  }) => {
+    const rows = Array.from({ length: virtualize ? 192 : 34 }, (_, index) => ({
+      id: String(index),
+      type: 'incoming' as const,
+      text: 'Row ' + index,
+      createdAt: '2026-03-04T20:30:00Z',
+    }));
+    let unread = false;
+    const view = (messages: typeof rows, loadingOlder = false) => (
+      <MessageList
+        virtualize={virtualize}
+        messages={messages}
+        hasOlder
+        onLoadOlder={() => {}}
+        loadingOlder={loadingOlder}
+        onAnchorChange={(anchor) => {
+          unread = !!anchor?.hasNewMessages;
+        }}
+        style={{ width: 320, height: 320 }}
+      />
+    );
+    const initial = rows.slice(32);
+    const component = await mount(view(initial));
+    const log = page.getByRole('log');
+    await expect(
+      log.getByText(initial[initial.length - 1].text, { exact: true }),
+    ).toBeInViewport();
+    await log
+      .getByRole('button', { name: 'Load older messages' })
+      .press('Enter');
+    await component.update(view(initial, true));
+    await component.update(
+      view([...rows, { ...rows[0], id: 'new', text: 'New arrival' }]),
+    );
+    await expect(log.getByText('Row 0', { exact: true })).toBeInViewport();
+    const jump = page.getByRole('button', { name: 'New messages' });
+    await expect(jump).toBeVisible();
+    await expect.poll(() => unread).toBe(true);
+    await jump.click();
+    await expect(
+      log.getByText('New arrival', { exact: true }),
+    ).toBeInViewport();
+    await expect.poll(() => unread).toBe(false);
   });
 }
 

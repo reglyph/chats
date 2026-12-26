@@ -39,7 +39,15 @@ export function useViewport(
   const collapsed = React.useRef(false);
   const atEnd = React.useRef<boolean | undefined>(undefined);
   const position = React.useRef({ top: 0, range: 0 });
+  // A virtual page may still be a spacer when a new message arrives. Keep
+  // the shortcut until we can attach it to the first visible row.
+  const shortcut = React.useRef(!!initialAnchor?.hasNewMessages);
   const [unread, setUnread] = React.useState(!!initialAnchor?.hasNewMessages);
+  const markUnread = React.useCallback((next: boolean) => {
+    if (shortcut.current === next) return;
+    shortcut.current = next;
+    setUnread(next);
+  }, []);
   const [scrollable, setScrollable] = React.useState(false);
   const handlers = React.useRef({ onAtEndChange, onAnchorChange });
   useLayout(() => {
@@ -47,7 +55,7 @@ export function useViewport(
   }, [onAtEndChange, onAnchorChange]);
 
   const remember = React.useCallback(
-    (node: HTMLElement) => {
+    (node: HTMLElement, incoming = false) => {
       const range = node.scrollHeight - node.clientHeight;
       // Scroll and resize events often report the same control state.
       const wasScrollable = position.current.range > 1;
@@ -58,22 +66,25 @@ export function useViewport(
       follow.current = distance <= 48;
       const visible = distance <= 1;
       const previous = anchor.current;
-      const keepShortcut = previous?.hasNewMessages && !visible;
+      if (visible || incoming) markUnread(!visible);
       const next =
-        follow.current && !keepShortcut
+        follow.current && !shortcut.current
           ? undefined
           : (index.current ??= rowIndex(node)).firstVisible(virtualize);
-      if (next && keepShortcut) next.hasNewMessages = true;
+      if (next && shortcut.current) next.hasNewMessages = true;
       anchor.current = next;
-      if (previous?.id !== next?.id || previous?.offset !== next?.offset)
+      if (
+        previous?.id !== next?.id ||
+        previous?.offset !== next?.offset ||
+        previous?.hasNewMessages !== next?.hasNewMessages
+      )
         handlers.current.onAnchorChange?.(next);
       if (visible !== atEnd.current) {
         atEnd.current = visible;
-        if (visible) setUnread(false);
         handlers.current.onAtEndChange?.(visible);
       }
     },
-    [virtualize],
+    [virtualize, markUnread],
   );
 
   // WebKit can clamp scrollTop while a placeholder is replaced by a photo.
@@ -115,6 +126,7 @@ export function useViewport(
   );
 
   useLayout(() => {
+    const incoming = changes !== last.current && changes.incoming.length > 0;
     if (changes !== last.current) {
       const node = viewport.current;
       // An append can change the range before the browser delivers a user's
@@ -129,14 +141,6 @@ export function useViewport(
       )
         remember(node);
       if (changes.sent) follow.current = true;
-      else if (changes.incoming.length && !follow.current) {
-        setUnread(true);
-        const saved = anchor.current;
-        if (saved && !saved.hasNewMessages) {
-          anchor.current = { ...saved, hasNewMessages: true };
-          handlers.current.onAnchorChange?.(anchor.current);
-        }
-      }
       last.current = changes;
     }
     // A keyboard request starts at the newly loaded page. A background
@@ -154,9 +158,18 @@ export function useViewport(
         node.clientHeight
       ) {
         showingStart.current = true;
+        // A live append can arrive in the same update as the requested page.
         node.scrollTop = 0;
-        remember(node);
+        remember(node, incoming);
         return;
+      }
+    }
+    if (incoming && !follow.current) {
+      markUnread(true);
+      const saved = anchor.current;
+      if (saved && !saved.hasNewMessages) {
+        anchor.current = { ...saved, hasNewMessages: true };
+        handlers.current.onAnchorChange?.(anchor.current);
       }
     }
     // Images and newly registered reply buttons can change the height of
@@ -170,6 +183,7 @@ export function useViewport(
       restore(changes.sent);
   }, [
     changes,
+    markUnread,
     restore,
     remember,
     showReplies,
