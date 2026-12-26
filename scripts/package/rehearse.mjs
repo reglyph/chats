@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { npm } from './archive.mjs';
+import { exampleInputs } from './examples.mjs';
 import { name, registry } from './release.mjs';
 import { checkDelivery } from './staging.mjs';
 
@@ -65,7 +66,7 @@ function copyInputs() {
     'styles',
     '.storybook',
     'scripts/package',
-    'website/src/content/docs/guides/connecting-your-api.md',
+    ...exampleInputs,
   ];
   const paths = git('ls-files', '-coz', '--exclude-standard', '--', ...inputs)
     .split('\0')

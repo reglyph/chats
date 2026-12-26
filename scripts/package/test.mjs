@@ -11,6 +11,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { npm, testArchive } from './archive.mjs';
+import { copyDocumentationExamples } from './examples.mjs';
 import { join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
@@ -116,47 +117,7 @@ function build(dir) {
   writeFileSync(join(dir, 'legacy.tsx'), styles + original);
   writeFileSync(join(dir, 'index.html'), page('legacy'));
   if (!legacy) {
-    // Compile the example that actually shipped, so copy/paste mistakes in
-    // the public README fail the same checks as the larger consumer fixture.
-    const readme = readFileSync(
-      join(dir, 'node_modules/@reglyph/chats/README.md'),
-      'utf8',
-    );
-    const quickStart = readme.match(/```tsx\r?\n([\s\S]*?)\r?\n```/);
-    assert(quickStart, 'Missing the README React example');
-    const demo = readFileSync(
-      join(root, 'examples/tanstack-ws/QuickChat.tsx'),
-      'utf8',
-    );
-    assert.equal(
-      quickStart[1].replaceAll('\r\n', '\n').trim(),
-      demo.replaceAll('\r\n', '\n').trim(),
-      'Keep the README aligned with the running HTTP demo',
-    );
-    writeFileSync(join(dir, 'Chat.tsx'), quickStart[1]);
-    const supportGuide = readFileSync(
-      join(root, 'website/src/content/docs/guides/support-widget.md'),
-      'utf8',
-    );
-    const help = supportGuide.match(
-      /```tsx title="Help\.tsx"\r?\n([\s\S]*?)\r?\n```/,
-    );
-    assert(help, 'Missing the support widget example');
-    writeFileSync(join(dir, 'Help.tsx'), help[1]);
-    const guide = readFileSync(
-      join(root, 'website/src/content/docs/guides/connecting-your-api.md'),
-      'utf8',
-    );
-    const mapper = guide.match(
-      /```ts title="toRow\.ts"\r?\n([\s\S]*?)\r?\n```/,
-    );
-    assert(mapper, 'Missing the guide’s public API example');
-    writeFileSync(join(dir, 'toRow.ts'), mapper[1]);
-    const sender = guide.match(
-      /```ts title="sendMessage\.ts"\r?\n([\s\S]*?)\r?\n```/,
-    );
-    assert(sender, 'Missing the guide’s HTTP send example');
-    writeFileSync(join(dir, 'sendMessage.ts'), sender[1]);
+    copyDocumentationExamples(dir);
     copyFileSync(
       join(import.meta.dirname, 'quick.tsx'),
       join(dir, 'quick.tsx'),
