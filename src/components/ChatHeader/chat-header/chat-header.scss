@@ -12,6 +12,10 @@ $block: '.#{variables.$ns}chat-header';
   color: var(--rg-text, #191d28);
   font-family: var(--rg-text-header-font-family, system-ui, sans-serif);
 
+  @container rg-widget (height <= 370px) {
+    padding-block: 4px;
+  }
+
   &[hidden] {
     display: none;
   }

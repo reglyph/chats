@@ -25,6 +25,14 @@ typing on each open, pass the same `open` value to
 [ChatInput](../ChatInput/README.md) as `autoFocus={open}`. The input stays
 mounted while minimized, so a constant `autoFocus` only runs on mount.
 
+## Small screens
+
+The floating panel follows the visible viewport while the software keyboard
+is open. In a short panel, long drafts scroll inside the field and the file
+tray stays scrollable. Set `--rg-widget-inset` and `--rg-widget-gap` to
+override the adaptive margins and launcher spacing. Embedded panels keep
+the host's positioning.
+
 ## Custom launcher
 
 Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.

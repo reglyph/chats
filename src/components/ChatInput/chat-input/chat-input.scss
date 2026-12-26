@@ -349,6 +349,46 @@ $block: '.#{variables.$ns}chat-input';
   &__error {
     color: var(--rg-danger, #b42338);
   }
+
+  @container rg-widget (width <= 310px) {
+    padding-inline: 8px;
+    column-gap: 4px;
+  }
+
+  @container rg-widget (height <= 370px) {
+    padding-block: 6px;
+
+    &__field {
+      max-block-size: 64px;
+      padding-block: 8px;
+    }
+
+    &__tray {
+      max-block-size: 80px;
+      overflow-y: auto;
+    }
+
+    &__tray &__preview {
+      min-block-size: 52px;
+      padding-block: 4px;
+      overflow-y: auto;
+    }
+  }
+
+  @container rg-widget (height <= 270px) {
+    &:has(#{$block}__tray) {
+      padding-block: 4px;
+      row-gap: 2px;
+
+      #{$block}__field {
+        max-block-size: 44px;
+      }
+    }
+
+    &__tray {
+      max-block-size: 52px;
+    }
+  }
 }
 
 @keyframes rg-upload {
