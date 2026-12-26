@@ -35,7 +35,7 @@ for repeated calls. Invalid options throw a short configuration error.
 
 | Method                              | Effect                                                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `open()`                            | Show the panel and focus it. The first open starts the session and requests history.                                                                         |
+| `open()`                            | Focus the panel. Reopening preserves focus inside it. Only the first open starts the session and requests history.                                           |
 | `close()`                           | Minimize and keep the draft. The launcher shows unread messages from the loaded conversation. Polling pauses in hidden tabs and resumes at the saved cursor. |
 | `update({ theme, locale, labels })` | Merge appearance settings and individual labels while preserving conversation state.                                                                         |
 | `destroy()`                         | Cancel pending work, dispose the adapter, release temporary URLs and remove the instance. Calling it again is safe.                                          |
@@ -48,6 +48,21 @@ panel?.update({ theme: 'dark', labels: { send: 'Submit' } });
 On sign-out or route teardown, call `panel?.destroy()` immediately, including
 in a hidden tab. Create a fresh instance when the next user signs in. Closing
 alone preserves the previous user's data.
+
+## Reconnecting after expiry
+
+A session error removes the conversation from view. The instance holds
+only the active unsent text and its reply ID in memory. **Reconnect**
+restores them after the server returns the same `viewerId` and `dialogId`
+and a successful history response. Use stable IDs unique to that account
+and conversation. If the original is missing, cancel the unavailable quote
+or select a new one before sending.
+
+Changing accounts or conversations, losing access, calling `destroy()` or
+reloading the page discards this recovery data. Reattach files manually.
+Failed and unconfirmed sends are separate from the draft. The widget
+does not replay those requests on reconnection. Check server history
+before resending a message whose outcome was unknown.
 
 ## Connect a custom API
 

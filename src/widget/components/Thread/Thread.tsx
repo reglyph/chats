@@ -14,6 +14,12 @@ import { useReadReceipts } from '../../hooks/useReadReceipts.js';
 import { useDownloadFocus } from '../../hooks/useDownloadFocus.js';
 import { FileRequest } from './FileRequest.js';
 
+// Unlike the thread, the panel survives a session change. Move focus only
+// during the user's action so a late response cannot interrupt another task.
+function focusPanel(node: HTMLElement | null) {
+  node?.closest<HTMLElement>('[part="panel"]')?.focus({ preventScroll: true });
+}
+
 interface ThreadProps {
   client: ChatClient;
   state: Conversation;
@@ -86,7 +92,10 @@ export function Thread({
           row?.scrollIntoView({ block: 'center' });
         });
       },
-      onRetry: (id) => client.retry(id),
+      onRetry(id) {
+        focusPanel(list.current);
+        client.retry(id);
+      },
       renderAttachment({ message, attachment, defaultNode }) {
         const status = byKey.get(message.id)?.downloads?.get(attachment.id);
         if (status === 'loading')
@@ -129,10 +138,10 @@ export function Thread({
     } satisfies Partial<MessageListProps>;
   }, [client, labels, rows, busy, connected, focusDownload]);
 
-  const checkHistory = useCallback(
-    () => void client.history('check'),
-    [client],
-  );
+  const checkHistory = useCallback(() => {
+    focusPanel(list.current);
+    void client.history('check');
+  }, [client]);
   const expired = error?.scope === 'session';
   const denied = error?.scope === 'dialog';
   const failure = updateError || readError;
@@ -179,10 +188,11 @@ export function Thread({
         }
         onRetryLoad={
           expired || error?.retryable
-            ? () =>
-                void (expired || denied || !dialogId
-                  ? client.connect()
-                  : client.history('initial'))
+            ? () => {
+                focusPanel(list.current);
+                if (expired || denied || !dialogId) void client.connect();
+                else void client.history('initial');
+              }
             : undefined
         }
         hasOlder={state.hasOlder}
@@ -213,9 +223,10 @@ export function Thread({
               type="button"
               className="rg-widget-action"
               disabled={!updateError && !atEnd}
-              onClick={() =>
-                void (updateError ? client.poll() : client.markRead())
-              }
+              onClick={() => {
+                focusPanel(list.current);
+                void (updateError ? client.poll() : client.markRead());
+              }}
             >
               {labels.retry}
             </button>

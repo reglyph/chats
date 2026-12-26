@@ -91,7 +91,13 @@ export function createRegistry(nonce: string): ReglyphChats {
       }
 
       const handle: WidgetHandle = {
-        open: () => toggle(true),
+        open() {
+          if (destroyed) return;
+          if (!open) return toggle(true);
+          const panel = container.querySelector<HTMLElement>('[part="panel"]');
+          if (panel && !panel.matches(':focus-within'))
+            panel.focus({ preventScroll: true });
+        },
         close: () => toggle(false),
         update(options) {
           if (destroyed) return;

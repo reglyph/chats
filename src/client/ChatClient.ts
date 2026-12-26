@@ -29,6 +29,14 @@ export class ChatClient {
   private active?: Dialog;
   private selection = 0;
   private viewer = '';
+  // Only an unsent draft survives expiry. Never retain files, quote text,
+  // previous rows or requests with an unknown delivery outcome here.
+  private interrupted?: {
+    viewerId: string;
+    dialogId: string;
+    text: string;
+    replyToId?: string;
+  };
   private policy?: FilePolicy;
   private session?: AbortController;
   private snapshot = initial();
@@ -70,6 +78,13 @@ export class ChatClient {
   private update(dialog: Dialog, patch: Partial<Conversation>) {
     if (patch.rows) patch.rows = this.resolveContent(dialog, patch.rows);
     dialog.state = { ...dialog.state, ...patch };
+    // A successful initial history is the first proof of access to this dialog.
+    if (
+      this.interrupted &&
+      dialog.after !== undefined &&
+      this.active === dialog
+    )
+      this.resumeDraft(dialog);
     const reply = dialog.state.replyTo;
     if (reply && dialog.revoked.has(reply.id))
       dialog.state.replyTo = { id: reply.id, state: 'unavailable' };
@@ -99,6 +114,29 @@ export class ChatClient {
     if (this.active === dialog) this.publish(dialog.state);
   }
 
+  private resumeDraft(dialog: Dialog) {
+    const saved = this.interrupted;
+    this.interrupted = undefined;
+    const state = dialog.state;
+    if (
+      !saved ||
+      saved.viewerId !== this.viewer ||
+      saved.dialogId !== state.dialogId ||
+      state.draft ||
+      state.replyTo
+    )
+      return;
+
+    state.draft = saved.text;
+    const id = saved.replyToId;
+    if (!id) return;
+    const original = state.rows.find((row) => row.remote?.id === id)?.remote;
+    state.replyTo =
+      original && original.kind !== 'system'
+        ? quoteOf(original)
+        : { id, state: 'unavailable' };
+  }
+
   private clear() {
     this.session?.abort();
     this.dialogs.forEach((dialog) => dialog.dispose());
@@ -109,6 +147,7 @@ export class ChatClient {
   }
 
   dispose() {
+    this.interrupted = undefined;
     this.clear();
     this.publish(initial());
     this.adapter.dispose?.();
@@ -128,13 +167,21 @@ export class ChatClient {
       this.policy = result.filePolicy;
       await this.select(result.dialogId);
     } catch (error) {
-      if (!session.signal.aborted)
-        this.publish({ ...initial(), loading: false, error: normalize(error) });
+      if (session.signal.aborted) return;
+      const failure = normalize(error);
+      if (failure.scope === 'dialog') this.interrupted = undefined;
+      this.publish({ ...initial(), loading: false, error: failure });
     }
   }
 
   async select(dialogId: string) {
     if (!this.viewer) return;
+    if (
+      this.interrupted &&
+      (this.interrupted.viewerId !== this.viewer ||
+        this.interrupted.dialogId !== dialogId)
+    )
+      this.interrupted = undefined;
     let dialog = this.dialogs.get(dialogId);
     if (!dialog) {
       dialog = new Dialog(dialogId, this.policy);
@@ -155,9 +202,20 @@ export class ChatClient {
     if (dialog.abort.signal.aborted) return;
     const error = normalize(cause);
     if (error.scope === 'session') {
+      const current = this.active?.state;
+      if (current?.draft) {
+        this.interrupted = {
+          viewerId: this.viewer,
+          dialogId: current.dialogId,
+          text: current.draft,
+          replyToId: current.replyTo?.id,
+        };
+      }
       this.clear();
       this.publish({ ...initial(), loading: false, error });
     } else if (error.scope === 'dialog') {
+      if (this.interrupted?.dialogId === dialog.state.dialogId)
+        this.interrupted = undefined;
       dialog.dispose();
       this.dialogs.delete(dialog.state.dialogId);
       this.onDialogRevoked?.(dialog.state.dialogId);
@@ -189,7 +247,9 @@ export class ChatClient {
   }
 
   setDraft(text: string) {
-    if (this.active) this.update(this.active, { draft: text });
+    if (!this.active) return;
+    this.interrupted = undefined;
+    this.update(this.active, { draft: text });
   }
 
   setReply(key?: string) {
