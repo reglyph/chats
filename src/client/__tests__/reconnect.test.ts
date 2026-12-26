@@ -60,6 +60,44 @@ it('resumes text and resolves the reply only from authorized history in the same
   expect(send).not.toHaveBeenCalled();
 });
 
+it('restores a selected reply even before the visitor starts typing', async () => {
+  const client = setup({
+    changes,
+    history: vi
+      .fn<SupportAdapter['history']>()
+      .mockResolvedValueOnce(page)
+      .mockResolvedValueOnce({
+        ...empty,
+        items: [record(1, { body: 'Updated' })],
+      }),
+  });
+  await client.connect();
+  client.setReply('remote-m-1');
+  await client.poll();
+  expect(client.getSnapshot().replyTo).toBeUndefined();
+  await client.connect();
+  expect(client.getSnapshot()).toMatchObject({
+    draft: '',
+    replyTo: { id: 'm-1', excerpt: 'Updated', state: 'available' },
+  });
+});
+
+it('does not restore a selected reply for a new viewer with the same dialog ID', async () => {
+  const client = setup({
+    changes,
+    history: async () => page,
+    openSession: vi
+      .fn<SupportAdapter['openSession']>()
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ ...session, viewerId: 'other' }),
+  });
+  await client.connect();
+  client.setReply('remote-m-1');
+  await client.poll();
+  await client.connect();
+  expect(client.getSnapshot().replyTo).toBeUndefined();
+});
+
 it('keeps text through a history retry and blocks a reply whose original is missing', async () => {
   const client = setup({
     changes,

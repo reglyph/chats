@@ -98,6 +98,29 @@ test('a session error hides the draft until the same dialog reconnects', async (
   await expect(page.getByRole('dialog')).toBeFocused();
 });
 
+test('a reply chosen before typing survives reconnection and sends the original ID', async ({
+  page,
+}) => {
+  const expire = await expireWhileTyping(page);
+  const { field, log } = chat(page);
+  await field.clear();
+  await log.getByRole('button', { name: 'Reply' }).last().click();
+  await expect(field).toHaveAccessibleDescription(/Message 29/);
+  expire();
+  const reconnect = page.getByRole('button', { name: 'Reconnect' });
+  await expect(reconnect).toBeVisible();
+  await expect(field).not.toHaveAccessibleDescription(/Message 29/);
+  await reconnect.press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(field).toHaveAccessibleDescription(/Message 29/);
+  const outgoing = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && request.url().endsWith('/messages'),
+  );
+  await chat(page).send('Confirmed');
+  expect((await outgoing).postDataJSON().replyToId).toBe('30');
+});
+
 test('a session error keeps Escape available while navigating replies', async ({
   page,
 }) => {

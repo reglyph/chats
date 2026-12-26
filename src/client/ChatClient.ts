@@ -203,7 +203,7 @@ export class ChatClient {
     const error = normalize(cause);
     if (error.scope === 'session') {
       const current = this.active?.state;
-      if (current?.draft) {
+      if (current?.draft || current?.replyTo) {
         this.interrupted = {
           viewerId: this.viewer,
           dialogId: current.dialogId,

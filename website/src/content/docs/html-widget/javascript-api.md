@@ -52,9 +52,9 @@ alone preserves the previous user's data.
 ## Reconnecting after expiry
 
 A session error removes the conversation from view. The instance holds
-only the active unsent text and its reply ID in memory. **Reconnect**
-restores them after the server returns the same `viewerId` and `dialogId`
-and a successful history response. Use stable IDs unique to that account
+only the unsent text and selected reply ID in memory, even if you chose a
+reply before typing. **Reconnect** restores them after the server returns
+the same `viewerId` and `dialogId` and a successful history response. Use stable IDs unique to that account
 and conversation. If the original is missing, cancel the unavailable quote
 or select a new one before sending.
 
