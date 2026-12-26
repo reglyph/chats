@@ -77,6 +77,37 @@ describe('ChatInput drafts', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('keeps the submitted draft through a pending reset and retries with fresh file arrays', async () => {
+    let finish!: (accepted: boolean) => void;
+    const onSend = vi
+      .fn<ChatInputProps['onSend']>()
+      .mockImplementationOnce(({ files }) => {
+        files?.pop();
+        return new Promise<boolean>((resolve) => {
+          finish = resolve;
+        });
+      })
+      .mockReturnValueOnce(false);
+    const { container } = render(
+      <form>
+        <ChatInput withAttachments onSend={onSend} />
+      </form>,
+    );
+    const field = screen.getByRole('textbox');
+    const files = [new File(['a'], 'a.txt')];
+    fireEvent.paste(field, { clipboardData: { files } });
+    fireEvent.change(field, { target: { value: 'Notes' } });
+    const send = screen.getByRole('button', { name: 'Send' });
+    fireEvent.click(send);
+    container.querySelector('form')!.reset();
+    await act(async () => finish(false));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    fireEvent.click(send);
+    expect(onSend).toHaveBeenLastCalledWith({ text: 'Notes', files });
+  });
+
   it('refuses ambiguous drops and skips a CSS-hidden composer', () => {
     const first = vi.fn();
     const second = vi.fn();
