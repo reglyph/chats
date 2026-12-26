@@ -1,0 +1,117 @@
+import * as React from 'react';
+import { useLayout } from '../../../shared/hooks/useLayout.js';
+import { Replies, type Selection } from '../../../shared/quotes/replies.js';
+import { visible } from '../../../shared/focus/utils/visible.js';
+import { excerpt } from '../../../shared/quotes/excerpt.js';
+import type { Quote } from '../../../types/quote.js';
+import type { ChatMessage, MessageListProps } from '../types/common.js';
+
+export interface ReplyActions {
+  onReply: (
+    message: ChatMessage,
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => void;
+  disabled: boolean;
+  skipReplies: boolean;
+}
+
+export const ReplyActions = React.createContext<ReplyActions | null>(null);
+
+export function replyable(message: ChatMessage) {
+  const { type, delivery, unavailable } = message;
+  return (
+    type !== 'system' &&
+    !unavailable &&
+    delivery !== 'sending' &&
+    delivery !== 'failed' &&
+    delivery !== 'unknown'
+  );
+}
+
+export function useReplies({
+  messages,
+  withReplies,
+  onReply,
+  onBeforeReply,
+  canReply,
+  id: name,
+}: MessageListProps) {
+  const instance = React.useId();
+  const scope = React.useContext(Replies);
+  const register = scope?.registerList;
+  const sole = scope?.lists.length === 1;
+  // An existing onReply callback owns selection and may map row IDs to server IDs.
+  const target = scope?.target;
+  const select = onReply ? undefined : target?.select;
+  const field = target?.field;
+  // Each draft resolves its own selection, even when another input is active
+  // or the original row has been virtualized out of the DOM.
+  useLayout(() => {
+    if (!register) return;
+    function resolve({ id, source }: Selection): Quote {
+      const row = messages.find((message) => message.id === id);
+      if (
+        !row ||
+        source.name !== name ||
+        source.createdAt !== row.createdAt ||
+        source.type !== row.type ||
+        source.author !== row.author?.id ||
+        !replyable(row) ||
+        withReplies === false ||
+        onReply ||
+        canReply?.(row) === false
+      )
+        return { id, state: 'unavailable' };
+      return {
+        id: row.id,
+        state: 'available',
+        author: row.author?.name ?? '',
+        excerpt: excerpt(row.text, row),
+      };
+    }
+    return register({ instance, resolve });
+  }, [register, instance, name, messages, withReplies, canReply, onReply]);
+
+  const disabled = !!select && !!target?.locked;
+  const skipReplies = !!target?.keyboard;
+  return React.useMemo<ReplyActions | null>(() => {
+    if (withReplies === false || (!select && !onReply)) return null;
+    return {
+      disabled,
+      skipReplies,
+      onReply(message, event) {
+        const { id, createdAt, type, author } = message;
+        if (disabled || event.defaultPrevented) return;
+        onBeforeReply?.(id, event);
+        if (event.defaultPrevented) return;
+        if (onReply) return onReply(id);
+        if (
+          !select ||
+          !field ||
+          field.matches(':disabled') ||
+          field.readOnly ||
+          !visible(field)
+        )
+          return;
+        select({
+          list: instance,
+          id,
+          reconnect: sole,
+          source: { name, createdAt, type, author: author?.id },
+        });
+        field.focus({ preventScroll: true });
+      },
+    };
+  }, [
+    instance,
+    sole,
+    name,
+    field,
+    select,
+    onReply,
+    onBeforeReply,
+    withReplies,
+    disabled,
+    skipReplies,
+  ]);
+}

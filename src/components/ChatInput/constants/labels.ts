@@ -18,7 +18,7 @@ export function limit(bytes: number) {
 }
 
 export const defaultLabels: Required<ChatInputLabels> = {
-  replyingTo: (author) => `Replying to ${author}`,
+  replyingTo: (author) => (author ? `Replying to ${author}` : 'Replying'),
   unavailable: 'Original message unavailable',
   cancelReply: 'Cancel reply',
   attachFile: 'Attach file',

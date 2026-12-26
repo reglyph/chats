@@ -70,8 +70,15 @@ export interface MessageListProps extends Omit<
   onRetry?: (id: string) => void;
   /** Resolve an uncertain send without posting it again. */
   onCheckHistory?: (id: string) => void;
-  /** Receives the stable row key. The host resolves the original server ID. */
+  /** Set to false to hide all reply actions. */
+  withReplies?: boolean;
+  /** Replace built-in selection with a host handler. Receives the stable row key. */
   onReply?: (id: string) => void;
+  /** Observe a reply or prevent its default before either handler runs. */
+  onBeforeReply?: (
+    id: string,
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => void;
   /** Further restrict which confirmed rows can receive replies. */
   canReply?: (message: ChatMessage) => boolean;
   /** Receives the original server ID, even when the row is outside the current page. */

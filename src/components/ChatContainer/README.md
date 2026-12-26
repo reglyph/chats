@@ -8,13 +8,19 @@ Arranges a header, message history and composer in a themed chat panel.
 import { ChatContainer, ChatHeader, MessageList } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
-<ChatContainer aria-label="Orders" accent="blue" style={{ height: 420 }}>
+<ChatContainer aria-label="Orders" accent="blue" height={420}>
   <ChatHeader heading="Orders" />
   <MessageList messages={messages} />
 </ChatContainer>;
 ```
 
 Give the panel a height so the message list can scroll. Inside [SupportWidget](../SupportWidget/README.md), it inherits the widget’s theme and accent unless you override them.
+
+When reusing a panel, set `conversationId={activeId}` or change the React
+`key` on the container. Changing this ID remounts its children, including
+local text, files, replies and history anchors. Replacing only the messages
+does not identify a new conversation. Store controlled drafts by ID to
+restore them when you return.
 
 ## Time zone and message display
 
@@ -25,7 +31,7 @@ This example formats dates in German and groups messages by day in Berlin.
 import { ChatContainer, ChatProvider, MessageList } from '@reglyph/chats';
 
 <ChatProvider locale="de-DE" timeZone="Europe/Berlin">
-  <ChatContainer style={{ height: 420 }}>
+  <ChatContainer height={420}>
     <MessageList
       messages={messages}
       labels={{ today: 'Heute', yesterday: 'Gestern' }}
@@ -101,6 +107,8 @@ The ref and native attributes go to `<section>`. Import `chatAccents` for the li
 
 | Prop               | Type                          | Default      | Description                                                                                      |
 | ------------------ | ----------------------------- | ------------ | ------------------------------------------------------------------------------------------------ |
+| `height`           | `CSSProperties['height']`     | CSS          | Pixels or a CSS length. Overrides `style.height` when present.                                   |
+| `conversationId`   | `string \| number`            | —            | Remount children when the active conversation changes.                                           |
 | `children`         | `ReactNode`                   | —            | Chat parts in display order.                                                                     |
 | `locale`           | `string`                      | `"en-GB"`    | BCP 47 language tag for the clock, dates and tooltips.                                           |
 | `timeZone`         | `string`                      | `"default"`  | IANA zone such as `"Europe/Berlin"`, or the client clock.                                        |

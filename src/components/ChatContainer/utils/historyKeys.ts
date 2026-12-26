@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { visible } from '../../../shared/focus/utils/visible.js';
 
 const replies = '[data-rg-reply]:enabled';
 
@@ -20,17 +21,24 @@ export function navigateHistory(
   const inChat = (node: HTMLElement) =>
     node.closest('[data-rg-chat]') === currentTarget &&
     !node.closest('[hidden], [inert]');
-  const replyButtons = (log: HTMLElement) =>
-    Array.from(log.querySelectorAll<HTMLElement>(replies)).filter(inChat);
+  const histories = () =>
+    Array.from(
+      currentTarget.querySelectorAll<HTMLElement>('[data-rg-history]'),
+    ).filter((log) => inChat(log) && visible(log));
+  function replyButtons(logs: HTMLElement[]) {
+    const buttons: HTMLElement[] = [];
+    for (const log of logs)
+      for (const button of log.querySelectorAll<HTMLElement>(replies))
+        if (inChat(button)) buttons.push(button);
+    return buttons;
+  }
 
   if (target === composer && altKey && key === 'ArrowUp') {
-    const log = Array.from(
-      currentTarget.querySelectorAll<HTMLElement>('[data-rg-history]'),
-    ).find(inChat);
-    if (!log) return;
+    const logs = histories();
+    if (!logs.length) return;
     event.preventDefault();
-    const buttons = replyButtons(log);
-    (buttons[buttons.length - 1] ?? log).focus();
+    const buttons = replyButtons(logs);
+    (buttons[buttons.length - 1] ?? logs[logs.length - 1]).focus();
     return;
   }
 
@@ -42,7 +50,7 @@ export function navigateHistory(
     event.preventDefault();
     composer.focus();
   } else if (target !== log) {
-    const buttons = replyButtons(log);
+    const buttons = replyButtons(histories());
     const index = buttons.indexOf(target);
     event.preventDefault();
     if (key === 'ArrowDown') (buttons[index + 1] ?? composer).focus();

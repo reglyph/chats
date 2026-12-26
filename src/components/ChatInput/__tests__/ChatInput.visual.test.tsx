@@ -159,3 +159,32 @@ test('ChatInput supports keyboard file selection and replacement at 320px', asyn
     .poll(() => sent)
     .toEqual([{ text: '', attachmentId: 'receipt', replyToId: 'original' }]);
 });
+
+test('the file limit tooltip follows hover, keyboard focus and the disabled state', async ({
+  mount,
+  page,
+}) => {
+  const root = await mount(
+    <div>
+      <button type="button">Start</button>
+      <ChatInput withAttachments onSend={() => {}} />
+    </div>,
+  );
+  const picker = root.getByRole('button', { name: 'Attach file' });
+  const limits = root.locator('[role="tooltip"]');
+  await expect(limits).toBeHidden();
+  await picker.hover();
+  await expect(limits).toBeVisible();
+  const start = root.getByRole('button', { name: 'Start' });
+  await start.hover();
+  await expect(limits).toBeHidden();
+  await start.focus();
+  await page.keyboard.press('Tab');
+  await expect(picker).toBeFocused();
+  await expect(limits).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(limits).toBeHidden();
+  await picker.evaluate((button) => button.setAttribute('disabled', ''));
+  await picker.hover({ force: true });
+  await expect(limits).toBeHidden();
+});

@@ -11,7 +11,6 @@ import { SupportWidget, type SupportWidgetProps } from '../index.js';
 
 function Example(props: SupportWidgetProps) {
   const [open, setOpen] = useState(props.open);
-  const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -44,17 +43,21 @@ function Example(props: SupportWidgetProps) {
           />
           <MessageList messages={messages} />
           <ChatInput
-            value={draft}
-            onValueChange={setDraft}
-            onSend={({ text }) => {
+            onSend={({ text, replyToId }) => {
+              const original = messages.find((row) => row.id === replyToId);
               const message: ChatMessage = {
-                id: crypto.randomUUID(),
+                id: String(messages.length),
+                replyTo: original && {
+                  id: original.id,
+                  state: 'available',
+                  author: original.type === 'outgoing' ? 'You' : 'Support',
+                  excerpt: original.text,
+                },
                 type: 'outgoing',
                 text,
                 createdAt: new Date().toISOString(),
               };
               setMessages((previous) => [...previous, message]);
-              setDraft('');
             }}
           />
         </ChatContainer>

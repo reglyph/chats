@@ -61,6 +61,20 @@ try {
   await page.setContent('<!DOCTYPE html><body style="margin:0"><main></main>');
   await page.addStyleTag({ path: 'dist/styles.css' });
   await page.addScriptTag({ content: result.output[0].code });
+  for (const virtualize of [true, false]) {
+    const pending = await page.evaluate(
+      (mode) => globalThis.pendingReply(mode),
+      virtualize,
+    );
+    console.log('Pending reply in a 3,001-row history', pending);
+    assert.equal(pending.sends, 1);
+    assert.equal(pending.bodies, 0);
+    if (virtualize) assert(pending.mounted > 0 && pending.mounted <= 96);
+    else assert.equal(pending.mounted, 3001);
+    assert.equal(pending.locked, pending.mounted);
+    assert.equal(pending.enabled, pending.mounted);
+    assert.equal(pending.changes, pending.mounted * 2);
+  }
   const medians = [];
   for (const kind of ['history', 'virtual', 'inbox']) {
     const n = kind === 'inbox' ? 1000 : 3000;

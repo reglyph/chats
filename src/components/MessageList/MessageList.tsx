@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Composer } from '../../shared/focus/index.js';
+import { Replies } from '../../shared/quotes/replies.js';
 import { useChatSettings, useToday } from '../ChatProvider/index.js';
 import { messageList } from './message-list/message-list.js';
 import { ChatScrollbar } from '../ChatScrollbar/index.js';
@@ -12,6 +12,7 @@ import { formatFileSize as fileSize } from '../../shared/attachments/utils/file.
 import { Loader } from '../Loader/index.js';
 import type { Group } from './lib/groupMessages.js';
 import { useViewport } from './hooks/useViewport.js';
+import { ReplyActions, useReplies } from './hooks/useReplies.js';
 import type { MessageListProps } from './types/common.js';
 import { defaults } from './constants/labels.js';
 
@@ -51,14 +52,15 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       onLoadOlder,
       onRetry,
       onCheckHistory,
+      withReplies,
       onReply,
+      onBeforeReply,
       canReply,
       onOpenQuote,
       trustedAttachmentOrigins,
       ...rest
     } = props;
-    const composer = React.useContext(Composer)?.node;
-    const skipReplies = Boolean(composer && onReply);
+    const composer = React.useContext(Replies)?.target?.keyboard;
     const labels = React.useMemo(
       () => ({ ...defaults, ...overrides }),
       [overrides],
@@ -66,7 +68,6 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
     const options = React.useMemo(
       () => ({
         labels,
-        skipReplies,
         renderReplyButton,
         renderAttachment,
         renderQuote,
@@ -77,13 +78,11 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         formatFileSize,
         onRetry,
         onCheckHistory,
-        onReply,
         canReply,
         onOpenQuote,
       }),
       [
         labels,
-        skipReplies,
         renderReplyButton,
         renderAttachment,
         renderQuote,
@@ -94,7 +93,6 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         formatFileSize,
         onRetry,
         onCheckHistory,
-        onReply,
         canReply,
         onOpenQuote,
       ],
@@ -102,6 +100,14 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
     const observePage = React.useMemo(createPageObserver, []);
     const today = useToday(dateSeparators === 'relative' && !formatDay);
     const [history, setHistory] = React.useState(() => timeline(props, dayKey));
+    const actions = useReplies({
+      messages: history.rows,
+      withReplies,
+      onReply,
+      onBeforeReply,
+      canReply,
+      id: rest.id,
+    });
     const {
       viewport,
       content,
@@ -126,6 +132,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
         olderError,
       },
       history,
+      !!actions,
     );
     const pinnedPage = React.useMemo(
       () =>
@@ -259,25 +266,27 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
                 {renderState ? renderState(status) : status.defaultNode}
               </div>
             )}
-            <BodyRenderer.Provider value={renderBody}>
-              {history.pages
-                ? history.pages.map((page, index, pages) => {
-                    return (
-                      <HistoryPage
-                        key={page.key}
-                        observe={observePage}
-                        count={page.count}
-                        pinned={
-                          index >= pages.length - 2 || index === pinnedPage
-                        }
-                        onResize={pageChanged}
-                      >
-                        {() => page.groups.map(renderGroup)}
-                      </HistoryPage>
-                    );
-                  })
-                : history.groups.map(renderGroup)}
-            </BodyRenderer.Provider>
+            <ReplyActions.Provider value={actions}>
+              <BodyRenderer.Provider value={renderBody}>
+                {history.pages
+                  ? history.pages.map((page, index, pages) => {
+                      return (
+                        <HistoryPage
+                          key={page.key}
+                          observe={observePage}
+                          count={page.count}
+                          pinned={
+                            index >= pages.length - 2 || index === pinnedPage
+                          }
+                          onResize={pageChanged}
+                        >
+                          {() => page.groups.map(renderGroup)}
+                        </HistoryPage>
+                      );
+                    })
+                  : history.groups.map(renderGroup)}
+              </BodyRenderer.Provider>
+            </ReplyActions.Provider>
           </div>
         </ChatScrollbar>
         {unread && !hidden && (

@@ -38,16 +38,20 @@ export interface ChatInputProps extends Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
   'value' | 'defaultValue' | 'children' | 'dangerouslySetInnerHTML'
 > {
-  value: string;
-  onValueChange: (value: string) => void;
+  /** Pass a string to control the draft, including clearing it after a send. */
+  value?: string;
+  /** Initial text when the composer owns the draft. */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   /** Return or resolve false to keep the draft. A pending promise locks the composer. */
-  onSend: (payload: SendPayload) => boolean | void | Promise<boolean | void>;
+  onSend: (payload: SendPayload) => boolean | void | Promise<unknown>;
   /** Focus without scrolling or highlighting on mount or when changed to true. */
   autoFocus?: boolean;
   error?: string;
   sendLabel?: string;
   labels?: Partial<ChatInputLabels>;
-  replyTo?: Quote;
+  /** Pass this prop, even as undefined, to manage the reply yourself. */
+  replyTo?: Quote | undefined;
   onClearReply?: () => void;
   /** Enable the built-in picker, paste and drag-and-drop. False disables attachments. */
   withAttachments?: boolean;
@@ -74,6 +78,24 @@ export interface ChatInputProps extends Omit<
   }) => React.ReactNode;
   renderAttachButton?: (props: ChatInputButtonRenderProps) => React.ReactNode;
   renderSendButton?: (props: SendButtonRenderProps) => React.ReactNode;
+}
+
+// Keep ChatInputProps extendable by host wrappers. Require a writer when the
+// JSX call site supplies a concrete controlled value, unless explicitly static.
+type Controlled =
+  | Required<Pick<ChatInputProps, 'onValueChange'>>
+  | Required<Pick<ChatInputProps, 'onChange'>>
+  | { readOnly: true }
+  | { disabled: true };
+
+type Props = ChatInputProps & React.RefAttributes<HTMLTextAreaElement>;
+export interface ChatInputComponent {
+  <P extends Props>(
+    props: P &
+      Record<Exclude<keyof P, keyof Props | `data-${string}`>, never> &
+      (P extends { value: string } ? Controlled : unknown),
+  ): React.ReactElement | null;
+  displayName?: string;
 }
 
 export type { SendPayload } from '../../../types/draft.js';

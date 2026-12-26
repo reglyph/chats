@@ -1,13 +1,7 @@
-import type { Attachment, Quote, RemoteMessage } from '../../types/index.js';
+import type { Quote, RemoteMessage } from '../../types/index.js';
+import { excerpt } from '../../shared/quotes/excerpt.js';
 
-export function filesOf(message: {
-  attachment?: Attachment;
-  attachments?: readonly Attachment[];
-}) {
-  return (
-    message.attachments ?? (message.attachment ? [message.attachment] : [])
-  );
-}
+export { filesOf } from '../../shared/quotes/excerpt.js';
 
 export function quoteOf(record: RemoteMessage): Quote {
   const { id, senderId, body } = record;
@@ -16,13 +10,6 @@ export function quoteOf(record: RemoteMessage): Quote {
     id,
     state: 'available',
     author: senderId,
-    excerpt: Array.from(
-      body.trim() ||
-        filesOf(record)
-          .map((file) => file.name)
-          .join(', '),
-    )
-      .slice(0, 140)
-      .join(''),
+    excerpt: excerpt(body, record),
   };
 }

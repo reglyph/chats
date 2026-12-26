@@ -20,6 +20,6 @@ export interface SendPayload {
   attachmentIds?: string[];
   /** Original browser files when using the built-in picker without an uploader. */
   files?: File[];
-  /** The original message's server ID. */
+  /** The original row ID for built-in replies, or the ID of the controlled quote. */
   replyToId?: string;
 }

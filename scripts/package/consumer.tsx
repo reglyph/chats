@@ -14,13 +14,46 @@ import {
   SupportWidget,
   type Attachment,
   type ChatMessage,
+  type ChatInputProps,
   type DraftAttachment,
   type ImageProps,
+  type MessageListProps,
   type Quote,
 } from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
 if (window.ReglyphChats) throw new Error('Unexpected script initialization');
+
+// Compile the public contract from the package on both supported React majors.
+interface LabeledInput extends ChatInputProps {
+  label: string;
+}
+export function InputWrapper({
+  label,
+  ...props
+}: Omit<LabeledInput, 'onSend'>) {
+  return <ChatInput {...props} aria-label={label} onSend={() => {}} />;
+}
+function typeChecks(props: MessageListProps) {
+  props.onReply?.('row');
+  const onSend = async () => ({ id: 'server' });
+  <ChatInput onSend={onSend} />;
+  <ChatInput value="Initial" onChange={() => {}} onSend={onSend} />;
+  <ChatInput value="Static" readOnly onSend={onSend} />;
+  // @ts-expect-error Use defaultValue for an editable initial draft.
+  <ChatInput value="Frozen" onSend={onSend} />;
+  // @ts-expect-error Catch misspelled handlers in JSX.
+  <ChatInput onValueChagne={() => {}} onSend={onSend} />;
+  // @ts-expect-error A textarea takes its initial content through defaultValue.
+  <ChatInput onSend={onSend}>Ignored</ChatInput>;
+  return (
+    <MessageList
+      {...props}
+      onBeforeReply={(_, event) => event.preventDefault()}
+    />
+  );
+}
+void typeChecks;
 
 const imageProps: ImageProps = {
   alt: 'Support',
@@ -249,11 +282,18 @@ function Support() {
         <ChatInput
           value={draft}
           onValueChange={setDraft}
-          onSend={({ text }) => {
+          onSend={({ text, replyToId }) => {
+            const original = messages.find((row) => row.id === replyToId);
             setMessages((rows) => [
               ...rows,
               {
                 id: String(rows.length),
+                replyTo: original && {
+                  id: original.id,
+                  state: 'available',
+                  author: original.type === 'outgoing' ? 'You' : 'Support',
+                  excerpt: original.text,
+                },
                 type: 'outgoing',
                 text,
                 createdAt: new Date().toISOString(),

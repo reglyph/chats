@@ -38,6 +38,10 @@ Unmounted rows cannot be found by browser search, screen readers or DOM
 queries. Keep the default for full-history navigation and direct links to
 arbitrary rows. Store persistent state for custom row controls in the host.
 
+For thousands of messages, use `virtualize` when the above trade-offs fit
+your application. While an async send is pending, only mounted reply buttons
+need to change their disabled state. The selected quote survives row unmounts.
+
 ## Keyboard navigation
 
 With a focusable [ChatInput](../ChatInput/README.md) in the same ChatContainer,
@@ -65,7 +69,19 @@ immediately. The stylesheet respects `prefers-reduced-motion`. Set
 
 ## Replies and attachments
 
-`onReply` receives the row ID. Resolve it to the original server ID before setting `replyTo` on [ChatInput](../ChatInput/README.md#reply-with-a-file). `onOpenQuote` receives the server ID directly.
+With an editable [ChatInput](../ChatInput/README.md#usage) in the same
+ChatContainer, confirmed messages have a **Reply** action by default. It
+focuses the input, shows a preview and includes the row ID as `replyToId`
+on send. If the original disappears, cancel the reply or restore the row
+before sending. Set `withReplies={false}` to hide the actions.
+
+Use `onBeforeReply={(id, event) => track(id)}` to observe a selection.
+Call `event.preventDefault()` inside it to cancel that action. The existing
+`onReply(id)` callback replaces built-in selection. When local and server
+IDs differ, resolve the row ID there and pass the server quote to
+[ChatInput](../ChatInput/README.md#reply-with-a-file). Passing
+`replyTo={undefined}` keeps an empty selection under your control.
+`onOpenQuote` receives the server ID directly.
 
 ```tsx
 <MessageList
@@ -174,14 +190,16 @@ The ref and native attributes go to the scrollable `<div role="log">`. Give each
 
 ### Message actions
 
-| Prop                       | Type                                | Default | Description                                       |
-| -------------------------- | ----------------------------------- | ------- | ------------------------------------------------- |
-| `onRetry`                  | `(id: string) => void`              | —       | Retries an eligible outgoing message by row ID.   |
-| `onCheckHistory`           | `(id: string) => void`              | —       | Checks an unknown send without reposting it.      |
-| `onReply`                  | `(id: string) => void`              | —       | Enables replies to available, confirmed messages. |
-| `canReply`                 | `(message: ChatMessage) => boolean` | —       | Further restricts which messages accept replies.  |
-| `onOpenQuote`              | `(id: string) => void`              | —       | Opens or fetches the original by server ID.       |
-| `trustedAttachmentOrigins` | `readonly string[]`                 | `[]`    | Extra HTTPS origins allowed for images and files. |
+| Prop                       | Type                                | Default   | Description                                            |
+| -------------------------- | ----------------------------------- | --------- | ------------------------------------------------------ |
+| `onRetry`                  | `(id: string) => void`              | —         | Retries an eligible outgoing message by row ID.        |
+| `onCheckHistory`           | `(id: string) => void`              | —         | Checks an unknown send without reposting it.           |
+| `withReplies`              | `boolean`                           | Automatic | Set to `false` to hide all reply buttons.              |
+| `onBeforeReply`            | `MessageListProps['onBeforeReply']` | —         | Observe or cancel before built-in or custom selection. |
+| `onReply`                  | `(id: string) => void`              | —         | Replace built-in selection with a row ID handler.      |
+| `canReply`                 | `(message: ChatMessage) => boolean` | —         | Further restricts which messages accept replies.       |
+| `onOpenQuote`              | `(id: string) => void`              | —         | Opens or fetches the original by server ID.            |
+| `trustedAttachmentOrigins` | `readonly string[]`                 | `[]`      | Extra HTTPS origins allowed for images and files.      |
 
 ### Formatting
 

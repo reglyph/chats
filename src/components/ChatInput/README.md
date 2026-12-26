@@ -1,29 +1,22 @@
 # ChatInput
 
-A controlled message composer with replies, optional file attachments and a send button.
+A message composer with an optional controlled draft, replies and file attachments.
 
 ## Usage
 
 ```tsx
-import { useState } from 'react';
-import { ChatInput, type SendPayload } from '@reglyph/chats';
+import { ChatInput, type ChatInputProps } from '@reglyph/chats';
 
-export function Composer({ send }: { send: (draft: SendPayload) => boolean }) {
-  const [text, setText] = useState('');
-  return (
-    <ChatInput
-      value={text}
-      onValueChange={setText}
-      onSend={(draft) => {
-        if (!send(draft)) return false;
-        setText('');
-      }}
-    />
-  );
+export function Composer({ send }: { send: ChatInputProps['onSend'] }) {
+  return <ChatInput onSend={send} />;
 }
 ```
 
-Enter sends. Shift+Enter adds a line. Clear the draft only after your app accepts it.
+Enter sends. Shift+Enter adds a line. Use `defaultValue="Hello!"` for initial
+text. Without `value`, the composer manages the draft, including clearing
+it after acceptance. A form reset restores the default text and clears local
+files and the built-in reply. To save drafts yourself, pass `value` and
+`onValueChange` and clear the controlled text after acceptance.
 
 Set `autoFocus` to start typing as soon as the conversation opens. The
 caret appears without scrolling the page or highlighting the field.
@@ -35,13 +28,24 @@ With a [MessageList](../MessageList/README.md#keyboard-navigation) in the same
 ChatContainer, Alt+↑ moves to the last available reply button or to the
 history if there are no replies. Escape returns to the composer.
 
-Return `true` or nothing from `onSend` to accept a draft and clear the built-in
-selection. Return `false` to keep it. The composer also accepts a Promise of
-either result. While it waits, text is read-only and another send is disabled.
-A rejected Promise keeps the files and shows `labels.sendFailed`. The app
-still owns the text, quote and controlled uploads. Use `key={dialogId}` when
-switching conversations. If your callback returns an unrelated value, wrap
-it in a block and explicitly return the acceptance decision.
+Return the request Promise from `onSend` to keep the draft read-only while
+sending. A synchronous `false` or a Promise resolving to `false` keeps the draft.
+A thrown error or rejected Promise also shows `labels.sendFailed`. Returning
+nothing, `true` or a Promise resolving to the saved row clears local text,
+files and reply. Your application still owns controlled values.
+
+In the same ChatContainer, selecting a message in MessageList adds
+`replyToId` to the next payload. The server assigns the new ID and timestamp.
+Passing `replyTo`, including `replyTo={undefined}`, switches the selection
+to external control. Use `conversationId` on ChatContainer when switching chats.
+
+### Updating a wrapper from 0.19
+
+A wrapper that always controls text can require both props with
+`ChatInputProps & Required<Pick<ChatInputProps, 'value' | 'onValueChange'>>`.
+Otherwise, handle an absent `value` and use `onValueChange?.(text)`.
+When inspecting a send result, compare `await onSend(draft)` with `false`
+because a successful request can now return the saved record.
 
 ## Pick several files
 
@@ -142,24 +146,25 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 
 ### Composer
 
-| Prop            | Type                       | Default             | Description                                                            |
-| --------------- | -------------------------- | ------------------- | ---------------------------------------------------------------------- |
-| `value`         | `string`                   | **Required**        | Current draft text.                                                    |
-| `onValueChange` | `(value: string) => void`  | **Required**        | Receives the edited draft.                                             |
-| `onSend`        | `ChatInputProps['onSend']` | **Required**        | Receives `SendPayload`. Return a boolean, void or a Promise of either. |
-| `autoFocus`     | `boolean`                  | `false`             | Focuses the editable field on mount or when set to `true`.             |
-| `error`         | `string`                   | —                   | Shows an alert and marks the field invalid.                            |
-| `sendLabel`     | `string`                   | `"Send"`            | Accessible name of the send button.                                    |
-| `labels`        | `Partial<ChatInputLabels>` | English             | Overrides reply, file and status text.                                 |
-| `placeholder`   | `string`                   | `"Type a message…"` | Empty field hint.                                                      |
-| `aria-label`    | `string`                   | `"Message"`         | Accessible name of the editor.                                         |
+| Prop            | Type                       | Default             | Description                                                                                   |
+| --------------- | -------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `value`         | `string`                   | —                   | Controlled text. Pair with `onValueChange` or native `onChange` unless disabled or read-only. |
+| `defaultValue`  | `string`                   | `""`                | Initial text in local mode.                                                                   |
+| `onValueChange` | `(value: string) => void`  | —                   | Observe edits and local text resets.                                                          |
+| `onSend`        | `ChatInputProps['onSend']` | **Required**        | Receives `SendPayload`. Return a boolean, nothing or a Promise.                               |
+| `autoFocus`     | `boolean`                  | `false`             | Focuses the editable field on mount or when set to `true`.                                    |
+| `error`         | `string`                   | —                   | Shows an alert and marks the field invalid.                                                   |
+| `sendLabel`     | `string`                   | `"Send"`            | Accessible name of the send button.                                                           |
+| `labels`        | `Partial<ChatInputLabels>` | English             | Overrides reply, file and status text.                                                        |
+| `placeholder`   | `string`                   | `"Type a message…"` | Empty field hint.                                                                             |
+| `aria-label`    | `string`                   | `"Message"`         | Accessible name of the editor.                                                                |
 
 ### Replies
 
 | Prop           | Type         | Default | Description                                                                                 |
 | -------------- | ------------ | ------- | ------------------------------------------------------------------------------------------- |
 | `replyTo`      | `Quote`      | —       | Original ID, `state: 'available'`, author and excerpt. An unavailable quote blocks sending. |
-| `onClearReply` | `() => void` | —       | Removes the quote from the draft.                                                           |
+| `onClearReply` | `() => void` | —       | Called when the user cancels the reply. Clear controlled selection here.                    |
 
 ### Files
 

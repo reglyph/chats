@@ -191,7 +191,9 @@ $block: '.#{variables.$ns}chat-input';
     visibility: hidden;
   }
 
-  &__picker:has(:focus-visible, :enabled:hover) &__limits {
+  // Scope hover to the attachment button. A bare :enabled inside
+  // :has() makes WebKit revisit the whole history on each disabled change.
+  &__picker:has(:focus-visible, &__attach:enabled:hover) &__limits {
     visibility: visible;
   }
 

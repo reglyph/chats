@@ -27,14 +27,18 @@ const history: ChatMessage[] = [
   },
 ];
 
-export function Conversation({ style, ...props }: ChatContainerProps) {
+export function Conversation({
+  style,
+  withReplies,
+  ...props
+}: ChatContainerProps & { withReplies?: boolean }) {
   const [messages, setMessages] = useState(history);
-  const [draft, setDraft] = useState('Thanks!');
   return (
     <ChatContainer
       aria-label="Orders"
+      height={400}
       {...props}
-      style={{ width: 320, height: 400, ...style }}
+      style={{ width: 320, ...style }}
     >
       <ChatHeader
         heading="Taylor Reed"
@@ -43,6 +47,7 @@ export function Conversation({ style, ...props }: ChatContainerProps) {
       />
       <MessageList
         dateSeparators={false}
+        withReplies={withReplies}
         messages={messages}
         renderBody={({ message, defaultNode }) =>
           message.id === '3' ? <strong>{defaultNode}</strong> : defaultNode
@@ -52,15 +57,23 @@ export function Conversation({ style, ...props }: ChatContainerProps) {
         }
       />
       <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id: String(rows.length + 1), text, createdAt, type: 'outgoing' },
-          ]);
-          setDraft('');
+        defaultValue="Thanks!"
+        onSend={({ text, replyToId }) => {
+          // Simulate the confirmed row returned by the API.
+          const original = messages.find((row) => row.id === replyToId);
+          const message: ChatMessage = {
+            id: String(messages.length + 1),
+            type: 'outgoing',
+            text,
+            createdAt: new Date().toISOString(),
+            replyTo: original && {
+              id: original.id,
+              state: 'available',
+              author: original.type === 'outgoing' ? 'You' : 'Support',
+              excerpt: original.text,
+            },
+          };
+          setMessages((rows) => [...rows, message]);
         }}
       />
     </ChatContainer>

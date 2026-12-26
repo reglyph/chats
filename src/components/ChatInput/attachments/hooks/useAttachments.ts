@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { visible, useFileDrop } from './useFileDrop.js';
+import { visible } from '../../../../shared/focus/utils/visible.js';
+import { useFileDrop } from './useFileDrop.js';
 import { defaults } from '../constants/filePolicy.js';
 import { accepted } from '../utils/accepted.js';
 import { isImageFile } from '../../../../shared/attachments/utils/file.js';

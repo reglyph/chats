@@ -66,6 +66,70 @@ globalThis.startTyping = async (virtualize) => {
   await settle();
 };
 
+// Keep a real submission pending for a frame. Only mounted reply buttons
+// should change their disabled state, without rerendering message bodies.
+globalThis.pendingReply = async (virtualize) => {
+  render(null);
+  let accept;
+  const pending = new Promise((resolve) => {
+    accept = resolve;
+  });
+  let bodies = 0;
+  let sends = 0;
+  render(
+    <ChatContainer height={560} style={{ width: 480 }}>
+      <MessageList
+        virtualize={virtualize}
+        messages={Array.from({ length: 3001 }, (_, i) => row(i))}
+        renderBody={({ defaultNode }) => {
+          bodies++;
+          return defaultNode;
+        }}
+      />
+      <ChatInput
+        withAttachments
+        defaultValue="Ready"
+        onSend={() => {
+          sends++;
+          return pending;
+        }}
+      />
+    </ChatContainer>,
+  );
+  await settle();
+  const buttons = () => [...host.querySelectorAll('[data-rg-reply]')];
+  buttons().at(-1).click();
+  await settle();
+  bodies = 0;
+  let changes = 0;
+  const observer = new MutationObserver((records) => {
+    changes += records.filter((record) =>
+      record.target.hasAttribute('data-rg-reply'),
+    ).length;
+  });
+  observer.observe(host, { subtree: true, attributeFilter: ['disabled'] });
+  const start = performance.now();
+  host.querySelector('button[aria-label="Send"]').click();
+  await settle();
+  const busy = performance.now();
+  const locked = buttons().filter((button) => button.disabled).length;
+  const mounted = buttons().length;
+  accept();
+  await settle();
+  observer.disconnect();
+  const enabled = buttons().filter((button) => !button.disabled).length;
+  return {
+    sends,
+    bodies,
+    changes,
+    mounted,
+    locked,
+    enabled,
+    lockMs: Math.round(busy - start),
+    unlockMs: Math.round(performance.now() - busy),
+  };
+};
+
 globalThis.measure = async function (n, iterations, kind) {
   const values = {};
   let calls = 0;

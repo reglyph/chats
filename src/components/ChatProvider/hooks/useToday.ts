@@ -2,7 +2,8 @@ import * as React from 'react';
 import { Settings } from '../contexts/ChatSettingsContext.js';
 import { skip } from './useChatSettings.js';
 
-const noDay = () => NaN;
+// The server snapshot must compare equal across reads during hydration.
+const noDay = () => Number.NEGATIVE_INFINITY;
 // Check at minute boundaries and after tab suspension. React only needs to
 // re-render a relative separator when the local calendar day actually changes.
 function watchDay(update: () => void) {

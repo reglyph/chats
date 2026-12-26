@@ -1,4 +1,4 @@
-export { InboxSearch, Composer } from './contexts/fields.js';
+export { InboxSearch } from './contexts/fields.js';
 
 export { useFieldEntry } from './hooks/useFieldEntry.js';
 

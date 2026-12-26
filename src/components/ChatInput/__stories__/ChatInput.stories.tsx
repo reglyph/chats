@@ -25,11 +25,13 @@ function Example(props: ChatInputProps) {
       value={draft}
       onValueChange={(text) => {
         setDraft(text);
-        props.onValueChange(text);
+        props.onValueChange?.(text);
       }}
-      onSend={(payload) => {
-        props.onSend(payload);
-        if (!props.error) setDraft('');
+      onSend={async (payload) => {
+        const accepted = await props.onSend(payload);
+        if (props.error || accepted === false) return false;
+        setDraft('');
+        return true;
       }}
     />
   );
@@ -61,10 +63,11 @@ function UploadExample(props: ChatInputProps) {
           setAttachment({ state: 'ready', file: { ...receipt, name, size } });
         }
       }}
-      onSend={(payload) => {
-        props.onSend(payload);
+      onSend={async (payload) => {
+        if ((await props.onSend(payload)) === false) return false;
         setQuote(undefined);
         setAttachment(undefined);
+        return true;
       }}
     />
   );

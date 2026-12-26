@@ -1,13 +1,29 @@
 import * as React from 'react';
+import { useLayout } from '../../../shared/hooks/useLayout.js';
 import type { ChatInputProps, SendPayload } from '../types/common.js';
 
 export function useSubmission(onSend: ChatInputProps['onSend']) {
   const [submission, setSubmission] = React.useState<
     'idle' | 'pending' | 'failed'
   >('idle');
+  const busy = React.useRef<'pending' | 'accepted' | null>(null);
+  function unlockAccepted() {
+    if (busy.current === 'accepted') busy.current = null;
+  }
+  useLayout(unlockAccepted);
   const pending = submission === 'pending';
   function submit(payload: SendPayload, onAccepted: () => void) {
-    const accepted = onSend(payload);
+    // React can batch two key events before the pending render commits.
+    if (busy.current) return;
+    busy.current = 'pending';
+    let accepted: ReturnType<typeof onSend>;
+    try {
+      accepted = onSend(payload);
+    } catch {
+      busy.current = null;
+      setSubmission('failed');
+      return;
+    }
     if (
       accepted &&
       typeof accepted === 'object' &&
@@ -16,13 +32,24 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
       setSubmission('pending');
       void accepted.then(
         (result) => {
+          busy.current = null;
           if (result !== false) onAccepted();
           setSubmission('idle');
         },
-        () => setSubmission('failed'),
+        () => {
+          busy.current = null;
+          setSubmission('failed');
+        },
       );
     } else {
-      if (accepted !== false) onAccepted();
+      if (accepted === false) busy.current = null;
+      else {
+        // A controlled host can accept without rerendering. Guard only this
+        // batch, so the next intentional send may contain the same text.
+        busy.current = 'accepted';
+        queueMicrotask(unlockAccepted);
+        onAccepted();
+      }
       setSubmission('idle');
     }
   }

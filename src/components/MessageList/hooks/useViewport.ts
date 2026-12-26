@@ -1,9 +1,7 @@
 import * as React from 'react';
+import { useLayout } from '../../../shared/hooks/useLayout.js';
 import { rowIndex, offset } from '../utils/rowIndex.js';
 import type { MessageListProps } from '../types/common.js';
-
-const useLayout =
-  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
 export function useViewport(
   {
@@ -23,6 +21,7 @@ export function useViewport(
     sent: boolean;
     ids: ReadonlySet<string>;
   },
+  showReplies: boolean,
 ) {
   const viewport = React.useRef<HTMLDivElement>(null);
   const content = React.useRef<HTMLDivElement>(null);
@@ -133,8 +132,8 @@ export function useViewport(
       }
       last.current = changes;
     }
-    // Downloaded images can replace several short placeholders in the same
-    // message. Restore on those commits too, before the next scroll event.
+    // Images and newly registered reply buttons can change the height of
+    // earlier rows. Restore the anchor before the next scroll event.
     if (
       changes.sent ||
       changes.incoming.length ||
@@ -142,7 +141,7 @@ export function useViewport(
       atEnd.current
     )
       restore(changes.sent);
-  }, [changes, restore, remember]);
+  }, [changes, restore, remember, showReplies]);
 
   useLayout(() => {
     if (typeof ResizeObserver === 'undefined') return;

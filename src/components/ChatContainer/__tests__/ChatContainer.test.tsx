@@ -56,7 +56,11 @@ it('provides names and a placeholder without requiring extra configuration', () 
 it('preserves keyboard access to history when the composer is disabled or absent', () => {
   const view = (disabled: boolean, reply = true) => (
     <ChatContainer>
-      <MessageList messages={messages} onReply={reply ? vi.fn() : undefined} />
+      <MessageList
+        messages={messages}
+        withReplies={reply}
+        onReply={reply ? vi.fn() : undefined}
+      />
       <ChatInput
         value=""
         onValueChange={vi.fn()}
@@ -146,4 +150,42 @@ it('keeps the name, ref, dimensions and theme local to each section', () => {
   expect(billing).toHaveAttribute('data-rg-theme', 'light');
   expect(billing).not.toHaveAttribute('data-rg-accent');
   expect(billing).not.toHaveAttribute('style');
+});
+
+it('navigates reply actions across visible histories in document order', () => {
+  render(
+    <ChatContainer>
+      <div style={{ display: 'none' }}>
+        <MessageList messages={messages} />
+      </div>
+      <MessageList messages={messages} />
+      <MessageList messages={messages} />
+      <ChatInput onSend={vi.fn()} />
+    </ChatContainer>,
+  );
+  const field = screen.getByRole('textbox');
+  const [first, last] = screen.getAllByRole('button', { name: 'Reply' });
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowDown' });
+  expect(field).toHaveFocus();
+});
+
+it('applies explicit height before style and keeps unrelated styles intact', () => {
+  const view = (height?: number | string) => (
+    <ChatContainer height={height} style={{ height: 123, width: '70%' }} />
+  );
+  const { rerender } = render(view(400));
+  const panel = screen.getByRole('region');
+  expect(panel).toHaveStyle({ height: '400px', width: '70%' });
+  rerender(view('75vh'));
+  expect(panel).toHaveStyle({ height: '75vh' });
+  rerender(view());
+  expect(panel).toHaveStyle({ height: '123px' });
 });

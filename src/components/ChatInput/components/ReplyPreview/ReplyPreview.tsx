@@ -23,7 +23,7 @@ export function ReplyPreview({
       <>
         <strong className={chatInput('summary')}>
           {labels.replyingTo(replyTo.author)}
-        </strong>
+        </strong>{' '}
         <span className={chatInput('summary')} dir="auto">
           {replyTo.excerpt}
         </span>

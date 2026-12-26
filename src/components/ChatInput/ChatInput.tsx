@@ -1,34 +1,34 @@
 import * as React from 'react';
-import {
-  Composer,
-  fieldFocus,
-  useFieldEntry,
-} from '../../shared/focus/index.js';
+import { useLayout } from '../../shared/hooks/useLayout.js';
+import { fieldFocus } from '../../shared/focus/index.js';
 import { formatFileSize as defaultSize } from '../../shared/attachments/utils/file.js';
 import { chatInput } from './chat-input/chat-input.js';
 import { AttachmentPreview } from './attachments/components/AttachmentPreview/AttachmentPreview.js';
 import { ReplyPreview } from './components/ReplyPreview/ReplyPreview.js';
 import { useSubmission } from './hooks/useSubmission.js';
+import { useReplyDraft } from './hooks/useReplyDraft.js';
 import { useComposerKeyboard } from './hooks/useComposerKeyboard.js';
 import { FilePicker } from './attachments/components/FilePicker/FilePicker.js';
 import { useAttachments } from './attachments/hooks/useAttachments.js';
 import { defaultLabels } from './constants/labels.js';
 import { ActionButton } from './components/ActionButton/ActionButton.js';
-import type { ChatInputProps, SendButtonRenderProps } from './types/common.js';
-
-const useLayout =
-  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
+import type {
+  ChatInputProps,
+  ChatInputComponent,
+  SendButtonRenderProps,
+} from './types/common.js';
 
 export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
-  (
-    {
-      value,
+  (props, ref) => {
+    const {
+      'value': controlledValue,
+      defaultValue = '',
       onValueChange,
       onSend,
       'error': hostError,
       sendLabel = 'Send',
       'labels': overrides,
-      replyTo,
+      'replyTo': controlledQuote,
       onClearReply,
       withAttachments,
       attachment,
@@ -47,7 +47,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       className,
       autoFocus = false,
       disabled,
-      readOnly,
+      'readOnly': staticField,
       onChange,
       onKeyDown,
       onCompositionStart,
@@ -55,17 +55,18 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       'aria-describedby': describedBy,
       'aria-invalid': invalid,
       ...rest
-    },
-    ref,
-  ) => {
+    } = props;
+    const controlled = controlledValue !== undefined;
+    const readOnly = staticField || (controlled && !onValueChange && !onChange);
+    const [draft, setDraft] = React.useState(controlled ? '' : defaultValue);
+    if (controlled && draft) setDraft('');
+    const revision = React.useRef(0);
+    useLayout(() => {
+      revision.current++;
+    }, [controlled]);
+    const value = controlledValue ?? draft;
     const root = React.useRef<HTMLDivElement>(null);
     const field = React.useRef<HTMLTextAreaElement>(null);
-    const composer = React.useContext(Composer);
-    useFieldEntry(
-      composer,
-      field,
-      !disabled && !rest.hidden && (rest.tabIndex ?? 0) >= 0,
-    );
     const sendButton = React.useRef<HTMLButtonElement>(null);
     const errorId = React.useId();
     const replyId = React.useId();
@@ -92,6 +93,14 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     const labels = { ...defaultLabels, ...overrides };
     const { submission, pending, submit, clearFailure } = useSubmission(onSend);
     const locked = Boolean(disabled || readOnly || pending);
+    const controlsReply = 'replyTo' in props;
+    const reply = useReplyDraft(field, {
+      controlled: controlsReply,
+      hidden: rest.hidden,
+      keyboard: !disabled && (rest.tabIndex ?? 0) >= 0,
+      locked,
+    });
+    const replyTo = controlsReply ? controlledQuote : reply.quote;
     const files = useAttachments(
       {
         withAttachments,
@@ -106,6 +115,35 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       locked,
       root,
     );
+    React.useEffect(() => {
+      const node = field.current;
+      const form = node?.form;
+      if (!node || !form) return;
+      const reset = (event: Event) => {
+        // React delegates onReset to the root. A microtask can run between
+        // native listeners, before the host has had a chance to cancel reset.
+        const initialRevision = revision.current;
+        setTimeout(() => {
+          if (
+            field.current !== node ||
+            node.form !== form ||
+            revision.current !== initialRevision ||
+            event.defaultPrevented ||
+            pending
+          )
+            return;
+          clearFailure();
+          if (!controlled) {
+            setDraft(defaultValue);
+            if (value !== defaultValue) onValueChange?.(defaultValue);
+          }
+          files.sent();
+          reply.clear();
+        });
+      };
+      form.addEventListener('reset', reset);
+      return () => form.removeEventListener('reset', reset);
+    });
     const failure = files.drafts.find((draft) => draft.state === 'failed');
     function showFailure() {
       if (!failure) return;
@@ -152,13 +190,22 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     function send() {
       if (!canSend || composing.current) return;
       field.current?.focus({ preventScroll: true });
+      const sentAt = revision.current;
       submit(
         {
           text: value,
           ...(replyTo && { replyToId: replyTo.id }),
           ...files.payload,
         },
-        files.sent,
+        () => {
+          if (!field.current) return;
+          files.sent();
+          reply.clear();
+          if (!controlled && value && revision.current === sentAt) {
+            setDraft('');
+            onValueChange?.('');
+          }
+        },
       );
     }
 
@@ -201,7 +248,14 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             replyTo={replyTo}
             labels={labels}
             disabled={locked}
-            onRemove={draftAction(onClearReply)}
+            onRemove={draftAction(
+              controlsReply
+                ? onClearReply
+                : () => {
+                    reply.clear();
+                    onClearReply?.();
+                  },
+            )}
             render={renderReply}
           />
         )}
@@ -212,7 +266,11 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
           >
             {files.drafts.map((draft, index) => (
               <AttachmentPreview
-                key={draft.state === 'ready' ? 'file-' + draft.file.id : index}
+                key={
+                  draft.state === 'ready'
+                    ? 'file-' + draft.file.id + '-' + index
+                    : index
+                }
                 id={fileId + '-' + index}
                 attachment={draft}
                 localFile={files.payload.files?.[index]}
@@ -249,7 +307,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
         )}
         <textarea
           rows={value.split('\n', 5).length}
-          aria-keyshortcuts={composer ? 'Alt+ArrowUp' : undefined}
+          aria-keyshortcuts={reply.inChat ? 'Alt+ArrowUp' : undefined}
           {...rest}
           {...fieldFocus<HTMLTextAreaElement>(rest)}
           aria-label={
@@ -280,7 +338,9 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             onChange?.(event);
             if (!event.defaultPrevented && !locked) {
               clearFailure();
-              onValueChange(event.currentTarget.value);
+              const next = event.currentTarget.value;
+              if (controlledValue === undefined) setDraft(next);
+              onValueChange?.(next);
             }
           }}
           onKeyDown={handleKeyDown}
@@ -306,6 +366,6 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       </div>
     );
   },
-);
+) as ChatInputComponent;
 
 ChatInput.displayName = 'ChatInput';

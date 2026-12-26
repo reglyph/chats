@@ -1,16 +1,6 @@
 import * as React from 'react';
 import { chatInput } from '../../chat-input/chat-input.js';
-
-export function visible(target: HTMLElement) {
-  if (target.closest('[hidden], [inert]')) return false;
-  if (target.checkVisibility)
-    return target.checkVisibility({ visibilityProperty: true });
-  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-  }
-  return true;
-}
+import { visible } from '../../../../shared/focus/utils/visible.js';
 
 // Only an unambiguous active composer may receive a drop outside its own field.
 function dropTarget(panel: HTMLElement) {

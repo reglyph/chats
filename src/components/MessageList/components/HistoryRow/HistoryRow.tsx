@@ -4,7 +4,9 @@ import { messageList } from '../../message-list/message-list.js';
 import { Message } from '../../../Message/index.js';
 import { MessageAttachments } from '../MessageAttachments/MessageAttachments.js';
 import { QuotePreview } from '../QuotePreview/QuotePreview.js';
+import { excerpt } from '../../../../shared/quotes/excerpt.js';
 import { ReplyButton } from '../ReplyButton/ReplyButton.js';
+import { ReplyActions, replyable } from '../../hooks/useReplies.js';
 import { message as bubble } from '../../../../shared/bem/blocks/message.js';
 
 import type {
@@ -25,12 +27,10 @@ export type Renderers = Pick<
   | 'formatFileSize'
   | 'onRetry'
   | 'onCheckHistory'
-  | 'onReply'
   | 'canReply'
   | 'onOpenQuote'
 > & {
   labels: Required<MessageListLabels>;
-  skipReplies: boolean;
   formatTime: NonNullable<MessageListProps['formatTime']>;
   formatFileSize: NonNullable<MessageListProps['formatFileSize']>;
 };
@@ -58,7 +58,6 @@ export const HistoryRow = React.memo(function HistoryRow({
     formatFileSize,
     onRetry,
     onCheckHistory,
-    onReply,
     canReply,
     onOpenQuote,
   } = options;
@@ -78,40 +77,43 @@ export const HistoryRow = React.memo(function HistoryRow({
       : defaultNode;
   }
 
-  function replyButton(message: ChatMessage) {
-    const { id, type, delivery } = message;
-    if (
-      !onReply ||
-      type === 'system' ||
-      message.unavailable ||
-      delivery === 'sending' ||
-      delivery === 'failed' ||
-      delivery === 'unknown' ||
-      canReply?.(message) === false
-    )
+  function replyButton(actions: ReplyActions | null) {
+    if (!actions || !replyable(message) || canReply?.(message) === false)
       return null;
 
+    const files = message.text.trim() ? '' : excerpt('', message);
     const buttonProps = {
       'type': 'button' as const,
       'data-rg-reply': '',
-      'tabIndex': options.skipReplies ? -1 : undefined,
+      'disabled': actions.disabled,
+      'tabIndex': actions.skipReplies ? -1 : undefined,
       'className': bubble('reply'),
       'title': labels.reply,
       'aria-label': labels.reply,
-      'aria-describedby': message.text ? bodyId : undefined,
-      'onClick': () => onReply(id),
+      'aria-describedby': files || message.text.trim() ? bodyId : undefined,
+      'onClick': (event: React.MouseEvent<HTMLButtonElement>) =>
+        actions.onReply(message, event),
     };
     const defaultNode = <ReplyButton {...buttonProps} />;
-    return renderReplyButton
+    const button = renderReplyButton
       ? renderReplyButton({ message, buttonProps, defaultNode })
       : defaultNode;
+    return files && button ? (
+      <>
+        <span id={bodyId} hidden>
+          {files}
+        </span>
+        {button}
+      </>
+    ) : (
+      button
+    );
   }
 
   const { id, type, author, text, createdAt, delivery } = message;
   const canRetry =
     (delivery === 'failed' && message.retryable !== false) ||
     (delivery === 'unknown' && message.retryable === true);
-  const reply = replyButton(message);
   const time = type !== 'system' && (
     <Message.Time dateTime={createdAt}>{formatTime(createdAt)}</Message.Time>
   );
@@ -138,7 +140,7 @@ export const HistoryRow = React.memo(function HistoryRow({
           render={renderAttachment}
         />
       )}
-      <Message.Body id={reply && text ? bodyId : undefined}>
+      <Message.Body id={text.trim() && replyable(message) ? bodyId : undefined}>
         {message.unavailable ? (
           labels.messageUnavailable
         ) : (
@@ -149,12 +151,18 @@ export const HistoryRow = React.memo(function HistoryRow({
           </BodyRenderer.Consumer>
         )}
       </Message.Body>
-      {((meta != null && meta !== false) || reply) && (
-        <Message.Meta>
-          {meta}
-          {reply}
-        </Message.Meta>
-      )}
+      <ReplyActions.Consumer>
+        {(actions) => {
+          const reply = replyButton(actions);
+          if ((meta == null || meta === false) && !reply) return null;
+          return (
+            <Message.Meta>
+              {meta}
+              {reply}
+            </Message.Meta>
+          );
+        }}
+      </ReplyActions.Consumer>
       {canRetry && onRetry && (
         <button
           type="button"
