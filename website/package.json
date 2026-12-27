@@ -36,7 +36,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@babel/parser": "^7.29.21",
-    "@babel/types": "^7.29.20",
+    "@babel/types": "^8.1.8",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
