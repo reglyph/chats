@@ -11,21 +11,24 @@ with one script tag.
 
 ## Quick start
 
-Install the package in your app directory.
+Install the stable release in your app directory.
 
 ```sh
 npm install @reglyph/chats
 ```
 
+To try the latest beta from `develop`, use `npm install @reglyph/chats@beta`.
+
 Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and an
-ESM bundler with CSS support. See [installation](https://docs.reglyph.dev/chats/getting-started/installation/)
-for Node.js requirements and CSS imports.
+ESM bundler with CSS support. The package includes TypeScript declarations.
+See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/#requirements).
 
 ### React
 
-Save this as `LocalChat.tsx` and render `<LocalChat />`. Open the app on
-localhost or over HTTPS so the browser can generate message IDs. Type a
-message and press **Enter**. It appears in the list and the draft clears.
+Save this as `LocalChat.tsx` and render `<LocalChat />` in a client component.
+Open the app on localhost or over HTTPS so the browser can generate message
+IDs. Type a message and press **Enter**. It appears in the list and the
+draft clears. Use **Shift+Enter** for a new line.
 
 ```tsx title="LocalChat.tsx"
 import { useState } from 'react';
@@ -134,10 +137,14 @@ and timestamp and returns the quote. If your API only accepts text, set
 If `saveMessage` throws, the input keeps the draft and shows an error.
 Return `false` from `onSend` to keep the draft and show your own error.
 
-For live data, pass your query's rows to `MessageList` and the mutation's
-`mutateAsync` to `ChatInput`. Update the query cache from a receipt or a
-subscription. Use `value` with `onValueChange` to control the draft yourself.
-Set `conversationId={activeId}` on `ChatContainer` when switching threads.
+For live data, pass your query's rows to `MessageList`, oldest first. Keep
+row IDs stable across retries and confirmations. Use ISO timestamps with
+`Z` or a time zone offset for `createdAt`.
+
+Pass the mutation's `mutateAsync` to `ChatInput` and update the query cache
+from a receipt or a subscription. Use `value` with `onValueChange` to control
+the draft yourself. Set `conversationId={activeId}` on `ChatContainer` when
+switching threads.
 
 Set `height` in pixels or CSS units to give the history a scroll area. For
 thousands of rows, try [`<MessageList virtualize messages={messages} />`](https://docs.reglyph.dev/chats/components/message-list/#long-conversations).
@@ -165,12 +172,11 @@ uses a separate API.
 
 ### Standalone support widget
 
-[Copy the script and notices](https://docs.reglyph.dev/chats/html-widget/installation/#copy-the-widget)
-from the installed package's `dist/` directory to your static assets.
+[Copy `widget.js` and `THIRD_PARTY_NOTICES.txt`](https://docs.reglyph.dev/chats/html-widget/installation/#copy-the-widget)
+from `node_modules/@reglyph/chats/dist/` to your public directory.
 Serve the host page over HTTPS (or localhost during development). The
-widget needs `crypto.randomUUID()` to send. Serve `widget.js` at the
-URL below and point `data-api` at your
-[support API](https://github.com/reglyph/chats/blob/master/website/src/content/docs/html-widget/http-api.md).
+widget needs `crypto.randomUUID()` to send. If you serve that directory
+at the site root, add this script to your HTML.
 
 ```html
 <script
@@ -181,10 +187,12 @@ URL below and point `data-api` at your
 ></script>
 ```
 
-The script includes React and its own styles. Opening the panel starts a
-session and loads the conversation. Send a test message and verify the
-request reaches your server. To use different endpoints, mount the
-widget with a [custom adapter](https://docs.reglyph.dev/chats/html-widget/javascript-api/#connect-a-custom-api).
+The script includes React and its own styles. Set `data-api` to the base
+URL of your [support API](https://docs.reglyph.dev/chats/html-widget/http-api/).
+With the settings above, opening the panel sends `POST /api/support/session`
+and then loads the conversation. Send a test message and verify the request
+reaches your server. For other endpoints, use a
+[custom adapter](https://docs.reglyph.dev/chats/html-widget/javascript-api/#connect-a-custom-api).
 On sign-out, call `window.ReglyphChats?.get('store')?.destroy()`. Minimizing
 the panel keeps the session and draft.
 

@@ -1,44 +1,126 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import semver from 'semver';
 
 export const name = '@reglyph/chats';
 export const registry = 'https://registry.npmjs.org/';
 
-// package.json sets the first version of each release line. Never reuse
-// a version, including after a rollback of the latest tag.
-export function planRelease(base, metadata, sha) {
-  assert.match(sha, /^[a-f0-9]{40}$/);
+const commit = /^[a-f0-9]{40}$/;
+const betaVersion = /^\d+\.\d+\.\d+-beta\.[1-9]\d*$/;
+
+function increment(messages, stable) {
+  let bump;
+  for (const message of messages) {
+    const header = /^([a-z]+)(?:\([^\r\n()]+\))?(!)?: \S/i.exec(message);
+    if (!header) continue;
+    if (header[2] || /^BREAKING[ -]CHANGE: \S/m.test(message)) {
+      return semver.major(stable) === 0 ? 'minor' : 'major';
+    }
+    const type = header[1].toLowerCase();
+    if (type === 'feat') bump = 'minor';
+    if (type === 'fix' || type === 'perf') bump ??= 'patch';
+  }
+  return bump;
+}
+
+export function planRelease(
+  { base, metadata, sha, branch },
+  cwd = process.cwd(),
+) {
+  assert.match(sha, commit);
+  assert(branch === 'develop' || branch === 'master', 'Unknown release branch');
   assert(
     semver.valid(base) === base && !semver.prerelease(base),
     'Expected a stable version',
   );
   assert.equal(metadata.name, name);
   const versions = metadata.versions;
-  const latest = metadata['dist-tags']?.latest;
-  assert(latest && Object.hasOwn(versions, latest), 'Missing latest version');
-  const stable = semver.maxSatisfying(Object.keys(versions), '*');
-  assert(stable, 'No stable release in the registry');
-  const existing = Object.keys(versions).find(
-    (version) =>
-      versions[version].gitHead === sha && semver.satisfies(version, '*'),
-  );
-  if (existing) return { version: existing, publish: false };
-
-  // An explicit version above every release also permits a reviewed fix after rollback.
-  if (semver.gt(base, stable)) return { version: base, publish: true };
-  assert.equal(
-    stable,
-    latest,
-    'Latest was moved. Review the rollback before publishing.',
-  );
+  const tags = metadata['dist-tags'];
   assert(
-    semver.major(base) === semver.major(stable) &&
-      semver.minor(base) === semver.minor(stable),
-    'This release line is older than npm latest',
+    tags?.latest && Object.hasOwn(versions, tags.latest),
+    'Missing latest version',
   );
-  return {
-    version: semver.inc(stable, 'patch'),
-    publish: true,
-    previous: versions[stable].gitHead,
-  };
+  const all = Object.keys(versions);
+  const stable = semver.maxSatisfying(all, '*');
+  assert(stable, 'No stable release in the registry');
+  const beta = branch === 'develop';
+  const tag = beta ? 'beta' : 'latest';
+  const published = all.find(
+    (v) =>
+      versions[v].gitHead === sha &&
+      (semver.satisfies(v, '*') || (beta && betaVersion.test(v))),
+  );
+  if (published)
+    return { publish: false, reason: 'Already published ' + published };
+
+  const manual = semver.gt(base, stable);
+  if (!manual) {
+    assert.equal(
+      stable,
+      tags.latest,
+      'Latest was moved. Review the rollback before publishing.',
+    );
+  }
+  if (semver.major(stable) === 0 && semver.major(base) > 0) {
+    assert.equal(
+      base,
+      '1.0.0',
+      'The first stable major must be an explicit 1.0.0',
+    );
+  }
+
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  const previous = versions[stable].gitHead;
+  assert.match(previous, commit, 'Missing stable gitHead');
+  if (!beta) git('merge-base', '--is-ancestor', previous, sha);
+
+  const betas = all
+    .filter((v) => betaVersion.test(v) && semver.valid(v))
+    .sort(semver.rcompare);
+  const last = beta && betas[0];
+  const pending = last && semver.gt(last, stable);
+  const exclude = [];
+  if (last) {
+    const head = versions[last].gitHead;
+    assert.match(head, commit, 'Missing beta gitHead');
+    if (pending) {
+      // Do not move an active beta line backwards on a stale workflow retry.
+      git('merge-base', '--is-ancestor', head, sha);
+    }
+    // A squash release on master may have a different SHA from its beta.
+    exclude.push('^' + head);
+  }
+
+  // Inspect the entire unpublished batch, including commits from failed runs.
+  const messages = git(
+    'log',
+    '-z',
+    '--format=%B',
+    '--right-only',
+    '--cherry-pick',
+    previous + '...' + sha,
+    ...exclude,
+  ).split('\0');
+  const bump = increment(messages, stable);
+  const line = pending && last.split('-')[0];
+  if (!bump && !(manual && (!line || semver.gt(base, line)))) {
+    return { publish: false, reason: 'No release changes' };
+  }
+
+  let version = bump ? semver.inc(stable, bump) : base;
+  if (semver.gt(base, version)) version = base;
+  if (beta) {
+    // A fix following a feature stays on the same minor preview.
+    if (line && semver.gt(line, version)) version = line;
+    const prefix = version + '-beta.';
+    const current = betas.find((v) => v.startsWith(prefix));
+    const sequence = current ? Number(current.slice(prefix.length)) + 1 : 1;
+    assert(Number.isSafeInteger(sequence), 'Invalid beta sequence');
+    version = prefix + sequence;
+  }
+  assert(
+    semver.valid(version) && !Object.hasOwn(versions, version),
+    'Invalid or occupied version',
+  );
+  return { publish: true, version, tag };
 }

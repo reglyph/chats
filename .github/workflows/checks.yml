@@ -2,14 +2,14 @@ name: Checks
 
 on:
   pull_request:
-  push:
-    branches: [develop]
   workflow_call:
     outputs:
       publish:
         value: ${{ jobs.build.outputs.publish }}
       version:
         value: ${{ jobs.build.outputs.version }}
+      tag:
+        value: ${{ jobs.build.outputs.tag }}
       integrity:
         value: ${{ jobs.build.outputs.integrity }}
 
@@ -79,6 +79,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.pack.outputs.version }}
       integrity: ${{ steps.pack.outputs.integrity }}
     steps:
@@ -94,10 +95,10 @@ jobs:
       - run: npm run test:release
       - name: Choose an unused npm version for this commit
         id: plan
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'reglyph/chats'
+        if: github.event_name == 'push' && github.repository == 'reglyph/chats'
         run: node scripts/package/plan.mjs
       - name: Stamp the library and widget in the temporary checkout
-        if: steps.plan.outputs.version != ''
+        if: steps.plan.outputs.publish == 'true'
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
@@ -108,7 +109,9 @@ jobs:
         run: npm run pack:release
       - name: Check npm publication without uploading
         if: steps.plan.outputs.publish == 'true'
-        run: npm publish ./npm-package/*.tgz --ignore-scripts --dry-run --access public
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: npm publish ./npm-package/*.tgz --ignore-scripts --dry-run --access public --tag "$TAG"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: npm-package

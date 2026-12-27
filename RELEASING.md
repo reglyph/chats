@@ -148,10 +148,11 @@ or focus regressions before release.
    `gitHead` and public registry settings. It uploads only if the version
    is absent, with an explicit tag. It then verifies the tag, integrity
    and commit in one registry response. A beta must preserve `latest`.
-3. Registry visibility can lag. The job retries reads for up to ten
-   minutes. If verification times out, inspect the exact version and both
-   tags before retrying the failed job. If the artifact expired, rerun
-   the full workflow. Investigate any mismatch before further publication.
+3. Registry visibility can lag. The job polls the registry for up to ten
+   minutes without repeating the upload. If verification times out, inspect
+   the exact version and both tags before retrying the failed job. If the
+   artifact expired, rerun the full workflow. Investigate any mismatch
+   before further publication.
 
 ### Verify the exact version and provenance
 
