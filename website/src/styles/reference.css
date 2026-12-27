@@ -18,7 +18,8 @@
 .component-heading,
 .component-heading nav,
 .component-heading nav a,
-.example-footer :is(summary, a) {
+.example-footer > a,
+.example-footer summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -34,7 +35,8 @@
 }
 
 .component-heading nav a,
-.example-footer :is(summary, a) {
+.example-footer > a,
+.example-footer summary {
   color: var(--sl-color-text);
   font-size: 0.8125rem;
   font-weight: 630;
@@ -137,8 +139,15 @@
   height: 2.75rem;
 }
 
-.example-footer :is(summary, a):hover {
+.example-footer > a:hover,
+.example-footer summary:hover {
   color: var(--sl-color-text-accent);
+}
+
+.example-asset {
+  padding: 0 1rem 0.75rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
 .example-footer .expressive-code pre {
@@ -149,7 +158,6 @@
 }
 
 .sl-markdown-content:has(.reference-example) {
-  container: reference / inline-size;
   font-size: 0.9375rem;
 }
 
@@ -200,7 +208,7 @@
 .sl-markdown-content:has(.reference-example) th:nth-child(2) {
   width: 27%;
 }
-.sl-markdown-content:has(.reference-example) th:nth-child(3) {
+.sl-markdown-content:has(.reference-example) th:nth-child(3):not(:last-child) {
   width: 15%;
 }
 
@@ -231,45 +239,73 @@
 }
 
 @container reference (max-width: 39rem) {
-  .sl-markdown-content:has(.reference-example) table,
-  .sl-markdown-content:has(.reference-example) tbody {
+  .sl-markdown-content table[data-layout] {
     display: block;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.7rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+
+    tbody {
+      display: block;
+      margin: 0;
+    }
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    tbody tr {
+      display: grid;
+      gap: 0.25rem 0.5rem;
+      padding: 0.85rem;
+      margin: 0;
+    }
+    tr + tr {
+      border-top: 1px solid var(--sl-color-hairline);
+    }
+    td {
+      padding: 0;
+      border: 0;
+      margin: 0;
+    }
   }
-  .sl-markdown-content:has(.reference-example) thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+
+  .sl-markdown-content table[data-layout='guide'] {
+    tbody tr {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+    td::before {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: var(--sl-color-gray-2);
+    }
   }
-  .sl-markdown-content:has(.reference-example) tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem 0.5rem;
-    padding: 0.85rem;
-  }
-  .sl-markdown-content:has(.reference-example) tr + tr {
-    border-top: 1px solid var(--sl-color-hairline);
-  }
-  .sl-markdown-content:has(.reference-example) td {
-    padding: 0;
-    border: 0;
-    margin: 0;
-  }
-  .sl-markdown-content:has(.reference-example) td:nth-child(2),
-  .sl-markdown-content:has(.reference-example) td:nth-child(4) {
-    grid-column: 1 / -1;
-  }
-  .sl-markdown-content:has(.reference-example) td:nth-child(3) {
-    grid-row: 1;
-    grid-column: 2;
-    font-size: 0.76rem;
-    max-width: 8rem;
-    text-align: end;
-  }
-  .sl-markdown-content:has(.reference-example)
+
+  .sl-markdown-content table[data-layout='props'] {
+    tbody tr {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    td:nth-child(2),
+    td:nth-child(4) {
+      grid-column: 1 / -1;
+    }
+    td:nth-child(3) {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: 0.76rem;
+      max-width: 8rem;
+      text-align: end;
+    }
     td:nth-child(3):has(code)::before {
-    content: 'Default ';
+      content: 'Default ';
+    }
   }
 }
 

@@ -38,6 +38,11 @@ export function Conversation({
   commit,
   ...bindings
 }: ConversationProps) {
+  const composer = useComposer(commit);
+  return renderChat({ ...bindings, ...composer });
+}
+
+function useComposer(commit: ConversationProps['commit']) {
   const [draft, setText] = useState('');
   const [error, setError] = useState('');
 
@@ -53,5 +58,5 @@ export function Conversation({
     return accepted;
   }
 
-  return renderChat({ ...bindings, draft, setDraft, send, error });
+  return { draft, setDraft, send, error };
 }

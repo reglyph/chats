@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { ChatInput } from '@reglyph/chats';
+import {
+  ChatInput,
+  type SendPayload,
+  type SendButtonRenderProps,
+} from '@reglyph/chats';
 import { type ThreadProps } from '../../types/thread';
 
 export function ThreadComposer({
@@ -8,19 +12,28 @@ export function ThreadComposer({
   autoFocus,
   send,
 }: Pick<ThreadProps, 'config' | 'layout' | 'autoFocus' | 'send'>) {
-  const [draft, setDraft] = useState('');
+  const composer = useThreadDraft(send);
   const props = layout.input({
     autoFocus,
     attachments: config.attachments,
     disabled: config.disabled,
-    draft,
-    setDraft,
-    send: (payload) => {
-      send(payload);
-      setDraft('');
-    },
-    renderSendButton: ({ buttonProps, defaultNode }) =>
-      buttonProps.disabled ? null : defaultNode,
+    ...composer,
+    renderSendButton,
   });
   return <ChatInput {...props} />;
+}
+
+function useThreadDraft(commit: ThreadProps['send']) {
+  const [draft, setDraft] = useState('');
+
+  function send(payload: SendPayload) {
+    commit(payload);
+    setDraft('');
+  }
+
+  return { draft, setDraft, send };
+}
+
+function renderSendButton({ buttonProps, defaultNode }: SendButtonRenderProps) {
+  return buttonProps.disabled ? null : defaultNode;
 }

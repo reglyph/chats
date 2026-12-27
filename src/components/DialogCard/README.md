@@ -5,13 +5,16 @@ A conversation button with a last-message preview, presence and unread count.
 ## Usage
 
 ```tsx
-import { DialogCard } from '@reglyph/chats';
+import { DialogCard, type DialogSummary } from '@reglyph/chats';
 
-<DialogCard
-  item={{ id: 'a', title: 'Alex', preview: 'Pickup at six', unreadCount: 2 }}
-  active={activeId === 'a'}
-  onSelect={select}
-/>;
+const item: DialogSummary = {
+  id: 'a',
+  title: 'Alex',
+  preview: 'Pickup at six',
+  unreadCount: 2,
+};
+
+<DialogCard item={item} active={activeId === item.id} onSelect={select} />;
 ```
 
 Keep the contents non-interactive. To use a link instead of a button, provide `renderCard` on [DialogList](../DialogList/README.md).

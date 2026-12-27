@@ -8,8 +8,10 @@ With `data-api="/api/support"`, the first request goes to
 `POST /api/support/session`. All successful responses must be JSON objects
 except file downloads. The widget rejects redirects.
 
-The built-in adapter retries sends with the original `clientId`. If your
-service cannot deduplicate writes or uses a different response format, use a
+When a visitor chooses **Retry** on a failed message, the built-in adapter
+resends the original payload with the same `clientId`. **Check history** looks
+for confirmation without repeating the write. If your service cannot
+deduplicate writes or uses a different response format, use a
 [custom adapter](/html-widget/javascript-api/#connect-a-custom-api).
 
 ## Open a session
@@ -49,9 +51,13 @@ For an empty conversation, return a valid starting cursor.
 { "items": [], "before": null, "after": "0" }
 ```
 
-Polling starts at the first page's `after`. The widget keeps polling while
-minimized and pauses when the tab is hidden. Each event response must include
+Polling starts at the first page's `after`. Each event response must include
 the cursor for the last change it covers, even when `items` is empty.
+
+The widget polls immediately and then every 1.2 seconds while
+connected. A retryable event failure triggers up to two automatic retries,
+after 2.4 and then 4.8 seconds. If both fail, updates pause until a manual
+retry. Minimized panels keep polling. Hidden tabs pause polling.
 
 The widget queues the latest visible read target while a previous receipt
 is pending. It skips a queued message if an event withdraws it. A failure
@@ -65,7 +71,8 @@ marker monotonic.
 
 `POST /dialogs/:id/messages` accepts `{ clientId, text }` with optional
 `replyToId` and file IDs. Return the saved message directly. Use the same
-record format in history and events.
+record format in history and events. The widget editor limits text to
+4,000 UTF-16 code units. Validate incoming requests on your server.
 
 ```json
 {
@@ -80,12 +87,22 @@ record format in history and events.
 }
 ```
 
+### Message fields
+
+- Send `text` in the request and return `body` in the saved row. Every
+  available message requires a string `body`. Use `""` for a file without
+  a caption. A text-only message needs at least one non-whitespace character.
+- Use nonempty string IDs and a valid timestamp such as the ISO string
+  above. Omit optional fields when absent. For example, `replyTo: null`,
+  `attachment: null` and `attachments: []` fail validation. A malformed
+  record can make the whole page fail with `INVALID_RESPONSE`.
 - Match a send to the authenticated `senderId`, conversation and `clientId`.
   Return the existing record for a repeat of the same request. Reject a
   different payload with the same key. Echo `clientId` on confirmations and
   subsequent updates so a polling response can confirm a pending send.
 - Assign each message a stable `id` and a positive integer `seq` for its
-  position. Increment the positive integer `version` on each revision,
+  position. Keep numeric counters within JavaScript's safe integer range.
+  Increment the positive integer `version` on each revision,
   including delivery changes. Every record needs `delivery` set to `sent`,
   `delivered` or `seen`.
 - For a reply, resolve `replyToId` within the conversation. Include
@@ -93,6 +110,9 @@ record format in history and events.
   sender ID as `author`. If the original is removed, return
   `{ id, state: 'unavailable' }` for the quote and `unavailable: true` on
   the original. Remove inaccessible text and files from both responses.
+  Reserve `unavailable` for revoked content. It hides the original and
+  quotes that refer to it. An original outside the current page can
+  still have a valid quote.
 
 ## Enable attachments
 
@@ -108,12 +128,18 @@ To show the picker, add `filePolicy` to the session response.
 }
 ```
 
+Use a nonempty list of exact MIME types. The widget compares each entry
+with `File.type` case-sensitively. Patterns like `image/*` and extensions
+like `.png` do not match `image/png`. Use positive safe integers for
+`maxBytes`, `maxFiles` and file sizes. The default count is one.
+
 1. Accept one multipart field named `file` per
    `POST /dialogs/:id/attachments`. Validate the file and return
    `{ id, kind, name, size }` with `kind` set to `image` or `file` and
    `size` in bytes.
 2. With `maxFiles` above one, a send includes ordered `attachmentIds`.
-   Return matching descriptors in `attachments`, in the same order. For
+   Return a nonempty `attachments` array with unique IDs in that order.
+   Use only one of `attachment` and `attachments` on a record. For
    `maxFiles: 1` or an omitted count, use `attachmentId` and `attachment`.
    Allow an empty caption for file messages.
 3. Serve file bytes at `GET /dialogs/:id/attachments/:fileId` with the
@@ -130,7 +156,8 @@ or receiving a document while minimized does not fetch document bytes.
 When you activate **Load file** with the keyboard, focus stays in the chat
 while the file loads. It moves to **Open** on success or **Retry download**
 after a temporary failure. If you move to the message field or another
-control, focus stays there. **Escape** still minimizes the chat.
+control, focus stays there. From history, **Escape** returns to the
+composer. Press **Escape** there to minimize the panel.
 
 For `kind: 'image'`, previews load when visible. Images larger than 32 MiB
 require a click. Each conversation runs up to three downloads at once.

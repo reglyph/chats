@@ -20,21 +20,31 @@ import { ChatInput, type SendPayload } from '@reglyph/chats';
 type Props = { commit: (payload: SendPayload) => boolean };
 
 export function Composer({ commit }: Props) {
-  const [error, setError] = useState('');
+  const { error, clearError, sendMessage } = useMessageQueue(commit);
 
   return (
-    <ChatInput
-      error={error}
-      onValueChange={() => setError('')}
-      onSend={(payload) => {
-        if (!commit(payload)) {
-          setError('Could not queue this message. Try again.');
-          return false;
-        }
-        setError('');
-      }}
-    />
+    <ChatInput error={error} onValueChange={clearError} onSend={sendMessage} />
   );
+}
+
+function useMessageQueue(commit: Props['commit']) {
+  const [error, setError] = useState('');
+
+  function clearError() {
+    setError('');
+  }
+
+  function sendMessage(payload: SendPayload) {
+    if (!commit(payload)) {
+      setError('Could not queue this message. Try again.');
+      return false;
+    }
+
+    clearError();
+    return true;
+  }
+
+  return { error, clearError, sendMessage };
 }
 ```
 
@@ -70,7 +80,9 @@ npm --prefix examples/tanstack-ws test
 ```
 
 The [test](https://github.com/reglyph/chats/blob/master/examples/tanstack-ws/test.mjs)
-first drops a WebSocket receipt after the server saves a message. The matching
+first simulates a history outage on an open WebSocket and checks that
+**Retry** restores the history. It then drops a WebSocket receipt after
+the server saves a message. The matching
 broadcast confirms the write. It then drops both frames. The customer retains
 the draft and quote until a retry with the same operation key returns the
 original receipt. A later intentional send with identical text gets a new key.

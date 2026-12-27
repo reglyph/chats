@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useConversation } from './useConversation.js';
 import { ChatHeader } from '../../ChatHeader/index.js';
-import { ChatInput, type SendPayload } from '../../ChatInput/index.js';
+import { ChatInput } from '../../ChatInput/index.js';
 import { MessageList, type ChatMessage } from '../../MessageList/index.js';
 import { ChatContainer, type ChatContainerProps } from '../index.js';
 
@@ -15,27 +15,8 @@ const initial: ChatMessage[] = [
 ];
 
 export function ReplyExample(props: ChatContainerProps) {
-  const [messages, setMessages] = useState(initial);
-  const [payload, setPayload] = useState<SendPayload>();
-
-  function sendMessage(draft: SendPayload) {
-    setPayload(draft);
-    // Simulate the row returned by the server.
-    const original = messages.find((row) => row.id === draft.replyToId);
-    const saved: ChatMessage = {
-      id: String(messages.length),
-      type: 'outgoing',
-      text: draft.text,
-      createdAt: new Date().toISOString(),
-      replyTo: original && {
-        state: 'available',
-        id: original.id,
-        author: original.author?.name ?? 'You',
-        excerpt: original.text,
-      },
-    };
-    setMessages((rows) => [...rows, saved]);
-  }
+  const { messages, sendMessage, payload } = useConversation(initial);
+  const lastDraft = JSON.stringify(payload, null, 2);
 
   return (
     <>
@@ -44,7 +25,7 @@ export function ReplyExample(props: ChatContainerProps) {
         <MessageList messages={messages} />
         <ChatInput onSend={sendMessage} />
       </ChatContainer>
-      <pre data-testid="payload">{JSON.stringify(payload, null, 2)}</pre>
+      <pre data-testid="payload">{lastDraft}</pre>
     </>
   );
 }

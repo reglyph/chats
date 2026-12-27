@@ -314,6 +314,74 @@ test('edits chats.json, keeps the last valid preview and restores the sample', a
   await expect(preview.getByRole('textbox')).toHaveValue('Spare draft');
 });
 
+for (const ids of ['explicit', 'derived']) {
+  test(`inserting an older row keeps the selected reply with ${ids} message IDs`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/?view=chats');
+    const panel = page.getByRole('region', { name: 'Chats', exact: true });
+    const preview = panel.getByRole('region', { name: 'Chats preview' });
+    const field = preview.getByRole('textbox');
+    const history = preview.getByRole('log');
+    await panel.getByRole('button', { name: 'chats.json' }).click();
+    const editor = panel.getByRole('textbox', { name: 'JSON editor' });
+    const edit = async (messages: object[]) => {
+      await editor.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.insertText(
+        JSON.stringify([{ id: 'lee', name: 'Lee', messages }]),
+      );
+    };
+
+    const a = {
+      id: ids === 'explicit' ? 'a' : undefined,
+      minutesAgo: 8,
+      type: 'incoming',
+      text: 'First question',
+    };
+    const b = {
+      id: ids === 'explicit' ? 'b' : undefined,
+      minutesAgo: 2,
+      type: 'incoming',
+      text: 'Other question',
+    };
+    const c = {
+      ...b,
+      id: ids === 'explicit' ? 'c' : undefined,
+      text: 'Selected question',
+    };
+    await edit([a, b, c]);
+    await expect(history.getByText(c.text)).toBeVisible();
+    await field.fill('Only for C');
+    await field.press('Alt+ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(
+      preview.getByRole('button', { name: 'Cancel reply' }),
+    ).toBeVisible();
+    await edit([a, b, ids === 'explicit' ? { ...c, id: b.id } : b]);
+    await expect(panel.getByRole('alert')).toContainText('unique message id');
+    await edit([
+      {
+        ...a,
+        id: ids === 'explicit' ? 'older' : undefined,
+        minutesAgo: 12,
+        text: 'Earlier question',
+      },
+      a,
+      b,
+      c,
+    ]);
+    await expect(history.getByText('Earlier question')).toBeVisible();
+    await expect(field).toHaveValue('Only for C');
+    await field.press('Enter');
+    const sent = history.locator('[data-message-id]').last();
+    await expect(sent).toContainText('Only for C');
+    await expect(sent).toContainText(c.text);
+    await expect(sent).not.toContainText(b.text);
+  });
+}
+
 test('Chats.jsx updates both panes without replacing a conversation or its draft', async ({
   page,
 }) => {
@@ -493,6 +561,10 @@ test('opening a chat focuses its composer without highlighting and Back leaves s
     'outline-style',
     'none',
   );
+  await chats.getByRole('button', { name: 'Back to chats' }).press('Enter');
+  await expect(chats.getByRole('navigation', { name: 'Inbox' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(search).toBeFocused();
 });
 
 test('the inbox applies the autofocus preference only when opening a chat', async ({

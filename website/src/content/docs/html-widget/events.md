@@ -16,6 +16,8 @@ duplicate downloads. The next click reuses the [instance](/html-widget/javascrip
 <button type="button" id="help">Ask about my order</button>
 <p role="status" id="help-status"></p>
 <script>
+  // Capture the nonce while this classic script is running.
+  const widgetNonce = document.currentScript?.nonce;
   const help = document.getElementById('help');
   const feedback = document.getElementById('help-status');
   help.addEventListener('click', () => {
@@ -25,6 +27,7 @@ duplicate downloads. The next click reuses the [instance](/html-widget/javascrip
     help.disabled = true;
     feedback.textContent = 'Loading support…';
     const script = document.createElement('script');
+    if (widgetNonce) script.nonce = widgetNonce;
     script.src = '/widget.js';
     script.dataset.widgetId = 'store';
     script.dataset.api = '/api/support';
@@ -47,16 +50,23 @@ duplicate downloads. The next click reuses the [instance](/html-widget/javascrip
 </script>
 ```
 
-The `load` event means the script ran. Session and message requests start
-on open and can fail independently. For a strict Content Security Policy,
-put the click handler in your existing approved JavaScript bundle.
+Check the instance in the `load` handler. Session and message requests start
+on open and can fail independently.
+
+With a [nonce-based Content Security Policy](/html-widget/configuration/#site-and-api-policies),
+give the script above the nonce for this response. Read it before the click
+because `document.currentScript` is only set while a classic script runs.
+In an ES module, pass the nonce from the host page instead. Set `script.nonce`
+before appending the widget, even with `'strict-dynamic'`. The widget also
+uses it for its shadow stylesheet.
 
 ## Check keyboard behavior
 
 1. In the [standalone example](/demos/widget/), press **Tab** to focus **Open support**.
 2. Press **Enter** or **Space**. The launcher reports `aria-expanded="true"` and focus moves to the panel.
-3. Press **Escape** while focus is inside the widget. The panel closes and focus returns to **Open support**.
-4. Open it again and activate **Close support**. The launcher reports `aria-expanded="false"`.
+3. Focus the message field and press **Alt+↑** to enter the history. Press **Escape** to return to the field.
+4. Press **Escape** again to minimize the panel and return focus to **Open support**.
+5. Open it again and activate **Close support**. The launcher reports `aria-expanded="false"`.
 
 After a keyboard retry of the initial load or a send, focus moves to the
 panel so **Escape** still closes the widget. If the session expires while

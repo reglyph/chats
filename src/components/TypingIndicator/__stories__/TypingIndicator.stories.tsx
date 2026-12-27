@@ -24,14 +24,15 @@ export const Custom: Story = {
 export const Activity: Story = {
   render: function Activity(args) {
     const [active, setActive] = useState(false);
+
+    function toggleTyping() {
+      setActive(!active);
+    }
+
     return (
       <>
         <TypingIndicator {...args}>{active && args.children}</TypingIndicator>
-        <button
-          type="button"
-          aria-pressed={active}
-          onClick={() => setActive(!active)}
-        >
+        <button type="button" aria-pressed={active} onClick={toggleTyping}>
           Simulate typing
         </button>
       </>

@@ -1,5 +1,6 @@
 import type { Attachment } from './attachment.js';
 
+/** One controlled file as it moves from upload to a ready descriptor or a recoverable error. */
 export type DraftAttachment =
   | { state: 'uploading'; name: string; previewUrl?: string }
   | {
@@ -11,6 +12,7 @@ export type DraftAttachment =
     }
   | { state: 'ready'; file: Attachment };
 
+/** A draft passed to onSend. At most one of files, attachmentId and attachmentIds is present. */
 export interface SendPayload {
   /** The original draft, including leading and trailing whitespace. */
   text: string;

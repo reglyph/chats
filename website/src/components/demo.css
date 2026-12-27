@@ -78,34 +78,3 @@
   border-radius: 1rem;
   overflow: hidden;
 }
-
-.rg-example-profile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.rg-example-profile label {
-  display: grid;
-  min-width: 0;
-  gap: 0.25rem;
-  font-weight: 600;
-}
-
-.rg-example-profile input {
-  min-width: 0;
-  outline: none;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--rg-border);
-  border-radius: 0.5rem;
-  background: var(--rg-surface);
-  color: var(--rg-text);
-  font: inherit;
-  font-weight: 400;
-}
-
-.rg-example-profile input:focus-visible {
-  outline: 2px solid var(--docs-brand);
-  outline-offset: 2px;
-}

@@ -14,6 +14,8 @@ save `onAnchorChange` by ID and pass the saved `initialAnchor` on remount.
 This example accepts two histories and a synchronous `enqueue` function
 from your application. Return `true` when the queue accepts the message.
 The parent updates the matching history when the queue changes.
+Keep the switcher outside `ChatContainer` so that changing `conversationId`
+leaves keyboard focus on the selected button.
 
 ```tsx title="Inbox.tsx"
 import { useState } from 'react';
@@ -37,6 +39,29 @@ type Props = {
 
 export function Inbox({ histories, enqueue }: Props) {
   const [active, select] = useState<Thread>('Orders');
+  const { value, error, edit, sendMessage } = useThreadDrafts(active, enqueue);
+
+  return (
+    <>
+      <ThreadTabs active={active} select={select} />
+      <ChatContainer aria-label={active} height={480} conversationId={active}>
+        <ChatHeader heading={active} />
+        <MessageList
+          aria-label={active + ' history'}
+          messages={histories[active]}
+        />
+        <ChatInput
+          value={value}
+          error={error}
+          onValueChange={edit}
+          onSend={sendMessage}
+        />
+      </ChatContainer>
+    </>
+  );
+}
+
+function useThreadDrafts(active: Thread, enqueue: Props['enqueue']) {
   const [drafts, setDrafts] = useState({ Orders: '', Returns: '' });
   const [errors, setErrors] = useState({ Orders: '', Returns: '' });
 
@@ -45,39 +70,44 @@ export function Inbox({ histories, enqueue }: Props) {
     setErrors((all) => ({ ...all, [active]: '' }));
   }
 
+  function sendMessage(draft: SendPayload) {
+    if (!enqueue(active, draft)) {
+      setErrors((all) => ({ ...all, [active]: 'Try again.' }));
+      return false;
+    }
+
+    edit('');
+    return true;
+  }
+
+  return { value: drafts[active], error: errors[active], edit, sendMessage };
+}
+
+type TabProps = { active: Thread; select: (thread: Thread) => void };
+
+function ThreadTabs({ active, select }: TabProps) {
+  function renderTab(thread: Thread) {
+    function activate() {
+      select(thread);
+    }
+
+    return (
+      <button
+        key={thread}
+        type="button"
+        aria-pressed={thread === active}
+        onClick={activate}
+      >
+        {thread}
+      </button>
+    );
+  }
+
+  const tabs = threads.map(renderTab);
   return (
-    <ChatContainer aria-label="Cases" height={480} conversationId={active}>
-      <ChatHeader
-        heading={active}
-        actions={threads.map((thread) => (
-          <button
-            key={thread}
-            type="button"
-            aria-pressed={thread === active}
-            onClick={() => select(thread)}
-          >
-            {thread}
-          </button>
-        ))}
-      />
-      <MessageList
-        aria-label={active + ' history'}
-        messages={histories[active]}
-      />
-      <ChatInput
-        value={drafts[active]}
-        error={errors[active]}
-        onValueChange={edit}
-        onSend={(draft) => {
-          if (!enqueue(active, draft)) {
-            setErrors((all) => ({ ...all, [active]: 'Try again.' }));
-            return false;
-          }
-          edit('');
-          return true;
-        }}
-      />
-    </ChatContainer>
+    <div role="group" aria-label="Cases">
+      {tabs}
+    </div>
   );
 }
 ```

@@ -6,7 +6,7 @@ Link the issue or describe the problem. Explain the effect on public props, type
 
 List the commands you ran, their results and any checks still pending. Use synthetic data. Include before and after images for visual changes.
 
-- [ ] The base branch is correct. A push to `master` can publish to npm.
+- [ ] The base branch and squash title match the intended release (`develop` → `beta`, `master` → `latest`).
 - [ ] A regression test or example covers the changed behavior.
 - [ ] Relevant stories, API tables and release notes are current.
 - [ ] I checked keyboard interaction, narrow layouts and both themes for UI changes.

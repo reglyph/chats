@@ -1,5 +1,39 @@
 import { swapFunctions } from 'astro:transitions/client';
 
+// WebKit can terminate the tab when Astro swaps in a component demo.
+// Cancel preparation so Astro falls back to native document navigation.
+if (
+  navigator.userAgent.includes('AppleWebKit/') &&
+  !navigator.userAgent.includes('Chrome/')
+) {
+  document.addEventListener('astro:before-preparation', (event) => {
+    if (event.from.pathname !== event.to.pathname) event.preventDefault();
+  });
+}
+
+// Code samples and wide tables need a tab stop only while they scroll.
+// ResizeObserver also sees samples revealed by View code and tabs.
+const scrollRegions = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (
+      target.scrollWidth > target.clientWidth + 1 ||
+      target.scrollHeight > target.clientHeight + 1
+    ) {
+      target.setAttribute('tabindex', '0');
+    } else {
+      target.removeAttribute('tabindex');
+    }
+  }
+});
+document.addEventListener('astro:page-load', () => {
+  scrollRegions.disconnect();
+  document
+    .querySelectorAll(
+      'main .expressive-code pre, main .sl-markdown-content table',
+    )
+    .forEach((el) => scrollRegions.observe(el));
+});
+
 function updateCurrentLink(nav: Element, incoming: Element) {
   const active = incoming.querySelector('a[aria-current]');
   const href = active?.getAttribute('href');

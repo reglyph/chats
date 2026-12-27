@@ -26,7 +26,7 @@ export const FirstMessage: Story = {
   },
 };
 export const BuiltInReplies: Story = {
-  args: { height: 400, style: { width: 320 } },
+  args: { height: 400, style: { width: '100%', maxWidth: 320 } },
   render: (args) => <ReplyExample {...args} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Reply' }));

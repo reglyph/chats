@@ -3,6 +3,7 @@ import type { Attachment } from './attachment.js';
 import type { Quote } from './quote.js';
 import type { Delivery } from './delivery.js';
 
+/** A display row in MessageList. Only outgoing rows accept delivery and retryable. */
 export type ChatMessage = {
   /** Stable row key within this conversation, including across retries. */
   id: string;
@@ -13,6 +14,7 @@ export type ChatMessage = {
   attachment?: Attachment;
   /** Ordered files in one message. Takes precedence over attachment. */
   attachments?: readonly Attachment[];
+  /** Saved quote from the server. An unsent draft carries only replyToId. */
   replyTo?: Quote;
   /** Replace the original content with a neutral placeholder. */
   unavailable?: boolean;

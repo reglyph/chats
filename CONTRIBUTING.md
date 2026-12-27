@@ -2,8 +2,8 @@
 
 Start a `feature/<topic>` branch from `develop` and open a pull request
 against `develop`. Use `hotfix/<topic>` from `master` for a production fix
-and bring it back to `develop`. A push to `master` triggers the
-[release workflow](RELEASING.md).
+and bring it back to `develop`. The [release workflow](RELEASING.md) publishes
+eligible changes from `develop` under `beta` and from `master` under `latest`.
 
 Report bugs with a [small reproduction](.github/ISSUE_TEMPLATE/bug_report.md).
 Follow the [private reporting instructions](.github/SECURITY.md) for security issues.
@@ -102,10 +102,20 @@ After setting up the demo, run `npm --prefix examples/tanstack-ws run check`
 and `npm --prefix examples/tanstack-ws test` to verify both transports.
 The test uses Playwright Chromium on a separate local port.
 
-Use the website's Node version for the playground. For dependency changes,
-run `npm audit` and `npm --prefix website audit`. Check both lockfiles.
+Use [the website's Node version and browser setup](website/README.md)
+for the playground. For dependency changes, check all three lockfiles.
+
+```sh
+npm audit
+npm --prefix website audit
+npm --prefix examples/tanstack-ws audit
+```
+
+The CI audit job and Dependabot npm entries cover the root and website.
+Check the TanStack demo separately and record its result in the pull request.
 
 Use Conventional Commits such as `fix(image): preserve the forwarded ref`.
 The hooks run lint and validate the commit message. Describe what changed
 for users and list the tests you ran. Include screenshots for visual changes
-and explain any changes to the public API.
+and explain any changes to the public API. Before merging, check the target
+branch and squash title. Both npm release channels are public.

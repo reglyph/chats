@@ -45,6 +45,30 @@ function App() {
         </p>
       </div>
     );
+  function renderPanel(role: Role) {
+    const title = role === 'customer' ? 'Customer view' : 'Agent view';
+
+    return (
+      <section className="view" key={role} data-role={role}>
+        <div className="role">
+          <h3>{title}</h3>
+          <a href={'/?as=' + role} target="_blank" rel="noreferrer">
+            Open separately ↗
+          </a>
+        </div>
+        <Chat role={role} onSent={setLast} />
+      </section>
+    );
+  }
+
+  const panels = roles.map(renderPanel);
+  const draft = last
+    ? JSON.stringify(last.draft, null, 2)
+    : 'Send a message from either side.';
+  const receipt = last
+    ? JSON.stringify(last.receipt, null, 2)
+    : 'The server assigns the ID and time.';
+
   return (
     <div className={roles.length === 1 ? 'single' : ''}>
       <header className="bar">
@@ -74,19 +98,7 @@ function App() {
         <h2>Order #4821</h2>
         <span>Store pickup</span>
       </div>
-      <div className="panels">
-        {roles.map((role) => (
-          <section className="view" key={role} data-role={role}>
-            <div className="role">
-              <h3>{role === 'customer' ? 'Customer view' : 'Agent view'}</h3>
-              <a href={'/?as=' + role} target="_blank" rel="noreferrer">
-                Open separately ↗
-              </a>
-            </div>
-            <Chat role={role} onSent={setLast} />
-          </section>
-        ))}
-      </div>
+      <div className="panels">{panels}</div>
       <p>
         <a href="/quick" target="_blank" rel="noreferrer">
           Try the README example over HTTP ↗
@@ -95,19 +107,11 @@ function App() {
       <section className="exchange">
         <div>
           <h3>onSend {last && <span>· {last.role}</span>}</h3>
-          <pre>
-            {last
-              ? JSON.stringify(last.draft, null, 2)
-              : 'Send a message from either side.'}
-          </pre>
+          <pre>{draft}</pre>
         </div>
         <div>
           <h3>Server acknowledgement</h3>
-          <pre>
-            {last
-              ? JSON.stringify(last.receipt, null, 2)
-              : 'The server assigns the ID and time.'}
-          </pre>
+          <pre>{receipt}</pre>
         </div>
       </section>
     </div>

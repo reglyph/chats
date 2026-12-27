@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Merge routine updates into develop. A push to master releases to npm.
+  # Routine dependency updates go to develop. See RELEASING.md for release rules.
   - package-ecosystem: npm
     directory: /
     target-branch: develop

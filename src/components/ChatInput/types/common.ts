@@ -35,6 +35,7 @@ export interface ChatInputLabels {
   invalidFile?: (file: File, policy: FilePolicy) => string;
 }
 
+/** Composer options. Use ComponentProps<typeof ChatInput> to preserve the controlled writer check in wrappers. */
 export interface ChatInputProps extends Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
   'value' | 'defaultValue' | 'children' | 'dangerouslySetInnerHTML'
@@ -43,8 +44,13 @@ export interface ChatInputProps extends Omit<
   value?: string;
   /** Initial text when the composer owns the draft. */
   defaultValue?: string;
+  /** Observe text edits and local resets. In controlled mode, update value here or in onChange. */
   onValueChange?: (value: string) => void;
-  /** Return or resolve false to keep the draft. A pending promise locks the composer. */
+  /**
+   * Submit a draft. Return the request Promise to lock the composer until it settles.
+   * False keeps the draft. A throw, rejection or unsuccessful fetch Response also shows sendFailed.
+   * Other resolutions accept the draft. Clear any controlled state in your own handler.
+   */
   onSend: (payload: SendPayload) => boolean | void | Promise<unknown>;
   /** Focus without scrolling or highlighting on mount or when changed to true. */
   autoFocus?: boolean;
@@ -59,10 +65,11 @@ export interface ChatInputProps extends Omit<
   attachment?: DraftAttachment;
   /** Controlled uploads, in selection order. Takes precedence over attachment. */
   attachments?: readonly DraftAttachment[];
-  /** Additional HTTPS origins allowed to provide image previews. */
+  /** Exact HTTPS origins for absolute preview URLs, without a path or trailing slash. */
   trustedAttachmentOrigins?: readonly string[];
   /** Limits for the picker. The host must also validate files on upload. */
   filePolicy?: FilePolicy;
+  /** Select one replacement file. Validate and upload it in the host. */
   onFileSelect?: (file: File) => void;
   /** Append these files to the controlled draft. */
   onFilesSelect?: (files: File[]) => void;

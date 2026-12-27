@@ -6,7 +6,9 @@ import {
   ChatInput,
   MessageList,
   type ChatMessage,
+  type SendPayload,
 } from '@reglyph/chats';
+import { localMessage } from '../../playground/src/data/localMessage';
 import cat from '../../playground/src/assets/cat.svg?url';
 import './live-chat.css';
 
@@ -40,7 +42,27 @@ const accents = [
 
 export default function LiveChat() {
   const [accent, setAccent] = useState(accents[0][1]);
-  const [messages, setMessages] = useState(history);
+  const { messages, sendMessage } = usePreviewMessages();
+
+  function renderAccent([name, value]: string[]) {
+    function chooseAccent() {
+      setAccent(value);
+    }
+
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-label={name}
+        title={name}
+        style={{ color: value }}
+        aria-pressed={accent === value}
+        onClick={chooseAccent}
+      />
+    );
+  }
+
+  const choices = accents.map(renderAccent);
 
   return (
     <div className="live-chat" data-pagefind-ignore="">
@@ -54,43 +76,24 @@ export default function LiveChat() {
           subtitle={<span className="available">Online</span>}
           actions={
             <div className="palette" role="group" aria-label="Chat accent">
-              {accents.map(([name, value]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={name}
-                  title={name}
-                  style={{ color: value }}
-                  aria-pressed={accent === value}
-                  onClick={() => setAccent(value)}
-                />
-              ))}
+              {choices}
             </div>
           }
         />
         <MessageList messages={messages} aria-label="Messages with Alex" />
-        <ChatInput
-          onSend={({ text, replyToId }) => {
-            const original = messages.find((row) => row.id === replyToId);
-            const createdAt = new Date().toISOString();
-            setMessages((rows) => [
-              ...rows,
-              {
-                id: String(rows.length + 1),
-                type: 'outgoing',
-                text,
-                createdAt,
-                replyTo: original && {
-                  id: original.id,
-                  state: 'available',
-                  author: original.type === 'incoming' ? 'Alex Morgan' : 'You',
-                  excerpt: original.text,
-                },
-              },
-            ]);
-          }}
-        />
+        <ChatInput onSend={sendMessage} />
       </ChatContainer>
     </div>
   );
+}
+
+function usePreviewMessages() {
+  const [messages, setMessages] = useState(history);
+
+  function sendMessage(draft: SendPayload) {
+    const message = localMessage(draft, messages, 'Alex Morgan');
+    setMessages((current) => [...current, message]);
+  }
+
+  return { messages, sendMessage };
 }

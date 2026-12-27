@@ -7,6 +7,8 @@ import {
   SupportWidget,
   type ChatMessage,
   type ChatTheme,
+  type Quote,
+  type SendPayload,
 } from '@reglyph/chats';
 
 type Props = { theme?: ChatTheme; variant?: 'default' | 'unread' };
@@ -16,14 +18,8 @@ export default function Support({
   variant = 'default',
 }: Props) {
   const [open, setOpen] = useState(true);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: '1',
-      type: 'incoming',
-      text: 'Your order is ready for pickup.',
-      createdAt: '2026-01-03T08:27:00Z',
-    },
-  ]);
+  const { messages, sendMessage } = useConversation();
+  const unreadCount = variant === 'unread' && !open ? 3 : 0;
 
   return (
     <div style={{ position: 'relative', height: 440 }}>
@@ -32,36 +28,52 @@ export default function Support({
         open={open}
         onOpenChange={setOpen}
         theme={theme}
-        unreadCount={variant === 'unread' && !open ? 3 : 0}
+        unreadCount={unreadCount}
         style={{ '--rg-widget-inset': '4px' }}
       >
         <ChatContainer>
           <ChatHeader heading="Order support" />
           <MessageList messages={messages} />
-          <ChatInput
-            defaultValue="Thanks!"
-            onSend={({ text, replyToId }) => {
-              // Simulate the confirmed row returned by the API.
-              const original = messages.find((row) => row.id === replyToId);
-              const message: ChatMessage = {
-                id: String(messages.length + 1),
-                type: 'outgoing',
-                text,
-                createdAt: new Date().toISOString(),
-                ...(original && {
-                  replyTo: {
-                    id: original.id,
-                    state: 'available',
-                    author: original.type === 'outgoing' ? 'You' : 'Support',
-                    excerpt: original.text,
-                  },
-                }),
-              };
-              setMessages((rows) => [...rows, message]);
-            }}
-          />
+          <ChatInput defaultValue="Thanks!" onSend={sendMessage} />
         </ChatContainer>
       </SupportWidget>
     </div>
   );
 }
+
+function useConversation() {
+  const [messages, setMessages] = useState(initialMessages);
+
+  function sendMessage({ text, replyToId }: SendPayload) {
+    const original = messages.find((row) => row.id === replyToId);
+    const message: ChatMessage = {
+      id: crypto.randomUUID(),
+      type: 'outgoing',
+      text,
+      createdAt: new Date().toISOString(),
+      ...(original && { replyTo: quoteMessage(original) }),
+    };
+
+    setMessages((current) => [...current, message]);
+  }
+
+  return { messages, sendMessage };
+}
+
+function quoteMessage(message: ChatMessage): Quote {
+  return {
+    id: message.id,
+    state: 'available',
+    author: message.type === 'outgoing' ? 'You' : 'Support',
+    excerpt: message.text,
+  };
+}
+
+const initialMessages: ChatMessage[] = [
+  {
+    id: '1',
+    type: 'incoming',
+    text: 'Your order is ready for pickup.',
+    createdAt: '2026-01-03T08:27:00Z',
+  },
+];

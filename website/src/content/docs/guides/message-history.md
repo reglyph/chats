@@ -78,7 +78,8 @@ The list follows new arrivals within 48 CSS pixels of the bottom. Farther
 up, readers see **New messages** and can jump to the latest row. Sending
 a message also returns them to the bottom.
 
-Use `onAtEndChange` to track whether the reader has reached the end.
+Use `onAtEndChange` to track whether the scroll position is within 1 CSS
+pixel of the bottom. The last row may be visible before that point.
 Also check the active conversation, tab visibility and panel visibility
 before sending a read receipt. Repeat the check when the tab becomes
 visible again, even if the scroll position stayed the same.

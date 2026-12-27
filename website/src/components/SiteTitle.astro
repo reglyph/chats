@@ -1,9 +1,14 @@
 ---
+import { version } from '../../../package.json';
+
 const { siteTitle, siteTitleHref, entry } = Astro.locals.starlightRoute;
 ---
 <a class="wordmark" href={siteTitleHref} translate="no">
   <img src="/spark.svg" width="34" height="34" alt="" />
-  {siteTitle}
+  <span class="brand">
+    {siteTitle}
+    <span class="version" data-pagefind-ignore>Docs {version}</span>
+  </span>
 </a>
 <nav class="quick-links" aria-label="Quick links">
   <a href="/getting-started/introduction/" aria-current={entry.id && entry.id !== 'playground' ? 'true' : undefined}>Docs</a>
@@ -23,6 +28,25 @@ const { siteTitle, siteTitleHref, entry } = Astro.locals.starlightRoute;
     font-weight: 800;
     letter-spacing: -.045em;
     text-decoration: none;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    line-height: 1.15;
+  }
+  .version {
+    padding: .18rem .4rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: .4rem;
+    font-size: .73rem;
+    font-weight: 650;
+    letter-spacing: 0;
+    color: var(--sl-color-gray-2);
+  }
+  @media (max-width: 62rem) {
+    .brand { display: grid; gap: .15rem; }
+    .version { border: 0; padding: 0; }
   }
   .quick-links {
     margin-inline: 2rem 1rem;

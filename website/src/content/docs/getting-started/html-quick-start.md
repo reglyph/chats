@@ -3,6 +3,9 @@ title: HTML quick start
 description: Embed a support chat with one script tag and connect it to your API.
 ---
 
+Serve the page over **HTTPS** or use localhost for development. Sending
+requires `crypto.randomUUID()` on the host page, even with a custom adapter.
+
 ## Add one tag
 
 ```sh
@@ -29,7 +32,7 @@ and loads the conversation. For another API format, [mount with a custom adapter
 
 ## Try the panel
 
-Open support below, send a message and press **Escape** to minimize the panel.
+Open support below, send a message and press **Escape** in the message field to minimize the panel.
 The example runs entirely in your browser. Reloading clears the conversation.
 
 <iframe title="Local support chat" src="/demos/widget/" width="100%" height="608"></iframe>
@@ -37,7 +40,8 @@ The example runs entirely in your browser. Reloading clears the conversation.
 ## Connect your server
 
 Use the [HTTP contract](/html-widget/http-api/) to load a session and history,
-then test sending a message and a file. If your endpoints differ, start with
+then [verify your first send](/html-widget/installation/#verify-the-result).
+If your endpoints differ, start with
 the [working in-memory adapter](https://github.com/reglyph/chats/blob/master/website/public/widget-demo.js)
 and replace its methods with your own requests. See [custom adapters](/html-widget/javascript-api/#connect-a-custom-api)
 for the type definitions and lifecycle.

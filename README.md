@@ -11,25 +11,74 @@ with one script tag.
 
 ## Quick start
 
+Install the package in your app directory.
+
 ```sh
 npm install @reglyph/chats
 ```
 
 Use matching `react` and `react-dom` versions (`^18.3.1` or `^19.1.0`) and an
-ESM bundler with CSS support. The package includes TypeScript declarations.
-See the [Node.js requirements](https://docs.reglyph.dev/chats/getting-started/installation/).
-[Upgrading from 0.19](https://docs.reglyph.dev/chats/getting-started/installation/#upgrading-from-019)?
-Replies are enabled by default when the history and composer share a
-`ChatContainer`. Use `withReplies={false}` on `MessageList` until your API
-accepts `replyToId`.
+ESM bundler with CSS support. See [installation](https://docs.reglyph.dev/chats/getting-started/installation/)
+for Node.js requirements and CSS imports.
 
 ### React
 
-Save this as `Chat.tsx` and render `<Chat />`. The example displays messages
-you send in this tab. It expects `POST /api/messages` to return a saved
-`ChatMessage`. To try it without a backend, run the [local demo](#local-demo).
+Save this as `LocalChat.tsx` and render `<LocalChat />`. Open the app on
+localhost or over HTTPS so the browser can generate message IDs. Type a
+message and press **Enter**. It appears in the list and the draft clears.
 
-```tsx
+```tsx title="LocalChat.tsx"
+import { useState } from 'react';
+import {
+  ChatContainer,
+  ChatInput,
+  MessageList,
+  type ChatMessage,
+  type SendPayload,
+} from '@reglyph/chats';
+import '@reglyph/chats/styles.css';
+
+export function LocalChat() {
+  const { messages, sendMessage } = useLocalMessages();
+
+  return (
+    <ChatContainer aria-label="Notes" height={360}>
+      <MessageList messages={messages} withReplies={false} />
+      <ChatInput onSend={sendMessage} />
+    </ChatContainer>
+  );
+}
+
+function useLocalMessages() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  function sendMessage({ text }: SendPayload) {
+    const message: ChatMessage = {
+      id: crypto.randomUUID(),
+      type: 'outgoing',
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((current) => [...current, message]);
+  }
+
+  return { messages, sendMessage };
+}
+```
+
+`ChatInput` manages the draft. The `useLocalMessages` hook keeps sent
+messages in memory until you reload the page.
+[Try replies in the browser](https://docs.reglyph.dev/chats/getting-started/react-quick-start/#try-it-with-sample-messages).
+
+### Connect an HTTP endpoint
+
+Save this as `Chat.tsx` and render `<Chat />`. The `useChatMessages` hook
+adds each [saved message](https://docs.reglyph.dev/chats/guides/connecting-your-api/#saved-messages)
+to this tab's history. To use your own endpoint, change `saveMessage`.
+You can also try the [local demo](#local-demo).
+
+```tsx title="Chat.tsx"
 import { useState } from 'react';
 import {
   ChatContainer,
@@ -42,18 +91,7 @@ import {
 import '@reglyph/chats/styles.css';
 
 export function Chat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  async function sendMessage(draft: SendPayload) {
-    const response = await fetch('/api/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(draft),
-    });
-    if (!response.ok) throw new Error('Could not send message');
-    const saved: ChatMessage = await response.json();
-    setMessages((rows) => [...rows, saved]);
-  }
+  const { messages, sendMessage } = useChatMessages();
 
   return (
     <ChatContainer aria-label="Support" height={420}>
@@ -63,13 +101,38 @@ export function Chat() {
     </ChatContainer>
   );
 }
+
+function useChatMessages() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  async function sendMessage(draft: SendPayload) {
+    const saved = await saveMessage(draft);
+    setMessages((current) => [...current, saved]);
+  }
+
+  return { messages, sendMessage };
+}
+
+async function saveMessage(draft: SendPayload): Promise<ChatMessage> {
+  const response = await fetch('/api/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  });
+
+  if (!response.ok) throw new Error('Could not send message');
+  return response.json();
+}
 ```
 
 Press **Enter** to send or **Shift+Enter** for a new line. Select **Reply**
 to send `{ text, replyToId }` instead of `{ text }`. The server assigns the ID
-and timestamp and returns the quote. The composer clears the draft on success.
-Throw on failure to keep the draft and show the built-in error. Return `false`
-to keep the draft when the app shows its own error.
+and timestamp and returns the quote. If your API only accepts text, set
+`withReplies={false}` on `MessageList`.
+
+`ChatInput` waits for `sendMessage` to finish before clearing the draft.
+If `saveMessage` throws, the input keeps the draft and shows an error.
+Return `false` from `onSend` to keep the draft and show your own error.
 
 For live data, pass your query's rows to `MessageList` and the mutation's
 `mutateAsync` to `ChatInput`. Update the query cache from a receipt or a
@@ -82,7 +145,8 @@ Off-screen pages are absent from browser search and screen readers.
 
 ### Local demo
 
-With Node.js from `.nvmrc`, run the following in a fresh checkout.
+Use the Node.js version in `.nvmrc`. If you already have the repository,
+start at `npm ci` in the project root.
 
 ```sh
 git clone https://github.com/reglyph/chats.git
@@ -103,7 +167,9 @@ uses a separate API.
 
 [Copy the script and notices](https://docs.reglyph.dev/chats/html-widget/installation/#copy-the-widget)
 from the installed package's `dist/` directory to your static assets.
-Serve `widget.js` at the URL below and point `data-api` at your
+Serve the host page over HTTPS (or localhost during development). The
+widget needs `crypto.randomUUID()` to send. Serve `widget.js` at the
+URL below and point `data-api` at your
 [support API](https://github.com/reglyph/chats/blob/master/website/src/content/docs/html-widget/http-api.md).
 
 ```html
@@ -116,18 +182,22 @@ Serve `widget.js` at the URL below and point `data-api` at your
 ```
 
 The script includes React and its own styles. Opening the panel starts a
-session and loads the conversation. To use different endpoints, mount the
+session and loads the conversation. Send a test message and verify the
+request reaches your server. To use different endpoints, mount the
 widget with a [custom adapter](https://docs.reglyph.dev/chats/html-widget/javascript-api/#connect-a-custom-api).
 On sign-out, call `window.ReglyphChats?.get('store')?.destroy()`. Minimizing
 the panel keeps the session and draft.
 
 ## Components and styling
 
+See the [public exports and types](https://docs.reglyph.dev/chats/guides/api-reference/)
+for data contracts, helpers and extension points.
+
 Set `theme="dark"` and `accent="blue"` on `ChatContainer`, override
 [CSS variables](https://docs.reglyph.dev/chats/customization/css-variables/) or
 [use your own stylesheet](https://docs.reglyph.dev/chats/customization/unstyled-mode/).
 For an existing shadcn/ui app, try the [support thread block](https://docs.reglyph.dev/chats/customization/shadcn/)
-with your Button and theme variables.
+with your button styles and theme variables.
 
 <details>
 <summary>Component examples and props</summary>

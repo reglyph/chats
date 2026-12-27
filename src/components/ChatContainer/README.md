@@ -46,7 +46,10 @@ import { ChatContainer, ChatProvider, MessageList } from '@reglyph/chats';
 
 - Pass ISO timestamps with `Z` or an offset. `locale` formats dates, times and
   tooltips. Translate actions and relative headings with `labels`.
-- Nested panels inherit settings. Set `timeZone="default"` to use the browser's
+- Nested panels inherit locale, time zone, date separators, message animation
+  and scrollbar preferences. Pass `theme` and `accent` to each nested panel.
+  A surrounding `SupportWidget` supplies defaults for both.
+- Set `timeZone="default"` to use the browser's
   zone. Unsupported zones also fall back to local time. Invalid locales inherit
   the parent locale.
 - Server rendering uses calendar dates and defaults to UTC. After hydration,
@@ -61,37 +64,64 @@ import { ChatContainer, ChatProvider, MessageList } from '@reglyph/chats';
 
 Use `ChatPopup` for a nonmodal menu or photo preview. Keep its anchor mounted
 so Escape can restore focus. The popup closes on Escape or when the user
-clicks or focuses outside it. A nested control can consume Escape first.
+clicks or focuses outside it. Focusing the anchor alone leaves the popup
+open, so let the trigger toggle it. If your own **Close** button unmounts
+the popup, restore focus to the anchor in that handler.
+
+A nested control can consume Escape first.
 For example, pressing Escape in a search field clears its text before a
 second press closes the popup.
 
 ```tsx
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { ChatPopup } from '@reglyph/chats';
 
 function Actions({ children }: { children: ReactNode }) {
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const { anchor, toggle, dismiss, close } = useActionsPopup();
+
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
-        onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
+        onClick={toggle}
       >
         Actions
       </button>
       {anchor && (
         <ChatPopup
           anchor={anchor}
-          dismiss={() => setAnchor(null)}
+          dismiss={dismiss}
           aria-label="Conversation actions"
         >
           {children}
+          <button type="button" onClick={close}>
+            Close
+          </button>
         </ChatPopup>
       )}
     </>
   );
+}
+
+function useActionsPopup() {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    setAnchor(anchor ? null : event.currentTarget);
+  }
+
+  function dismiss() {
+    setAnchor(null);
+  }
+
+  function close() {
+    dismiss();
+    anchor?.focus({ preventScroll: true });
+  }
+
+  return { anchor, toggle, dismiss, close };
 }
 ```
 

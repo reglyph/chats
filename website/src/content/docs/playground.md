@@ -11,6 +11,7 @@ it in the **…** menu and switch between contacts to try separate drafts.
 Selecting a conversation puts the caret in the message field. Turn off
 **Focus input on open** in **Customize** to disable this. On a narrow
 screen, **Back to chats** returns to the list without focusing search.
+Use the keyboard to activate it, then press **Tab** to focus search.
 <a href="/demos/playground/" target="_blank" rel="noopener">Open the full editor in a new tab ↗</a>
 
 <iframe title="Reglyph Chats live editor" src="/demos/playground/" width="100%" height="840"></iframe>
@@ -34,8 +35,13 @@ Turning off **Attachments** clears unsent files in this inbox. Try
 **Disable input** to see how an unavailable composer looks. **Reset** restores
 these settings without changing the conversation.
 
+The demo supplies the selected theme and accent to both `ChatContainer`
+elements in `Chats.jsx`. When composing your own inbox,
+[pass those settings to each panel](/customization/themes/).
+
 Edit `chats.json` to change the contacts or their histories. Each contact needs
-a unique `id`, a `name` and a `messages` array. Use `photo` from 0 to 8 or omit
+a unique `id`, a `name` and a `messages` array. The file accepts 1–100
+contacts and up to 65,536 UTF-16 code units. Use `photo` from 0 to 8 or omit
 it for initials. The list preview comes from the newest message. A smaller
 `minutesAgo` places a message closer to the time you opened the example.
 
@@ -47,14 +53,23 @@ it for initials. The list preview comes from the newest message. A smaller
     "online": true,
     "pinned": true,
     "messages": [
-      { "minutesAgo": 8, "type": "outgoing", "text": "Lunch at noon?" },
-      { "minutesAgo": 2, "type": "incoming", "text": "Same table?" }
+      {
+        "id": "m1",
+        "minutesAgo": 8,
+        "type": "outgoing",
+        "text": "Lunch at noon?"
+      },
+      { "id": "m2", "minutesAgo": 2, "type": "incoming", "text": "Same table?" }
     ]
   }
 ]
 ```
 
-Keep a contact's ID to preserve its draft while editing. If the JSON is
+Keep a contact's ID to preserve its draft. Give each message a unique
+string `id` within that chat and keep it when inserting or moving rows.
+Leave `local-` for messages sent in the preview. For older JSON without IDs
+the editor uses the time, direction, text and forwarded content to identify
+each message. Identical messages need distinct IDs. If the JSON is
 incomplete, the last valid preview stays visible. **Restore example** brings
 back the original contacts and histories.
 
@@ -66,8 +81,8 @@ back the original contacts and histories.
 
 - In **Chat.jsx**, change the heading or set `accent="violet"`.
   **Customize** controls the values that are still bound to variables.
-- In **messages.json**, add a row with a unique ID, a type, text and an ISO
-  timestamp with a time zone. Leave the `local-` prefix for the preview.
+- In **messages.json**, edit the [sample history](#sample-history) or replace it
+  with your own synthetic messages.
 - Open the **…** menu in the chat and reject the next send. The draft stays
   in place so you can retry it.
 - Attach photos and documents together. Try a file drop or paste a screenshot.
@@ -78,6 +93,31 @@ back the original contacts and histories.
 The editor accepts the example's components, props and literal values.
 It keeps the last valid preview while you fix errors. **Restore example**
 resets both files. Reload the page to clear your messages.
+
+### Sample history
+
+In **Support** and **Direct chat**, `messages.json` accepts an array with
+up to 100 messages and 65,536 UTF-16 code units. Use a unique nonempty
+string `id` without the `local-` prefix, `type` (`incoming`, `outgoing` or
+`system`), `text` and an ISO `createdAt` with a time zone. The only optional
+field is `author` with string `id` and `name`.
+
+```json
+[
+  {
+    "id": "shipment",
+    "type": "incoming",
+    "text": "Your order is on its way.",
+    "createdAt": "2026-03-15T12:15:00Z",
+    "author": { "id": "a1", "name": "Ari" }
+  }
+]
+```
+
+Unsupported fields such as `delivery`, `unavailable` and `replyTo` produce
+an error and leave the last valid preview intact. Try replies and files
+using the live controls. For all [ChatMessage fields](/guides/connecting-your-api/#saved-messages),
+use the [React quick start](/getting-started/react-quick-start/).
 
 ## Exchange messages over HTTP
 

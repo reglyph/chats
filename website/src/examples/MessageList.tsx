@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MessageList, type ChatMessage } from '@reglyph/chats';
+import { MessageList, type Attachment, type ChatMessage } from '@reglyph/chats';
 
 type Variant = 'history' | 'attachment' | 'loading' | 'empty';
 
@@ -8,10 +8,44 @@ export default function History({
 }: {
   variant?: Variant;
 }) {
-  const [older, setOlder] = useState(false);
+  const { messages, loading, hasOlder, loadOlder, retry } = useHistory(variant);
+
+  return (
+    <MessageList
+      aria-label="Order history"
+      messages={messages}
+      loading={loading}
+      hasOlder={hasOlder}
+      onLoadOlder={loadOlder}
+      onRetry={retry}
+      labels={{ empty: 'Start a conversation' }}
+    />
+  );
+}
+
+function useHistory(variant: Variant) {
+  const [olderLoaded, setOlderLoaded] = useState(false);
   const [failed, setFailed] = useState(true);
-  const author = { id: '12', name: 'Alex' };
-  const messages: ChatMessage[] = [
+  const loading = variant === 'loading';
+  const hasOlder = variant === 'history' && !olderLoaded;
+  const messages =
+    loading || variant === 'empty'
+      ? []
+      : orderHistory(variant, failed).slice(olderLoaded ? 0 : 1);
+
+  function loadOlder() {
+    setOlderLoaded(true);
+  }
+
+  function retry() {
+    setFailed(false);
+  }
+
+  return { messages, loading, hasOlder, loadOlder, retry };
+}
+
+function orderHistory(variant: Variant, failed: boolean): ChatMessage[] {
+  return [
     {
       id: '1',
       type: 'incoming',
@@ -32,33 +66,18 @@ export default function History({
       createdAt: '2026-01-03T08:26:00Z',
       text: 'Order #42',
       delivery: variant === 'history' && failed ? 'failed' : 'sent',
-      attachment:
-        variant === 'attachment'
-          ? {
-              id: 'file-42',
-              kind: 'image',
-              name: 'print.svg',
-              size: 307,
-              url: '/demos/landscape.svg',
-              alt: 'Sun over mountain peaks',
-            }
-          : undefined,
+      ...(variant === 'attachment' && { attachment: landscape }),
     },
   ];
-
-  return (
-    <MessageList
-      aria-label="Order history"
-      messages={
-        variant === 'loading' || variant === 'empty'
-          ? []
-          : messages.slice(older ? 0 : 1)
-      }
-      loading={variant === 'loading'}
-      hasOlder={variant === 'history' && !older}
-      onLoadOlder={() => setOlder(true)}
-      onRetry={() => setFailed(false)}
-      labels={{ empty: 'Start a conversation' }}
-    />
-  );
 }
+
+const author = { id: '12', name: 'Alex' };
+const landscape: Attachment = {
+  id: 'file-42',
+  kind: 'image',
+  name: 'landscape.svg',
+  size: 307,
+  // Serve the sample SVG from public/demos or use your own image.
+  url: '/demos/landscape.svg',
+  alt: 'Sun over mountain peaks',
+};

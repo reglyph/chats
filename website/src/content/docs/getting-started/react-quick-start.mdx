@@ -1,52 +1,59 @@
 ---
 title: React quick start
-description: Render API messages and send drafts with built-in replies.
+description: Send your first message in one tab, then connect a chat with replies to an HTTP endpoint.
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import ComponentDemo from '../../../components/ComponentDemo';
+import localSource from '../../../examples/LocalChat.tsx?raw';
 import source from '../../../../../examples/tanstack-ws/QuickChat.tsx?raw';
 
-[Install the package](/getting-started/installation/) in your React app.
-Already using 0.19? [Review the upgrade steps](/getting-started/installation/#upgrading-from-019)
-before enabling replies on an existing API.
-
-```sh
-npm install @reglyph/chats
-```
+[Install @reglyph/chats](/getting-started/installation/) in a React 18 or 19 app.
+Already have an endpoint? [Skip to HTTP](#connect-your-backend).
 
 ## Create a conversation
 
-Save this as `Chat.tsx` and render `<Chat />`. It displays messages sent from
-this tab. The [local demo](/guides/connecting-your-api/#run-the-local-demo)
-runs the same component with an HTTP endpoint and a separate agent view.
-The `height` prop gives the message list a scroll area between the header
-and input.
+Save this as `LocalChat.tsx` and render `<LocalChat />`. Open the app on
+localhost or over HTTPS so the browser can generate message IDs. Type a
+note and press **Enter** to send it. Use **Shift+Enter** for a new line.
 
-<Code code={source.trim()} lang="tsx" title="Chat.tsx" />
+<Code code={localSource.trim()} lang="tsx" title="LocalChat.tsx" />
 
-Press **Enter** to send or **Shift + Enter** to insert a line break.
-The input manages its draft. Remove `defaultValue` to start with a blank field.
-Select **Reply** to include the original row ID in the next send.
+`ChatInput` manages the draft and calls `sendMessage` when you send it.
+The `useLocalMessages` hook in this example keeps the notes in memory.
+Reloading the page clears them.
 
 ## Try it with sample messages
+
+Choose **Reply** on a message below and send a response. The preview
+keeps the original message with the reply. Try the light and dark variants
+or choose **Reset example** to start over.
 
 <ComponentDemo name="ChatContainer" client:visible />
 
 ## Connect your backend
 
-Your `POST /api/messages` handler returns one saved `ChatMessage` including
-its ID, creation time, direction and any reply preview. Keep message
-[IDs stable](/guides/message-history/) across confirmations and retries.
-For live conversations, supply the existing history from your query cache.
-Merge receipts and events by ID to avoid duplicate rows.
+Save this as `Chat.tsx` and render `<Chat />`. The `useChatMessages` hook
+adds messages to this tab's history after the server saves them. Change
+`saveMessage` to use your own endpoint, or try the
+[local demo](/guides/connecting-your-api/#run-the-local-demo).
 
-Return the request Promise from `onSend`. Throw on a failed response to
-keep the draft and show the built-in error. Return `false` to keep it while
-your app displays its own error. For controlled text, pass `value` and
-`onValueChange` and clear the value in your application.
+<Code code={source.trim()} lang="tsx" title="Chat.tsx" />
 
-For [long conversations](/components/message-list/#long-conversations),
-`virtualize` limits the number of mounted rows. Keep the default when you
-need every row available to browser search and assistive technology.
-See [API integration](/guides/connecting-your-api/) and [error handling](/guides/error-handling/).
+Press **Enter** to send `{ text }` to `POST /api/messages`. The server
+returns a [saved ChatMessage](/guides/connecting-your-api/#saved-messages)
+with an ID, timestamp and direction. Choose **Reply** on that message
+to include `replyToId` in the next request. Return the quote in `replyTo`.
+If your API only accepts text, set `withReplies={false}` on `MessageList`.
+
+`ChatInput` waits for `sendMessage` to finish before clearing the draft.
+If `saveMessage` throws, the text and reply stay in the composer for
+another attempt. To show your own [error](/guides/error-handling/),
+return `false` from `onSend`.
+
+## Next steps
+
+- [Store one draft per conversation](/guides/in-app-chat/) with `value` and `onValueChange`.
+- [Connect a query cache and live updates](/guides/connecting-your-api/) and merge confirmations by ID.
+- [Load older messages](/guides/message-history/) and consider virtualization for long histories.
+  Keep all rows mounted when they need to be available to browser search and assistive technology.

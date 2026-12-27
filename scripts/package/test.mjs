@@ -157,6 +157,22 @@ function build(dir) {
     execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' });
   run('node_modules/typescript/bin/tsc');
   if (!legacy) {
+    writeFileSync(
+      join(dir, 'tsconfig.examples.json'),
+      JSON.stringify({
+        extends: './tsconfig.json',
+        compilerOptions: {
+          exactOptionalPropertyTypes: true,
+          noImplicitReturns: true,
+        },
+        exclude: ['legacy.tsx', 'consumer.tsx', 'widget.ts'],
+      }),
+    );
+    run(
+      'node_modules/typescript/bin/tsc',
+      '--project',
+      'tsconfig.examples.json',
+    );
     run(
       'node_modules/typescript/bin/tsc',
       '--module',
@@ -358,6 +374,28 @@ async function checkBrowser(dir) {
       );
       await checkSupport(page);
       await checkChats(page);
+
+      await page.goto(origin + '/quick.html?example=local');
+      const local = page.getByRole('textbox');
+      await local.fill('My first local message');
+      await local.press('Enter');
+      await expect(page.getByRole('log')).toContainText(
+        'My first local message',
+      );
+      await expect(local).toHaveValue('');
+
+      await page.goto(origin + '/quick.html?example=wrapper');
+      await expect(
+        page.getByRole('textbox', { name: 'Message to support' }),
+      ).toBeFocused();
+
+      await page.goto(origin + '/quick.html?example=media');
+      const images = page.locator('img[src="/demos/landscape.svg"]');
+      await expect(images).toHaveCount(2);
+      await images.evaluateAll((elements) =>
+        Promise.all(elements.map((img) => img.decode())),
+      );
+
       const saved = [];
       const drafts = [];
       await page.route(origin + '/api/messages', (route) => {

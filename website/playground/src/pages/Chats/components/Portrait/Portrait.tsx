@@ -3,6 +3,10 @@ import { type Contact } from '../../data/chatsData';
 
 export function Portrait({ person }: { person: Contact }) {
   const index = person.photo;
+  const backgroundPosition =
+    index == null
+      ? undefined
+      : (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%';
   return (
     <Avatar
       name={person.name}
@@ -12,13 +16,7 @@ export function Portrait({ person }: { person: Contact }) {
         <>
           {person.name[0]}
           {index != null && (
-            <span
-              className="portrait-photo"
-              style={{
-                backgroundPosition:
-                  (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%',
-              }}
-            />
+            <span className="portrait-photo" style={{ backgroundPosition }} />
           )}
         </>
       }

@@ -32,13 +32,15 @@ Pass `attachments` and `onFilesSelect` to manage uploads in your app. The compos
 ```tsx
 import { ChatInput } from '@reglyph/chats';
 
+const policy = {
+  accept: ['image/png', 'image/jpeg', 'application/pdf'],
+  maxBytes: 10 * 1024 * 1024,
+  maxFiles: 10,
+};
+
 <ChatInput
   withAttachments
-  filePolicy={{
-    accept: ['image/png', 'image/jpeg', 'application/pdf'],
-    maxBytes: 10 * 1024 * 1024,
-    maxFiles: 10,
-  }}
+  filePolicy={policy}
   onFilesSelect={startUploads}
   attachments={draftFiles}
   onRetryUpload={retry}
@@ -74,7 +76,21 @@ const receipt: Attachment = {
 };
 ```
 
-Use a relative URL or a local blob URL. Allow external HTTPS origins through `trustedAttachmentOrigins`. Revoke temporary URLs when the preview is removed.
+Relative paths and blob URLs work by default. For **any** absolute HTTPS URL,
+pass its exact origin in `trustedAttachmentOrigins` to both `ChatInput` and
+`MessageList`. This includes absolute links to your own site. Use
+`https://files.example.org` without a path or trailing slash. Revoke temporary
+blob URLs when the preview is removed.
+
+## Choosing a file policy
+
+| Integration | Accepted types and limits |
+| --- | --- |
+| React local picker | `accept` supports MIME types, patterns such as `image/*`, and extensions such as `.pdf`. Use `['*/*']` for all types. An empty array is invalid. |
+| React controlled upload | Your handler validates type and size. `onFilesSelect` also gets the composer's count check. `onFileSelect` handles one replacement. |
+| [Standalone widget](/html-widget/http-api/#enable-attachments) | Supply exact, case-sensitive MIME types. Omitting `maxFiles` limits the widget to one file. HTTP file URLs are ignored. A [custom adapter](/html-widget/javascript-api/#connect-a-custom-api) can return a relative or blob URL, or omit it and implement `download`. |
+
+Validate every upload on the server.
 
 ## API Reference
 

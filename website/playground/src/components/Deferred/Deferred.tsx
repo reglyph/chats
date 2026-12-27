@@ -7,6 +7,10 @@ interface DeferredProps {
   children: ReactNode;
 }
 
+function reloadPage() {
+  location.reload();
+}
+
 // Keep a failed chunk local to its panel so the rest of the playground,
 // including any unsent drafts, stays usable.
 export class Deferred extends Component<DeferredProps> {
@@ -22,7 +26,7 @@ export class Deferred extends Component<DeferredProps> {
       return (
         <div className="load-error" role="alert">
           Couldn’t load {this.props.label}. Save your edits before reloading.
-          <button type="button" onClick={() => location.reload()}>
+          <button type="button" onClick={reloadPage}>
             Reload page
           </button>
         </div>

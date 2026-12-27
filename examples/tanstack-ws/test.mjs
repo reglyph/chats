@@ -29,11 +29,20 @@ test(
     page.on('pageerror', (error) => errors.push(error.message));
     const requests = [];
     const receipts = [];
+    let historyAvailable = false;
+    let historyAttempts = 0;
     let loss = 'receipt';
     await page.routeWebSocket('**/ws/customer', (client) => {
       const backend = client.connectToServer();
       client.onMessage((data) => {
         const request = JSON.parse(data);
+        if (request.action === 'history' && !historyAvailable) {
+          historyAttempts++;
+          client.send(
+            JSON.stringify({ seq: request.seq, error: 'History unavailable' }),
+          );
+          return;
+        }
         if (request.action === 'send') requests.push(request);
         backend.send(data);
       });
@@ -57,7 +66,17 @@ test(
     const input = customer.getByRole('textbox');
     const messages = (panel, text) =>
       panel.getByRole('log').getByText(text, { exact: true });
+    // A connected socket can outlive a failed initial history request.
+    const retry = customer.getByRole('button', { name: 'Retry', exact: true });
+    await expect(retry).toBeVisible({ timeout: 15000 });
+    await expect(customer.getByText('Connected')).toBeVisible();
+    await expect(input).toBeDisabled();
+    assert.equal(historyAttempts, 4);
+    assert.equal(requests.length, 0);
+    historyAvailable = true;
+    await retry.click();
     await expect(input).toBeEnabled();
+    await expect(retry).toHaveCount(0);
     await expect(agent.getByRole('textbox')).toBeEnabled();
 
     // The sender receives the broadcast, then loses the separate receipt.

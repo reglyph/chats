@@ -14,11 +14,13 @@ export function Composer({ send }: { send: ChatInputProps['onSend'] }) {
 
 Enter sends. Shift+Enter adds a line. Use `defaultValue="Hello!"` for initial
 text. Without `value`, the composer manages the draft, including clearing
-it after acceptance. A form reset restores the default text and clears local
-files and the built-in reply. Canceling the reset leaves the draft intact.
-Edits made just after `form.reset()` belong to the next draft. To save
-drafts yourself, pass `value` and `onValueChange` and clear the controlled
-text after acceptance.
+it after acceptance. To save drafts yourself, pass `value` and
+`onValueChange` and clear the controlled text after acceptance.
+
+A form reset restores the default text and clears local files and the
+built-in reply. The composer ignores a canceled reset or a reset while
+a send is pending. Edits made just after `form.reset()` belong to the next
+draft. Reset any app-controlled text, uploads and replies in your own handler.
 
 Set `autoFocus` to start typing as soon as the conversation opens. The
 caret appears without scrolling the page or highlighting the field.
@@ -59,27 +61,34 @@ Only one attachment field is present, and only when files are selected.
 | `attachmentIds` | `string[]` | Ready files in the controlled `attachments` array, in display order.                |
 | `attachmentId`  | `string`   | A single ready `attachment` supplied by your app.                                   |
 
-### Updating a wrapper from 0.19
+### Wrap ChatInput in TypeScript
 
 Use `React.ComponentProps<typeof ChatInput>` for a wrapper that supports both
-modes. This keeps the controlled writer check. `ChatInputProps` remains an
-extendable interface. Passing a value without either writer through a loose
+modes. TypeScript then checks that an editable controlled field has a
+change handler that updates `value`. You can extend the `ChatInputProps`
+interface. Passing a value without a change handler through a loose
 wrapper locks editing and logs a warning unless explicitly read-only or disabled.
+Use `forwardRef` to expose the textarea in both React 18 and 19.
 
-```tsx
-import type { ComponentProps } from 'react';
+```tsx title="SupportInput.tsx"
+import { forwardRef, type ComponentProps } from 'react';
 import { ChatInput } from '@reglyph/chats';
 
-export function SupportInput(props: ComponentProps<typeof ChatInput>) {
-  return <ChatInput aria-label="Message to support" {...props} />;
-}
+export const SupportInput = forwardRef<
+  HTMLTextAreaElement,
+  ComponentProps<typeof ChatInput>
+>(function SupportInput(props, ref) {
+  return <ChatInput aria-label="Message to support" {...props} ref={ref} />;
+});
 ```
 
 A wrapper that always controls text can require both props with
 `ChatInputProps & Required<Pick<ChatInputProps, 'value' | 'onValueChange'>>`.
 Otherwise, handle an absent `value` and use `onValueChange?.(text)`.
-When inspecting a send result, compare `await onSend(draft)` with `false`
-because a successful request can now return the saved record.
+If a wrapper awaits `onSend(draft)`, return the original result to the
+composer. Only clear app state after success. Preserve it for `false`, a
+native `Response` with `ok: false`, a thrown error or a rejected Promise.
+An ordinary saved record counts as success.
 
 ## Pick several files
 
@@ -93,15 +102,22 @@ The built-in picker keeps the selection in memory and passes the original
 
 By default the built-in picker accepts up to 10 nonempty files of up to
 10 MiB each. A custom `filePolicy` replaces those defaults. Omitting `maxFiles`
-in a custom policy removes the batch count limit. A drop on the surrounding
+in a custom policy removes the batch count limit. Use a nonempty `accept`
+array. The local picker matches MIME types, patterns like `image/*` and
+extensions like `.pdf`. Use `['*/*']` to allow all types. A drop on the surrounding
 panel goes to the only visible, enabled composer with a picker. If several
 qualify, drop on the intended composer directly.
 
-| Selection mode                    | Validation                                                                                                                   | Sent with the draft            |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `withAttachments` alone           | The composer checks count, nonzero size, type and maximum bytes. Select a failed file's name in the alert to reach its card. | Original `files`               |
-| `onFilesSelect` and `attachments` | The composer limits the total count. Your app validates each file, handles upload and reports failures.                      | Ready `attachmentIds` in order |
-| `onFileSelect` and `attachment`   | One replacement file at a time. Pasting or dropping several shows an error. Your app validates the file and uploads it.      | Ready `attachmentId`           |
+| Selection mode                    | Validation                                                                                                              | Sent with the draft            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `withAttachments` alone           | The composer checks count, nonzero size, type and maximum bytes.                                                        | Original `files`               |
+| `onFilesSelect` and `attachments` | The composer limits the total count. Your app validates each file, handles upload and reports failures.                 | Ready `attachmentIds` in order |
+| `onFileSelect` and `attachment`   | One replacement file at a time. Pasting or dropping several shows an error. Your app validates the file and uploads it. | Ready `attachmentId`           |
+
+A single failed file shows its error on the card. With several files,
+select the first failed file's name in the alert to reach its card.
+When files are present the default placeholder changes to
+`labels.caption` (“Add a caption…”). An explicit `placeholder` wins in both cases.
 
 Each ready file in `attachments` must have a unique ID. If an uploader returns
 the same ID twice, the composer marks the repeated file with
@@ -109,6 +125,12 @@ the same ID twice, the composer marks the repeated file with
 
 For either controlled picker, pass `withAttachments` or an explicit policy.
 Check the file again on your server before accepting an upload.
+
+Relative and blob URLs work by default. For an absolute HTTPS preview,
+include the exact origin in `trustedAttachmentOrigins` on both the composer
+and [MessageList](../MessageList/README.md#replies-and-attachments), even
+for your own site. Use `https://files.example.org` without a path or trailing
+slash. Only allow origins you trust.
 
 For a local message, import `createLocalAttachment` from `@reglyph/chats`
 and set `attachments: files.map(createLocalAttachment)`. Your app owns the
@@ -129,8 +151,8 @@ to [MessageList](../MessageList/README.md#replies-and-attachments) as `attachmen
   filePolicy={policy}
   attachments={uploads}
   onFilesSelect={startUploads}
-  onRetryUpload={(index) => retry(index)}
-  onRemoveAttachment={(index) => cancel(index)}
+  onRetryUpload={retry}
+  onRemoveAttachment={cancel}
   onSend={send}
 />
 ```
@@ -140,16 +162,22 @@ to [MessageList](../MessageList/README.md#replies-and-attachments) as `attachmen
 Pass a quote with the original server ID. The single-file API still supports replacement through `onFileSelect` and sends `attachmentId`.
 
 ```tsx
+const policy = { accept: ['image/png'], maxBytes: 2 * 1024 * 1024 };
+
+function clearReply() {
+  setQuote(undefined);
+}
+
 <ChatInput
   replyTo={quote}
-  onClearReply={() => setQuote(undefined)}
+  onClearReply={clearReply}
   withAttachments
-  filePolicy={{ accept: ['image/png'], maxBytes: 2 * 1024 * 1024 }}
+  filePolicy={policy}
   onFileSelect={upload}
   attachment={attachment}
   onRemoveAttachment={removeFile}
   onSend={send}
-/>
+/>;
 ```
 
 Validate and upload the file in your app. Set `attachment` to `{ state: 'ready', file }` to allow sending without a caption. See the [custom uploader](../../../scripts/package/consumer.tsx).
@@ -159,10 +187,13 @@ Validate and upload the file in your app. Set `attachment` to `{ state: 'ready',
 Spread `buttonProps` to keep focus, keyboard controls and the disabled state.
 
 ```tsx
-<ChatInput
-  onSend={send}
-  renderSendButton={({ buttonProps }) => <button {...buttonProps}>Send</button>}
-/>
+import { ChatInput, type SendButtonRenderProps } from '@reglyph/chats';
+
+function renderSendButton({ buttonProps }: SendButtonRenderProps) {
+  return <button {...buttonProps}>Send</button>;
+}
+
+<ChatInput onSend={send} renderSendButton={renderSendButton} />;
 ```
 
 ## API Reference
@@ -181,7 +212,7 @@ The ref and native attributes go to `<textarea>`. Set `disabled` or `readOnly` t
 | `error`         | `string`                   | —                   | Shows an alert and marks the field invalid.                                                   |
 | `sendLabel`     | `string`                   | `"Send"`            | Accessible name of the send button.                                                           |
 | `labels`        | `Partial<ChatInputLabels>` | English             | Overrides reply, file and status text.                                                        |
-| `placeholder`   | `string`                   | `"Type a message…"` | Empty field hint.                                                                             |
+| `placeholder`   | `string`                   | `"Type a message…"` | Empty field hint. Defaults to `labels.caption` with files.                                    |
 | `aria-label`    | `string`                   | `"Message"`         | Accessible name of the editor.                                                                |
 
 ### Replies

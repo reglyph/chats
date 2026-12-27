@@ -5,11 +5,15 @@ import {
   ChatInput,
   MessageList,
   type ChatMessage,
+  type MessageRenderProps,
+  type SendButtonRenderProps,
+  type SendPayload,
 } from '@reglyph/chats';
 import '../../styles/custom.css';
 
 export function CustomChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { messages, sendMessage } = useLocalMessages();
+
   return (
     <ChatContainer className="custom">
       <a href={import.meta.env.BASE_URL}>← Playground</a>
@@ -22,29 +26,46 @@ export function CustomChat() {
         className="history"
         messages={messages}
         withReplies={false}
-        renderMessage={({ message }) => (
-          <p>
-            <b>You</b> {message.text}
-          </p>
-        )}
+        renderMessage={renderMessage}
       />
       <form aria-label="Host form">
         <ChatInput
           placeholder="Write a message…"
-          renderSendButton={({ buttonProps }) => (
-            <button {...buttonProps}>Send</button>
-          )}
-          onSend={({ text }) => {
-            const createdAt = new Date().toISOString();
-            setMessages((rows) => [
-              ...rows,
-              { id: String(rows.length), type: 'outgoing', createdAt, text },
-            ]);
-          }}
+          renderSendButton={renderSendButton}
+          onSend={sendMessage}
         />
       </form>
     </ChatContainer>
   );
+}
+
+function renderMessage({ message }: MessageRenderProps) {
+  return (
+    <p>
+      <b>You</b> {message.text}
+    </p>
+  );
+}
+
+function renderSendButton({ buttonProps }: SendButtonRenderProps) {
+  return <button {...buttonProps}>Send</button>;
+}
+
+function useLocalMessages() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  function sendMessage({ text }: SendPayload) {
+    const message: ChatMessage = {
+      id: crypto.randomUUID(),
+      type: 'outgoing',
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((current) => [...current, message]);
+  }
+
+  return { messages, sendMessage };
 }
 
 createRoot(document.getElementById('root')!).render(<CustomChat />);

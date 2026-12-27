@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePopup } from '../../../../hooks/usePopup';
 import { ChatPopup } from '@reglyph/chats';
 import { Icon } from '../../../../components/Icon/Icon';
 import { type Contact } from '../../data/chatsData';
@@ -10,12 +10,18 @@ export function Actions({
   person: Contact;
   update: (patch: Partial<Contact>) => void;
 }) {
-  const [anchor, setAnchor] = useState<HTMLButtonElement>();
-  const apply = (patch: Partial<Contact>) => {
-    update(patch);
-    setAnchor(undefined);
-    anchor?.focus({ preventScroll: true });
-  };
+  const { anchor, toggle, dismiss, close } = usePopup({ preventScroll: true });
+
+  function togglePin() {
+    update({ pinned: !person.pinned });
+    close();
+  }
+
+  function toggleMute() {
+    update({ muted: !person.muted });
+    close();
+  }
+
   return (
     <>
       <button
@@ -24,25 +30,22 @@ export function Actions({
         aria-label="Conversation actions"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
-        onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
+        onClick={toggle}
       >
         <Icon name="more" size={20} />
       </button>
       {anchor && (
         <ChatPopup
           anchor={anchor}
-          dismiss={() => setAnchor(undefined)}
+          dismiss={dismiss}
           aria-label="Conversation actions"
           className="thread-menu"
         >
-          <button
-            type="button"
-            onClick={() => apply({ pinned: !person.pinned })}
-          >
+          <button type="button" onClick={togglePin}>
             <Icon name="pin" />
             {person.pinned ? 'Unpin chat' : 'Pin chat'}
           </button>
-          <button type="button" onClick={() => apply({ muted: !person.muted })}>
+          <button type="button" onClick={toggleMute}>
             <Icon name="mute" />
             {person.muted ? 'Unmute chat' : 'Mute chat'}
           </button>

@@ -154,6 +154,34 @@ test('history rejects duplicate and reserved IDs and accepts corrections', async
   }
 });
 
+test('the editor keeps the last history on unsupported fields and formats message time', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const support = chat(page);
+  await support.edit('messages.json', JSON.stringify([message]));
+  await expect(support.log.getByText(message.text)).toBeVisible();
+  await support.edit(
+    'messages.json',
+    JSON.stringify([{ ...message, text: 'Hidden', unavailable: true }]),
+  );
+  await expect(support.error).toContainText('unsupported field');
+  await expect(support.log.getByText(message.text)).toBeVisible();
+  await expect(support.log.getByText('Hidden')).toHaveCount(0);
+  await support.edit('messages.json', JSON.stringify([message]));
+  await support.edit(
+    'Chat.jsx',
+    layout('Support').replace(
+      'heading="Support"',
+      'heading="Support" subtitle={<Message.Time dateTime="2026-03-15T12:15:00Z" />}',
+    ),
+  );
+  await expect(support.error).toBeHidden();
+  await expect(
+    support.preview.locator('header time, .rg-chat-header time'),
+  ).toHaveText('12:15');
+});
+
 test('Compare keeps JSX, history and validation errors local to each chat', async ({
   page,
 }) => {

@@ -14,27 +14,28 @@ HTTP client or real-time connection for delivery. The standalone
 This JSON endpoint accepts text and an optional `replyToId`. For local files,
 use [multipart uploads](/guides/attachments/) or upload first and send the IDs.
 
-If your endpoint already returns a [ChatMessage](/components/message-list/),
-pass a function like this to `<ChatInput onSend={sendMessage} />` and update
-your history from the receipt. The [React quick start](/getting-started/react-quick-start/)
-shows how to append the saved row. Returning it from `onSend` alone clears
-the local draft but does not insert a row in `MessageList`.
+Keep the request in a function that returns the [saved message](#saved-messages).
+The [React quick start](/getting-started/react-quick-start/#connect-your-backend)
+calls `saveMessage` from a hook and appends the result to the history.
+Returning the saved message from `onSend` alone clears the draft but
+does not insert a row in `MessageList`.
 
-```ts title="sendMessage.ts"
+```ts title="saveMessage.ts"
 import type { ChatMessage, SendPayload } from '@reglyph/chats';
 
-export async function sendMessage(draft: SendPayload): Promise<ChatMessage> {
+export async function saveMessage(draft: SendPayload): Promise<ChatMessage> {
   const response = await fetch('/api/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(draft),
   });
+
   if (!response.ok) throw new Error('Could not send message');
   return response.json();
 }
 ```
 
-With TanStack Query, use the function as `mutationFn` and pass
+With TanStack Query, use `saveMessage` as `mutationFn` and pass
 `mutation.mutateAsync` to ChatInput. Insert the confirmed row in
 `onSuccess`, or let your subscription update the cache. Use one stable ID
 to merge the two paths. A callback that calls `mutate` and returns nothing
@@ -45,6 +46,39 @@ the body. Throw to keep the draft, files and quote and show a built-in error.
 Return `false` to keep them while rendering your own error. Returning a raw
 unsuccessful fetch `Response` also triggers the built-in error. An ordinary
 application object with an `ok` field has no special meaning.
+
+## Saved messages
+
+The React quick start expects one saved `ChatMessage` in the response
+body. Here's a reply as it appears to the sender.
+
+```ts title="saved.ts"
+import type { ChatMessage } from '@reglyph/chats';
+
+export const saved = {
+  id: 'm8',
+  type: 'outgoing',
+  createdAt: '2026-03-04T20:31:00Z',
+  text: 'Yes, that works.',
+  delivery: 'sent',
+  replyTo: { id: 'm7', state: 'available', author: 'Ari', excerpt: 'At noon?' },
+} satisfies ChatMessage;
+```
+
+| Field                       | What the UI needs                                                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `createdAt`, `text`   | A stable string ID unique to the conversation, an ISO timestamp with an offset or Z, and a string. Use an empty string for a file without a caption. |
+| `type`                      | `incoming`, `outgoing` or `system`, relative to the viewer.                                                                                          |
+| `delivery`, `retryable`     | Optional on outgoing rows only. Delivery can be `sending`, `sent`, `delivered`, `seen`, `failed` or `unknown`.                                       |
+| `author`                    | Optional object with `id`, `name` and optional `avatarUrl`.                                                                                          |
+| `attachment`, `attachments` | One [file](/guides/attachments/#attachment) or an ordered array. The array takes precedence.                                                         |
+| `replyTo`                   | A saved `Quote` as above or `{ id, state: 'unavailable' }` when access to the original is gone. `replyToId` belongs to the outgoing draft.           |
+| `unavailable`               | Set to `true` to hide the original content of this row.                                                                                              |
+
+`separatorBefore` is a React node that your UI can add to start a new
+group. Keep it out of JSON. A TypeScript annotation on `response.json()`
+does not validate the response. In production, validate the wire data
+before adding it to the conversation.
 
 ## Map your service to the UI
 
@@ -68,7 +102,9 @@ export function toRow(
     text: record.unavailable ? '' : record.body,
     createdAt: record.createdAt,
     unavailable: record.unavailable ?? false,
-    replyTo: record.unavailable ? undefined : record.replyTo,
+    ...(!record.unavailable && record.replyTo
+      ? { replyTo: record.replyTo }
+      : {}),
   };
   if (record.kind === 'system') return { ...row, type: 'system' };
   if (record.senderId !== viewerId) return { ...row, type: 'incoming' };
@@ -104,8 +140,10 @@ conversation. Cancel obsolete requests when the user signs out.
 
 ## Run the local demo
 
-Use Node.js from `.nvmrc` and npm. The [example](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
-builds the library from this checkout and starts one loopback server.
+The [demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
+runs the HTTP and WebSocket examples on one local server. Use the Node.js
+version in `.nvmrc`. If you already have the repository, start at `npm ci`
+in the project root.
 
 ```sh
 git clone https://github.com/reglyph/chats.git
@@ -132,3 +170,20 @@ retry. The [server](https://github.com/reglyph/chats/blob/master/examples/tansta
 stores 200 text messages in memory and has two fixed roles. Use sample data
 only. Restarting clears the room. For file uploads and the standalone widget,
 see the separate [widget HTTP contract](/html-widget/http-api/).
+
+### What the WebSocket confirms
+
+- **History**. A connected socket can still fail to load history. The
+  query retries three times. Choose **Retry** after the service recovers
+  to reload history and enable the composer.
+- **New messages**. The server broadcasts the full row to each subscribed
+  viewer, including the sender, before returning a separate receipt with
+  `id` and `createdAt`. Only the broadcast appends a row. If your server
+  omits the sender's event, return the whole record and merge it by ID
+  in `onSuccess`, or refetch history.
+- **Lost confirmation**. The send mutation has automatic retries disabled.
+  A matching broadcast can confirm the write. If both frames are lost,
+  reconnect and retry the unchanged draft in the same tab. This reuses
+  `operationId` while the original is in the demo's 200-row history.
+  Reloading the tab loses the key. An intentional send after confirmation
+  gets a new one.

@@ -8,8 +8,9 @@ import {
   type ChatContainerProps,
   type ChatInputProps,
   type ChatMessage,
+  type SendButtonRenderProps,
 } from '@reglyph/chats';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import '@reglyph/chats/styles.css';
 import './support-thread.css';
 
@@ -37,7 +38,7 @@ export function SupportThread({
       className="support-thread"
       aria-label={heading}
       conversationId={conversationId}
-      theme={theme}
+      {...(theme && { theme })}
       height={height}
     >
       <ChatHeader heading={heading} />
@@ -45,12 +46,18 @@ export function SupportThread({
       <ChatInput
         onSend={onSend}
         sendLabel={sendLabel}
-        renderSendButton={({ buttonProps }) => (
-          <Button {...buttonProps} className="support-action">
-            {buttonProps['aria-label']}
-          </Button>
-        )}
+        renderSendButton={renderSendButton}
       />
     </ChatContainer>
+  );
+}
+
+const sendClassName = buttonVariants({ className: 'support-action' });
+
+function renderSendButton({ buttonProps }: SendButtonRenderProps) {
+  return (
+    <button {...buttonProps} className={sendClassName}>
+      {buttonProps['aria-label']}
+    </button>
   );
 }

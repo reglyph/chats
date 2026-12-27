@@ -371,8 +371,6 @@ function element(
   }
   if (children.length && !spec.children)
     fail(node, `<${tag}> cannot have children.`);
-  if (!children.length && tag === 'Message.Time')
-    fail(node, 'Add a time label to <Message.Time>.');
   return (bindings) =>
     React.createElement(
       spec.type,

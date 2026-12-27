@@ -18,19 +18,22 @@ script and load the same build for every instance on a page.
 ></script>
 ```
 
-| Attribute        | Meaning                                                                                                                                                                                                  |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-widget-id` | Required for automatic mounting. Use 1–64 ASCII letters, digits, underscores or hyphens. Surrounding whitespace is trimmed.                                                                              |
-| `data-api`       | Required for automatic mounting. Use a relative path on your site or an HTTPS base URL. Localhost and loopback addresses can use HTTP for development. Omit query parameters, credentials and fragments. |
-| `data-auto`      | Defaults to `true`. Set `false` to register the [JavaScript API](/html-widget/javascript-api/) without a launcher.                                                                                       |
-| `data-theme`     | `light` (default) or `dark`.                                                                                                                                                                             |
-| `data-locale`    | BCP 47 locale used for dates and times, default `en-GB`.                                                                                                                                                 |
-| `data-labels`    | JSON object of plain strings. Supply translated labels separately from the locale.                                                                                                                       |
+| Attribute        | Meaning                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-widget-id` | Required for automatic mounting. Use 1–64 ASCII letters, digits, underscores or hyphens. Surrounding whitespace is trimmed.                                                                               |
+| `data-api`       | Required for automatic mounting. Use a relative path on your site or an HTTPS base URL. HTTP is accepted only for `localhost`, `127.0.0.1` and `[::1]`. Omit query parameters, credentials and fragments. |
+| `data-auto`      | Defaults to `true`. Set `false` to register the [JavaScript API](/html-widget/javascript-api/) without a launcher.                                                                                        |
+| `data-theme`     | `light` (default) or `dark`.                                                                                                                                                                              |
+| `data-locale`    | BCP 47 locale used for dates and times, default `en-GB`.                                                                                                                                                  |
+| `data-labels`    | JSON object of plain strings. Supply translated labels separately from the locale.                                                                                                                        |
 
 See the [label defaults](https://github.com/reglyph/chats/blob/master/src/widget/constants/labels.ts)
 and the exported `WidgetLabels` type for all keys. Keep `{count}` in unread
 and limit messages, `{author}` in `replyingTo` and `{size}` in file limits.
-Use `unreadOne` and `fileLimit` for singular forms.
+Use `unreadOne` and `fileLimit` for singular forms. Translate the optional
+`duplicateFile`, `loadFile` and `editMessage` actions too. Values must be
+nonblank plain text. Unknown keys, angle brackets and values starting
+with `function(` (even with spaces before the parenthesis) are rejected.
 
 Repeated tags with the same ID and initial options reuse one handle. Use
 a unique ID for a second conversation. The ID is public. Your server
@@ -55,11 +58,28 @@ and `send`. Keep focus indicators visible in both themes.
 }
 ```
 
+The standalone widget places all launchers in a fixed stack with a default
+`z-index` of `1000`. To move it above your site header, set the variable on
+the document root. Setting it on one widget host affects only that widget
+inside the stack.
+
+```css
+:root {
+  --rg-widget-z-index: 1800;
+}
+```
+
 ## Site and API policies
+
+Use HTTPS for the page itself, even if the API already uses HTTPS.
+[Verify the first send](/html-widget/installation/#verify-the-result) on
+the page where the widget will run.
 
 For a nonce-based Content Security Policy, generate a fresh nonce per
 response. Permit it in both `script-src` and `style-src` and set `nonce`
-on the script. The widget copies the script nonce to its shadow stylesheet.
+on the first widget script. The widget copies that nonce to its shadow
+stylesheets. [Loading on click](/html-widget/events/#detect-script-loading)
+requires passing the nonce to the dynamically created script too.
 Allow the API under `connect-src` and `blob:` under `img-src` for file
 previews. Keep the rest of the site's policy intact.
 
@@ -83,4 +103,5 @@ Scripts on the host page can still access its contents.
 | `INVALID_ADAPTER`                                      | Check the required functions and boolean `idempotentSend` in the [adapter contract](/html-widget/javascript-api/#connect-a-custom-api).                  |
 | `INCOMPATIBLE_GLOBAL` or `INSTANCE_CONFLICT`           | Check for another script using the global or a different configuration for this ID.                                                                      |
 | Panel has no styles                                    | Check the response nonce against `style-src`.                                                                                                            |
+| History loads but sending fails before any POST        | Check `window.isSecureContext` and `crypto.randomUUID` on the host page.                                                                                 |
 | Connection fails                                       | Check `connect-src`, CORS preflight and the session response. The host can inspect browser network errors even when the widget cannot read the response. |

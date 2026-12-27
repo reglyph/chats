@@ -25,7 +25,7 @@ export const Default: Story = {
         <Message.Sender name="Ari" />
         <Message.Body>Will the parcel arrive tomorrow?</Message.Body>
         <Message.Meta>
-          <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>
+          <Message.Time dateTime="2026-03-15T13:05:00Z" />
         </Message.Meta>
       </Message>
     );
@@ -40,13 +40,13 @@ export const Conversation: Story = {
         <Message.Sender name="Ari" />
         <Message.Body>Is order #123 ready?</Message.Body>
         <Message.Meta>
-          <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>
+          <Message.Time dateTime="2026-03-15T13:05:00Z" />
         </Message.Meta>
       </Message>
       <Message type="outgoing">
         <Message.Body>Yes, you can pick it up today.</Message.Body>
         <Message.Meta>
-          <Message.Time dateTime="2026-03-15T13:06:00Z">13:06</Message.Time>
+          <Message.Time dateTime="2026-03-15T13:06:00Z" />
           Seen
         </Message.Meta>
       </Message>
@@ -54,14 +54,16 @@ export const Conversation: Story = {
   ),
 };
 
+const orderReference = `Order reference:\n${'ABC123'.repeat(12)}`;
+
 export const LongText: Story = {
   render: () => (
     <div style={{ maxWidth: 280 }}>
       <Message type="incoming">
         <Message.Sender name="Sarah" />
-        <Message.Body>{`Order reference:\n${'ABC123'.repeat(12)}`}</Message.Body>
+        <Message.Body>{orderReference}</Message.Body>
         <Message.Meta>
-          <Message.Time dateTime="2026-03-15T13:05:00Z">13:05</Message.Time>
+          <Message.Time dateTime="2026-03-15T13:05:00Z" />
         </Message.Meta>
       </Message>
     </div>
@@ -80,7 +82,7 @@ export const CustomBody: Story = {
         Ready for pickup
       </Message.Body>
       <Message.Meta>
-        <Message.Time dateTime="2026-03-15T13:05:00Z">1:05 PM</Message.Time>
+        <Message.Time dateTime="2026-03-15T13:05:00Z" />
         Delivered
       </Message.Meta>
     </Message>

@@ -4,15 +4,17 @@
 
 ## React usage
 
-Install the package in your app.
+Install the package in your React app.
 
 ```sh
 npm install @reglyph/chats
 ```
 
-Start with [Chat.tsx](../README.md#react). Use matching `react` and
-`react-dom` versions (`^18.3.1` or `^19.1.0`). Import components and types
-from `@reglyph/chats` and load `@reglyph/chats/styles.css` once.
+Start with [LocalChat.tsx](../website/src/examples/LocalChat.tsx) to send
+a message in one tab without a server. For HTTP, use
+[QuickChat.tsx](./tanstack-ws/QuickChat.tsx) and point `saveMessage` at your
+endpoint. See [installation](../website/src/content/docs/getting-started/installation.md)
+for supported React versions and the stylesheet import.
 
 Browse the [documentation examples](../website/src/examples) for each component.
 For plain HTML, try the [script tag](../README.md#standalone-support-widget)
@@ -22,7 +24,7 @@ or use the [in-memory adapter](../website/public/widget-demo.js).
 ## Try TanStack Query over WebSocket
 
 The [two-person demo](./tanstack-ws/README.md) shows the sender's draft and
-the receipt from the server. Try a reply, then open the other role in a
+the saved ID and timestamp from the server. Try a reply, then open the other role in a
 separate tab to see both histories update.
 
 ## Compose an inbox and a React support widget
@@ -52,7 +54,7 @@ See the [component reference](../README.md#components-and-styling).
 ## Use shadcn/ui
 
 Copy [SupportThread](./shadcn/support-thread.tsx) and [its stylesheet](./shadcn/support-thread.css)
-into your components directory. The wrapper expects your own Button, a
+into your components directory. The wrapper uses `buttonVariants` from your Button module, a
 conversation ID, messages and the send callback. See the [integration guide](https://docs.reglyph.dev/chats/customization/shadcn/)
 for theme mapping and installation.
 

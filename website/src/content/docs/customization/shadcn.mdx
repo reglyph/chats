@@ -1,6 +1,6 @@
 ---
 title: shadcn/ui
-description: Use your existing Button and theme variables in a support conversation.
+description: Use your existing button styles and theme variables in a support conversation.
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -9,39 +9,96 @@ import styles from '../../../../../examples/shadcn/support-thread.css?raw';
 
 ## Add the block
 
-In an existing [shadcn/ui project](https://ui.shadcn.com/docs/installation),
-inspect the [support thread registry item](/r/support-thread.json).
-It adds the two files below, the [Button](https://ui.shadcn.com/docs/components/base/button)
-and `@reglyph/chats`. You can also copy the files manually if you already have
-a local Button. Adjust the import path for your project.
+Run this command in your [shadcn/ui project](https://ui.shadcn.com/docs/installation).
+The [registry item](/r/support-thread.json) adds `SupportThread`, its
+stylesheet, the [Button](https://ui.shadcn.com/docs/components/base/button)
+and `@reglyph/chats`.
 
 ```sh
 npx shadcn@latest add https://docs.reglyph.dev/chats/r/support-thread.json
 ```
 
+To install manually, [install the package](/getting-started/installation/)
+and copy [support-thread.tsx](#component) and [support-thread.css](#map-the-theme)
+into the same directory. Point the `buttonVariants` import at your local
+Button module. If you use `noUncheckedSideEffectImports`, include your
+bundler's types for CSS imports, such as `vite/client` for Vite.
+
 ## Connect the conversation
 
-```tsx
-<SupportThread
-  conversationId={order.id}
-  heading="Order support"
-  messages={messages}
-  onSend={sendMessage}
-  theme={dark ? 'dark' : 'light'}
-  height={480}
-/>
+Save this component beside `support-thread.tsx`. Pass your app's `saveForOrder`
+function. It should [check the HTTP response](/guides/connecting-your-api/)
+and return the saved `ChatMessage` with its ID, timestamp and any quote.
+Throw if the request fails to keep the draft.
+
+```tsx title="OrderSupport.tsx"
+'use client';
+
+import { useState } from 'react';
+import type { ChatMessage, SendPayload } from '@reglyph/chats';
+import { SupportThread } from './support-thread.js';
+
+type Props = {
+  orderId: string;
+  dark: boolean;
+  saveForOrder: (id: string, draft: SendPayload) => Promise<ChatMessage>;
+};
+
+export function OrderSupport({ orderId, dark, saveForOrder }: Props) {
+  const { messages, sendMessage } = useOrderMessages(orderId, saveForOrder);
+  const theme = dark ? 'dark' : 'light';
+
+  return (
+    <SupportThread
+      conversationId={orderId}
+      heading="Order support"
+      theme={theme}
+      messages={messages}
+      onSend={sendMessage}
+    />
+  );
+}
+
+function useOrderMessages(
+  orderId: string,
+  saveForOrder: Props['saveForOrder'],
+) {
+  const [byOrder, setByOrder] = useState(
+    () => new Map<string, ChatMessage[]>(),
+  );
+
+  async function sendMessage(draft: SendPayload) {
+    const saved = await saveForOrder(orderId, draft);
+
+    setByOrder((current) => {
+      const rows = current.get(orderId) ?? [];
+      if (rows.some((row) => row.id === saved.id)) return current;
+      return new Map(current).set(orderId, [...rows, saved]);
+    });
+  }
+
+  return { messages: byOrder.get(orderId) ?? [], sendMessage };
+}
 ```
 
-Use the same theme state for your app's `.dark` class and the chat.
-Return the request Promise from [sendMessage](/guides/connecting-your-api/).
-Changing `conversationId` clears the local draft and reply. To save one
-draft per order, [control the input](/guides/in-app-chat/).
+Changing `conversationId` resets the local draft and reply. `useOrderMessages`
+keeps the order ID from the moment of sending, so a late response updates
+the right conversation. For drafts that survive switching orders,
+[control the input](/guides/in-app-chat/).
+
+This example starts with an empty history and appends sequential
+confirmations. When combining responses with a live subscription, merge
+by stable ID, apply revisions and use the server's ordering. Keep the
+chat theme in sync with your app's `.dark` class.
 
 ## Component
 
-Spread `buttonProps` onto a Button that renders a native button and forwards
-its ref. The local class replaces the default send styles. The click handler,
-disabled state and accessible name still come from ChatInput.
+The block uses `buttonVariants` from your local Button module on a native
+`button`. This keeps the ref, type, disabled state, click handler and
+accessible name supplied by ChatInput. If your module only exports a
+`Button` component, use it here when it passes all those props and its ref
+to the native button. On React 18 that component needs `forwardRef`.
+On React 19 it can accept `ref` as a prop.
 
 <Code code={component.trim()} lang="tsx" title="support-thread.tsx" />
 
@@ -60,4 +117,7 @@ that resolve to complete CSS colors.
 1. Tab to the composer and press **Alt+↑**, then **Enter** to quote a message.
 2. Type a draft. Switch to dark mode and verify the text and quote remain.
 3. Reject the first send. Retry with the button and check that both requests
-   use the same `replyToId`. A successful send clears the local draft.
+   use the same `replyToId`. A successful send clears the local draft and
+   displays the new message once.
+4. Switch orders while a request is pending. Return to the first order
+   and check that the reply appears only there.

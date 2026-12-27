@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   createLocalAttachment,
   type ChatMessage,
@@ -35,5 +36,27 @@ export function localMessage(
               '',
           }
         : undefined,
+  };
+}
+
+export function useLocalMessage() {
+  const [urls] = useState(() => new Set<string>());
+
+  useEffect(() => {
+    return function releasePreviews() {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [urls]);
+
+  return function createMessage(
+    payload: SendPayload,
+    history: readonly ChatMessage[],
+    contact: string,
+  ) {
+    const message = localMessage(payload, history, contact);
+    for (const file of message.attachments ?? []) {
+      if (file.url) urls.add(file.url);
+    }
+    return message;
   };
 }

@@ -2,16 +2,15 @@
 
 ## 0.20.0
 
-[Upgrading from 0.19](https://docs.reglyph.dev/chats/getting-started/installation/#upgrading-from-019)
-
 - `ChatInput` manages its draft when `value` is omitted. Set initial text with
-  `defaultValue` or keep using `value` and `onValueChange`. The draft survives
+  `defaultValue` or control the draft with `value` and `onValueChange`. The draft survives
   failed requests. Async handlers can resolve to a server receipt.
-  Resetting a form clears the old local draft, files and reply while
-  keeping changes made immediately after the reset.
+  A form reset restores the default text and clears local files and the
+  built-in reply. Edits made immediately after the reset survive. The
+  composer ignores resets while a send is pending.
 - `MessageList` and `ChatInput` in a shared `ChatContainer` support replies by
   default. The send payload includes `replyToId` for the selected row. Set
-  `withReplies={false}` to opt out. Existing `onReply(id)` handlers own the
+  `withReplies={false}` to opt out. Custom `onReply(id)` handlers own the
   selection. Use `onBeforeReply(id, event)` to observe or cancel an action.
 - `ChatContainer` accepts `height` and a `conversationId` that resets local state
   when switching threads.
@@ -34,7 +33,7 @@
 - The [local demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
   runs the README's HTTP component and a two-way TanStack Query chat over
   WebSocket. A [shadcn/ui example](https://github.com/reglyph/chats/tree/master/examples/shadcn)
-  uses an application's own Button and theme variables.
+  uses the app's button styles and theme variables.
 - The standalone widget skips queued read receipts for removed messages.
   A failed receipt no longer blocks read updates for later visible messages.
   A `seen` update for the same message clears the error and retry action.

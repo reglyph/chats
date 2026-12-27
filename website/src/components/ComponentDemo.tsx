@@ -43,29 +43,42 @@ function preview<V extends string>(
       () => false,
     );
     const theme = dark ? 'dark' : 'light';
+
+    function resetExample() {
+      setVariant(options[0]);
+      reset((id) => id + 1);
+    }
+
+    function renderOption(option: V) {
+      function selectOption() {
+        setVariant(option);
+      }
+
+      return (
+        <button
+          type="button"
+          key={option}
+          aria-pressed={variant === option}
+          onClick={selectOption}
+        >
+          {option}
+        </button>
+      );
+    }
+
+    const choices = options.map(renderOption);
+
     return (
       <>
         <div className="rg-example-controls">
           <div role="group" aria-label="Example variants">
-            {options.map((option) => (
-              <button
-                type="button"
-                key={option}
-                aria-pressed={variant === option}
-                onClick={() => setVariant(option)}
-              >
-                {option}
-              </button>
-            ))}
+            {choices}
           </div>
           <button
             type="button"
             title="Reset example"
             aria-label="Reset example"
-            onClick={() => {
-              setVariant(options[0]);
-              reset((id) => id + 1);
-            }}
+            onClick={resetExample}
           >
             <svg
               width="16"

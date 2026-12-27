@@ -112,6 +112,18 @@ site-search button[data-open-modal] {
 .sl-markdown-content a:hover {
   text-decoration-color: var(--docs-brand);
 }
+.sl-markdown-content:has(table[data-layout]) {
+  container: reference / inline-size;
+}
+
+.sl-markdown-content :is(td, th) {
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content :is(td, th) code {
+  white-space: normal;
+}
+
 .sl-markdown-content iframe {
   width: 100%;
   display: block;
@@ -131,9 +143,62 @@ site-search button[data-open-modal] {
 :root:has(iframe[src='/demos/playground/']) {
   --sl-content-width: 74rem;
 }
+main
+  :is(
+    .expressive-code pre,
+    .sl-markdown-content table
+  )[tabindex='0']:focus-visible {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: -2px;
+}
+
 .expressive-code .is-terminal .header::before {
   background-color: var(--sl-color-gray-4);
 }
+
+/* Keep copy buttons above the code when touch and narrow screens leave
+   little room for the default floating button. */
+@media (max-width: 38rem), (hover: none) {
+  .expressive-code .frame .copy {
+    inset-block-start: 0.25rem;
+    z-index: 2;
+  }
+  .expressive-code .frame .copy button {
+    width: 2.125rem;
+    height: 2.125rem;
+    opacity: 1;
+  }
+  .expressive-code .frame:is(.has-title, .is-terminal) .header {
+    min-height: 2.625rem;
+    padding-inline-end: 3.25rem;
+  }
+  .expressive-code .frame.has-title .title {
+    display: flex;
+    align-items: center;
+  }
+  .expressive-code .frame:not(.has-title, .is-terminal) {
+    padding-block-start: 2.625rem;
+    background: var(--ec-codeBg);
+    border: var(--ec-brdWd) solid var(--ec-brdCol);
+  }
+  .expressive-code .frame:not(.has-title, .is-terminal) pre {
+    border: 0;
+  }
+  .example-footer .expressive-code .frame:not(.has-title, .is-terminal) {
+    border-radius: 0;
+    border-width: 1px 0 0;
+  }
+  .expressive-code .frame:not(.has-title, .is-terminal) pre::before {
+    content: attr(data-language) / '';
+    position: absolute;
+    inset-block-start: 0.7rem;
+    inset-inline-start: var(--ec-uiPadInl);
+    font: 650 0.75rem/1.5 var(--sl-font);
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+}
+
 @media (min-width: 50rem) {
   header.header > .header {
     grid-template-columns: auto minmax(0, 1fr) auto;

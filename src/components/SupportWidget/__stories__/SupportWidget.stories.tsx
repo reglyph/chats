@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { useConversation } from '../../ChatContainer/__stories__/useConversation.js';
 import { expect, fn } from 'storybook/test';
 import { Avatar } from '../../Avatar/index.js';
 import { AvatarGroup } from '../../AvatarGroup/index.js';
@@ -7,29 +8,39 @@ import { ChatContainer } from '../../ChatContainer/index.js';
 import { ChatHeader } from '../../ChatHeader/index.js';
 import { ChatInput } from '../../ChatInput/index.js';
 import { MessageList, type ChatMessage } from '../../MessageList/index.js';
-import { SupportWidget, type SupportWidgetProps } from '../index.js';
+import {
+  SupportWidget,
+  type SupportWidgetProps,
+  type LauncherRenderProps,
+} from '../index.js';
+
+const initial: ChatMessage[] = [
+  {
+    id: 'welcome',
+    type: 'incoming',
+    text: 'How can we help?',
+    createdAt: '2026-03-04T10:00:00Z',
+  },
+];
 
 function Example(props: SupportWidgetProps) {
   const [open, setOpen] = useState(props.open);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      type: 'incoming',
-      text: 'How can we help?',
-      createdAt: '2026-03-04T10:00:00Z',
-    },
-  ]);
+  const { messages, sendMessage } = useConversation(initial);
+  const unreadCount = open ? 0 : props.unreadCount;
+
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    props.onOpenChange(next);
+  }
+
   return (
     <div style={{ position: 'relative', maxInlineSize: 440, blockSize: 520 }}>
       <SupportWidget
         {...props}
         embedded
         open={open}
-        unreadCount={open ? 0 : props.unreadCount}
-        onOpenChange={(next) => {
-          setOpen(next);
-          props.onOpenChange(next);
-        }}
+        unreadCount={unreadCount}
+        onOpenChange={changeOpen}
       >
         <ChatContainer>
           <ChatHeader
@@ -42,24 +53,7 @@ function Example(props: SupportWidgetProps) {
             }
           />
           <MessageList messages={messages} />
-          <ChatInput
-            onSend={({ text, replyToId }) => {
-              const original = messages.find((row) => row.id === replyToId);
-              const message: ChatMessage = {
-                id: String(messages.length),
-                replyTo: original && {
-                  id: original.id,
-                  state: 'available',
-                  author: original.type === 'outgoing' ? 'You' : 'Support',
-                  excerpt: original.text,
-                },
-                type: 'outgoing',
-                text,
-                createdAt: new Date().toISOString(),
-              };
-              setMessages((previous) => [...previous, message]);
-            }}
-          />
+          <ChatInput onSend={sendMessage} />
         </ChatContainer>
       </SupportWidget>
     </div>
@@ -70,7 +64,10 @@ const meta = {
   title: 'Components/SupportWidget',
   component: SupportWidget,
   args: { open: false, onOpenChange: fn() },
-  render: (args) => <Example key={String(args.open)} {...args} />,
+  render: (args) => {
+    const key = String(args.open);
+    return <Example key={key} {...args} />;
+  },
 } satisfies Meta<typeof SupportWidget>;
 
 export default meta;
@@ -96,8 +93,11 @@ export const Open: Story = {
 export const CustomLauncher: Story = {
   args: {
     labels: { open: 'Ask for help', minimize: 'Hide support' },
-    renderLauncher: ({ buttonProps, open }) => (
-      <button {...buttonProps}>{open ? 'Hide support' : 'Ask for help'}</button>
-    ),
+    renderLauncher,
   },
 };
+
+function renderLauncher({ buttonProps, open }: LauncherRenderProps) {
+  const label = open ? 'Hide support' : 'Ask for help';
+  return <button {...buttonProps}>{label}</button>;
+}

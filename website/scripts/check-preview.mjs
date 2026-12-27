@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { preview } from 'vite';
 
 const server = await preview({
@@ -9,7 +9,8 @@ const server = await preview({
 });
 let browser;
 try {
-  browser = await chromium.launch();
+  const engine = process.argv.includes('--webkit') ? webkit : chromium;
+  browser = await engine.launch();
   const page = await browser.newPage({
     baseURL: server.resolvedUrls.local[0],
     timezoneId: 'Asia/Tokyo',
@@ -21,7 +22,18 @@ try {
     if (message.type() === 'error') errors.push([page.url(), message.text()]);
   });
 
-  await checkNavigation(page);
+  await checkNavigation(page, engine === chromium);
+  await checkNarrowPages(page);
+  await page.goto('/404.html');
+  await page
+    .getByRole('heading', { level: 1, name: 'Page not found' })
+    .waitFor();
+  await page.getByRole('link', { name: 'Build a React chat' }).click();
+  await page
+    .getByRole('heading', { level: 1, name: 'React quick start' })
+    .waitFor();
+  await page.locator('.rg-example').scrollIntoViewIfNeeded();
+  await page.locator('astro-island:not([ssr]) .rg-example-controls').waitFor();
 
   const components = await readdir('dist/components');
   const routes = components.map((name) => '/components/' + name + '/');
@@ -35,6 +47,16 @@ try {
     );
     await controls.waitFor();
     const example = page.locator('.rg-example');
+    if (
+      route === '/components/image/' ||
+      route === '/components/message-list/'
+    ) {
+      const asset = page.locator('.example-asset a[download]');
+      const url = await asset.getAttribute('href');
+      assert.equal(url, '/demos/landscape.svg');
+      const response = await page.request.get(url);
+      assert(response.ok() && (await response.text()).includes('<svg'));
+    }
     if (route === '/guides/attachments/') {
       // The UTC evening in the static page falls on the next day in Tokyo.
       await example.locator('time', { hasText: '05:30' }).waitFor();
@@ -109,9 +131,99 @@ try {
   await server.close();
 }
 
-async function checkNavigation(page) {
+async function checkNarrowPages(page) {
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const route of [
+    '/components/chat-input/',
+    '/customization/css-variables/',
+    '/guides/api-reference/',
+    '/getting-started/introduction/',
+    '/html-widget/http-api/',
+  ]) {
+    await page.goto(route);
+    await page.evaluate(() => document.fonts.ready);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      route,
+    );
+    const tables = page.locator('main table');
+    assert((await tables.count()) > 0);
+    assert(
+      await tables.evaluateAll((elements) =>
+        elements.every((table) => {
+          if (table.scrollWidth > table.clientWidth + 1) return false;
+          const cells = [...table.tBodies[0].rows[0].cells];
+          if (table.dataset.layout === 'props') {
+            return (
+              cells.length === 4 &&
+              table.tHead.rows[0].cells[2].textContent === 'Default'
+            );
+          }
+          return cells.every((cell, column) => {
+            const heading = table.tHead.rows[0].cells[column].textContent;
+            return (
+              cell.dataset.label === heading &&
+              getComputedStyle(cell, '::before').content.includes(heading) &&
+              cell.getBoundingClientRect().width > 200
+            );
+          });
+        }),
+      ),
+      route + ' has a clipped table or a missing mobile column heading',
+    );
+  }
+  await page.goto('/components/chat-input/');
+  const code = page.locator('main .expressive-code pre[tabindex="0"]').first();
+  await code.waitFor();
+  await code.focus();
+  assert(await code.evaluate((el) => el === document.activeElement));
+  assert(
+    await code.evaluate((pre) => {
+      const button = pre.closest('figure').querySelector('button[data-code]');
+      const line = pre.querySelector('.ec-line');
+      return (
+        button.getBoundingClientRect().bottom <=
+        line.getBoundingClientRect().top
+      );
+    }),
+    'The copy button covers the first line of the mobile example',
+  );
+  await page.setViewportSize(desktop);
+}
+
+// Read the first layout synchronously, before a late stylesheet can hide a flash.
+function watchCodeSwap(page) {
+  return page.evaluateHandle(() => {
+    const samples = [];
+    function capture() {
+      const buttons = document.querySelectorAll(
+        'main .expressive-code button[data-code]',
+      );
+      for (const button of buttons) {
+        const pre = button.closest('.frame').querySelector('pre');
+        const height = pre.offsetHeight;
+        if (!height) continue;
+        const opacity = getComputedStyle(button).opacity;
+        samples.push({ pre, height, opacity });
+      }
+    }
+    document.addEventListener('astro:after-swap', capture, { once: true });
+    return samples;
+  });
+}
+
+async function checkNavigation(page, persistentMenu) {
   const heading = (name) =>
     page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+  const component = async (name) => {
+    await heading(name);
+    await page
+      .locator('astro-island:not([ssr]) .rg-example-controls')
+      .waitFor();
+  };
   const menu = page.getByRole('navigation', { name: 'Main', exact: true });
   const link = (name) => menu.getByRole('link', { name, exact: true });
   const sidebar = page.locator('#starlight__sidebar');
@@ -147,25 +259,42 @@ async function checkNavigation(page) {
   assert(top > 0);
   const pane = await sidebar.elementHandle();
   for (const name of ['ChatInput', 'ChatSidebar']) {
+    const codeAtSwap = persistentMenu && (await watchCodeSwap(page));
     await link(name).click();
-    await heading(name);
+    await component(name);
     assert.equal(await link(name).getAttribute('aria-current'), 'page');
-    assert.equal(await scroll(), top, 'Sidebar moved on navigation');
-    assert.equal(await link('In-app chat').isVisible(), false);
+    if (persistentMenu) {
+      const blocks = await codeAtSwap.evaluate((samples) =>
+        samples.map(({ pre, height, opacity }) => [
+          height,
+          pre.offsetHeight,
+          opacity,
+        ]),
+      );
+      await codeAtSwap.dispose();
+      assert(blocks.length > 0, `No code blocks sampled on ${name}`);
+      for (const [first, settled, opacity] of blocks) {
+        assert.equal(first, settled, `Code jumped on ${name}`);
+        assert.equal(opacity, '0', `Copy button flashed on ${name}`);
+      }
+      assert.equal(await scroll(), top, 'Sidebar moved on navigation');
+      assert.equal(await link('In-app chat').isVisible(), false);
+    }
     assert.equal(
       await page.locator('html').getAttribute('data-theme'),
       'light',
     );
   }
   await page.goBack();
-  await heading('ChatInput');
-  assert.equal(await scroll(), top);
-  assert(await header.evaluate((el) => el.isConnected));
-  assert(await pane.evaluate((el) => el.isConnected));
+  await component('ChatInput');
+  if (persistentMenu) {
+    assert.equal(await scroll(), top);
+    assert(await header.evaluate((el) => el.isConnected));
+    assert(await pane.evaluate((el) => el.isConnected));
+  }
   const reply = page
     .getByRole('group', { name: 'Example variants' })
     .getByRole('button', { name: 'reply', exact: true });
-  await page.locator('astro-island:not([ssr]) .rg-example-controls').waitFor();
   await reply.click();
   assert.equal(await reply.getAttribute('aria-pressed'), 'true');
   await page
@@ -181,7 +310,7 @@ async function checkNavigation(page) {
   await dialog
     .getByRole('link', { name: 'ChatContainer', exact: true })
     .click();
-  await heading('ChatContainer');
+  await component('ChatContainer');
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => window.scrollY), 0);
   await page.goBack();
@@ -189,7 +318,7 @@ async function checkNavigation(page) {
   await heading('ChatInput');
   assert.equal(await page.evaluate(() => window.scrollY), articleTop);
   await page.goForward();
-  await heading('ChatContainer');
+  await component('ChatContainer');
   await theme.selectOption('auto');
 
   const desktop = page.viewportSize();

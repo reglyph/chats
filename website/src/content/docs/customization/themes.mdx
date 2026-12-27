@@ -28,18 +28,27 @@ type Props = {
 };
 
 export function OrderHistory({ dark, messages }: Props) {
+  const theme = dark ? 'dark' : 'light';
+
   return (
-    <ChatContainer
-      aria-label="Orders"
-      theme={dark ? 'dark' : 'light'}
-      height={420}
-    >
+    <ChatContainer aria-label="Orders" theme={theme} height={420}>
       <ChatHeader heading="Orders" />
       <MessageList aria-label="Order history" messages={messages} />
     </ChatContainer>
   );
 }
 ```
+
+## Nested panels
+
+Pass `theme` and `accent` to each `ChatContainer` in a split inbox.
+A nested chat uses its own light theme by default. A surrounding
+[SupportWidget](/components/support-widget/) supplies theme and accent
+defaults for its conversation.
+
+The [shared settings](/components/chat-container/#time-zone-and-message-display)
+for locale, time zone, date separators, message animation and scrollbars
+carry through to nested panels unless you override them.
 
 ## Style one conversation
 

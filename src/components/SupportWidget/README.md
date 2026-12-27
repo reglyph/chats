@@ -18,12 +18,18 @@ export function Help({ children }: { children: ReactNode }) {
 }
 ```
 
-Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape closes the panel and restores launcher focus. Keep receiving updates while minimized.
+Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape in
+the composer minimizes the panel and restores launcher focus. From the
+history, Escape first returns to the composer when available. Press it
+again to minimize. Keep receiving updates while minimized.
 
 Opening the panel focuses it unless a child already has focus. To start
 typing on each open, pass the same `open` value to
 [ChatInput](../ChatInput/README.md) as `autoFocus={open}`. The input stays
 mounted while minimized, so a constant `autoFocus` only runs on mount.
+
+In the **Unread** example, press Escape in the composer or choose
+**Minimize support** to see three unread messages on the launcher.
 
 ## Panel size
 
@@ -53,18 +59,21 @@ the host's positioning.
 Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.
 
 ```tsx
+import { SupportWidget, type LauncherRenderProps } from '@reglyph/chats';
+
+function renderLauncher({ buttonProps, open }: LauncherRenderProps) {
+  const label = open ? 'Minimize support' : 'Open support';
+  return <button {...buttonProps}>{label}</button>;
+}
+
 <SupportWidget
   open={open}
   onOpenChange={setOpen}
   unreadCount={unread}
-  renderLauncher={({ buttonProps, open }) => (
-    <button {...buttonProps}>
-      {open ? 'Minimize support' : 'Open support'}
-    </button>
-  )}
+  renderLauncher={renderLauncher}
 >
   {conversation}
-</SupportWidget>
+</SupportWidget>;
 ```
 
 ## API Reference

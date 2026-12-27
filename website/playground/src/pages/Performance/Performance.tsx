@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 import {
   Avatar,
@@ -46,16 +54,40 @@ function Generator({
   onGenerate: (size: number) => void;
 }) {
   const [value, setValue] = useState(String(size));
+  function changeCount(event: ChangeEvent<HTMLInputElement>) {
+    setValue(event.currentTarget.value);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const count = Number(value);
+    if (Number.isInteger(count) && count >= 1 && count <= limit)
+      onGenerate(count);
+  }
+
+  function renderPreset(count: number) {
+    function selectPreset() {
+      setValue(String(count));
+      onGenerate(count);
+    }
+
+    const label = formatCount.format(count);
+    return (
+      <button
+        type="button"
+        key={count}
+        aria-pressed={count === size}
+        onClick={selectPreset}
+      >
+        {label}
+      </button>
+    );
+  }
+
+  const presets = sizes.map(renderPreset);
+
   return (
-    <form
-      className="perf-generator"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const count = Number(value);
-        if (Number.isInteger(count) && count >= 1 && count <= limit)
-          onGenerate(count);
-      }}
-    >
+    <form className="perf-generator" onSubmit={submit}>
       <label className="caption" htmlFor="sample-count">
         Generate messages <span>1 – 3,000</span>
       </label>
@@ -69,24 +101,12 @@ function Generator({
           step={1}
           required
           value={value}
-          onChange={(event) => setValue(event.currentTarget.value)}
+          onChange={changeCount}
         />
         <button type="submit">Generate</button>
       </div>
       <div role="group" aria-label="Message presets" className="perf-presets">
-        {sizes.map((count) => (
-          <button
-            type="button"
-            key={count}
-            aria-pressed={count === size}
-            onClick={() => {
-              setValue(String(count));
-              onGenerate(count);
-            }}
-          >
-            {formatCount.format(count)}
-          </button>
-        ))}
+        {presets}
       </div>
     </form>
   );
@@ -98,6 +118,119 @@ interface Preview {
 }
 
 export default function Performance({ hidden }: { hidden: boolean }) {
+  const {
+    size,
+    messages,
+    preview,
+    virtualize,
+    mounted,
+    timings,
+    bindList,
+    saveAnchor,
+    toggleVirtualization,
+    load,
+    send,
+    measure,
+  } = usePerformancePreview(hidden);
+  const total = formatCount.format(messages.length);
+  const visible = formatCount.format(mounted);
+  const subtitle = messages.length === 1 ? '1 message' : total + ' messages';
+  const timeOff = timings ? timings.off.toFixed(1) + ' ms' : '—';
+  const timeOn = timings ? timings.on.toFixed(1) + ' ms' : '—';
+
+  return (
+    <section
+      className="demo perf-demo"
+      aria-label="Performance"
+      hidden={hidden}
+    >
+      <div className="canvas">
+        <ChatContainer
+          className="panel"
+          theme="dark"
+          accent="blue"
+          aria-label="Sample conversation"
+        >
+          <ChatHeader
+            heading="Alex Morgan"
+            avatar={<Avatar decorative name="Alex Morgan" />}
+            subtitle={subtitle}
+          />
+          {/* Remount from the saved anchor when replacing virtual spacers.
+              WebKit can reset the existing scroller as its rows are swapped. */}
+          {!hidden && preview && (
+            <MessageList
+              key={`${size}-${virtualize}`}
+              ref={bindList}
+              messages={messages}
+              virtualize={virtualize}
+              onAnchorChange={saveAnchor}
+              initialAnchor={preview.anchor}
+            />
+          )}
+          <ChatInput onSend={send} />
+        </ChatContainer>
+      </div>
+      <div className="inspector">
+        <div className="inspector-head">
+          <h2>
+            <Icon name="performance" size={19} />
+            Performance
+          </h2>
+        </div>
+        <div className="controls">
+          <Generator size={size} onGenerate={load} />
+          <div className="switches">
+            <label>
+              Virtualization
+              <input
+                type="checkbox"
+                role="switch"
+                checked={virtualize}
+                onChange={toggleVirtualization}
+              />
+            </label>
+            <div className="perf-rows">
+              <div className="caption">
+                Rows in DOM
+                <span aria-live="off">
+                  <strong>{visible}</strong> / {total}
+                </span>
+              </div>
+              <progress
+                aria-label="Rows in DOM"
+                value={mounted}
+                max={messages.length}
+              />
+            </div>
+          </div>
+          <div className="perf-benchmark">
+            <div className="caption">List mount time</div>
+            <dl aria-live="polite">
+              <div>
+                <dt>Off</dt>
+                <dd>{timeOff}</dd>
+              </div>
+              <div>
+                <dt>On</dt>
+                <dd>{timeOn}</dd>
+              </div>
+            </dl>
+            <button type="button" onClick={measure}>
+              Measure both modes
+            </button>
+            <p>
+              One sample per mode, including layout.
+              {import.meta.env.DEV && ' Development build.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function usePerformancePreview(hidden: boolean) {
   const [end] = useState(Date.now);
   const [sample, setSample] = useState(() => generate(limit, end));
   const [sent, setSent] = useState<ChatMessage[]>([]);
@@ -174,104 +307,25 @@ export default function Performance({ hidden }: { hidden: boolean }) {
     );
   }
 
-  return (
-    <section
-      className="demo perf-demo"
-      aria-label="Performance"
-      hidden={hidden}
-    >
-      <div className="canvas">
-        <ChatContainer
-          className="panel"
-          theme="dark"
-          accent="blue"
-          aria-label="Sample conversation"
-        >
-          <ChatHeader
-            heading="Alex Morgan"
-            avatar={<Avatar decorative name="Alex Morgan" />}
-            subtitle={
-              messages.length === 1
-                ? '1 message'
-                : formatCount.format(messages.length) + ' messages'
-            }
-          />
-          {/* Remount from the saved anchor when replacing virtual spacers.
-              WebKit can reset the existing scroller as its rows are swapped. */}
-          {!hidden && preview && (
-            <MessageList
-              key={`${sample.length}-${virtualize}`}
-              ref={bindList}
-              messages={messages}
-              virtualize={virtualize}
-              onAnchorChange={saveAnchor}
-              initialAnchor={preview.anchor}
-            />
-          )}
-          <ChatInput onSend={send} />
-        </ChatContainer>
-      </div>
-      <div className="inspector">
-        <div className="inspector-head">
-          <h2>
-            <Icon name="performance" size={19} />
-            Performance
-          </h2>
-        </div>
-        <div className="controls">
-          <Generator size={sample.length} onGenerate={load} />
-          <div className="switches">
-            <label>
-              Virtualization
-              <input
-                type="checkbox"
-                role="switch"
-                checked={virtualize}
-                onChange={(event) =>
-                  setPreview({
-                    virtualize: event.currentTarget.checked,
-                    anchor: anchor.current,
-                  })
-                }
-              />
-            </label>
-            <div className="perf-rows">
-              <div className="caption">
-                Rows in DOM
-                <span aria-live="off">
-                  <strong>{formatCount.format(mounted)}</strong> /{' '}
-                  {formatCount.format(messages.length)}
-                </span>
-              </div>
-              <progress
-                aria-label="Rows in DOM"
-                value={mounted}
-                max={messages.length}
-              />
-            </div>
-          </div>
-          <div className="perf-benchmark">
-            <div className="caption">List mount time</div>
-            <dl aria-live="polite">
-              <div>
-                <dt>Off</dt>
-                <dd>{timings ? timings.off.toFixed(1) + ' ms' : '—'}</dd>
-              </div>
-              <div>
-                <dt>On</dt>
-                <dd>{timings ? timings.on.toFixed(1) + ' ms' : '—'}</dd>
-              </div>
-            </dl>
-            <button type="button" onClick={measure}>
-              Measure both modes
-            </button>
-            <p>
-              One sample per mode, including layout.
-              {import.meta.env.DEV && ' Development build.'}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  function toggleVirtualization(event: ChangeEvent<HTMLInputElement>) {
+    setPreview({
+      virtualize: event.currentTarget.checked,
+      anchor: anchor.current,
+    });
+  }
+
+  return {
+    size: sample.length,
+    messages,
+    preview,
+    virtualize,
+    mounted,
+    timings,
+    bindList,
+    saveAnchor,
+    toggleVirtualization,
+    load,
+    send,
+    measure,
+  };
 }

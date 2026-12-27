@@ -10,22 +10,46 @@ import { useRoom, type Receipt, type Role } from './room.js';
 
 export type Exchange = { role: Role; draft: SendPayload; receipt: Receipt };
 
-export function Chat({
-  role,
-  onSent,
-}: {
+type Props = {
   role: Role;
   onSent: (event: Exchange) => void;
-}) {
+};
+
+export function Chat({ role, onSent }: Props) {
+  const { connected, messages, loading, error, retry, disabled, sendMessage } =
+    useRoomMessages(role, onSent);
+  const { label, heading, subtitle } = participants[role];
+  const status = connected ? 'Connected' : 'Connecting…';
+
+  return (
+    <ChatContainer height={500} conversationId={role} aria-label={label}>
+      <ChatHeader
+        heading={heading}
+        subtitle={subtitle}
+        actions={
+          <span className="connection" data-online={connected}>
+            {status}
+          </span>
+        }
+      />
+      <MessageList
+        messages={messages}
+        loading={loading}
+        error={error}
+        {...retry}
+      />
+      <ChatInput onSend={sendMessage} disabled={disabled} maxLength={2000} />
+    </ChatContainer>
+  );
+}
+
+function useRoomMessages(role: Role, onSent: Props['onSent']) {
   const room = useRoom(role);
-  const {
-    data: messages = [],
-    isPending,
-    isError,
-  } = useQuery({
+  const history = useQuery({
     queryKey: room.key,
     queryFn: room.history,
     enabled: room.connected,
+    retry: 3,
     refetchOnWindowFocus: false,
   });
   const { mutateAsync: sendMessage } = useMutation({
@@ -34,32 +58,26 @@ export function Chat({
     retry: false,
   });
 
-  const agent = role === 'agent';
-  return (
-    <ChatContainer
-      height={500}
-      conversationId={role}
-      aria-label={agent ? 'Agent chat' : 'Customer chat'}
-    >
-      <ChatHeader
-        heading={agent ? 'Maya Chen' : 'Alex Reed'}
-        subtitle={agent ? 'Customer' : 'Store support'}
-        actions={
-          <span className="connection" data-online={room.connected}>
-            {room.connected ? 'Connected' : 'Connecting…'}
-          </span>
-        }
-      />
-      <MessageList
-        messages={messages}
-        loading={isPending}
-        error={isError && 'Could not load history.'}
-      />
-      <ChatInput
-        onSend={sendMessage}
-        disabled={!room.connected || isPending || isError}
-        maxLength={2000}
-      />
-    </ChatContainer>
-  );
+  function onRetryLoad() {
+    void history.refetch();
+  }
+
+  return {
+    connected: room.connected,
+    messages: history.data ?? [],
+    loading: history.isPending,
+    error: history.isError && 'Could not load history.',
+    retry: room.connected && !history.isFetching ? { onRetryLoad } : {},
+    disabled: !room.connected || history.isPending || history.isError,
+    sendMessage,
+  };
 }
+
+const participants = {
+  agent: { label: 'Agent chat', heading: 'Maya Chen', subtitle: 'Customer' },
+  customer: {
+    label: 'Customer chat',
+    heading: 'Alex Reed',
+    subtitle: 'Store support',
+  },
+};

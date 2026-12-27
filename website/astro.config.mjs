@@ -2,7 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
 import react from '@astrojs/react';
+import tableLabels from './scripts/table-labels.mjs';
 
 const fromRoot = (path) =>
   fileURLToPath(new URL('../' + path, import.meta.url));
@@ -10,6 +12,7 @@ const fromRoot = (path) =>
 export default defineConfig({
   site: process.env.DOCS_SITE,
   devToolbar: { enabled: false },
+  markdown: { processor: unified({ rehypePlugins: [tableLabels] }) },
   integrations: [
     react(),
     starlight({
@@ -17,6 +20,9 @@ export default defineConfig({
       description: 'Build a React chat with your own messages, styles and API.',
       favicon: '/spark.svg',
       expressiveCode: {
+        // The router replaces the article, including any stylesheet linked
+        // inside it. Apply code and copy-button styles in the same frame.
+        emitExternalStylesheet: false,
         themes: ['github-dark', 'github-light'],
         useStarlightUiThemeColors: true,
         styleOverrides: {
@@ -65,6 +71,7 @@ export default defineConfig({
             'guides/in-app-chat',
             'guides/support-widget',
             'guides/connecting-your-api',
+            'guides/api-reference',
             'guides/message-history',
             'guides/attachments',
             'guides/error-handling',

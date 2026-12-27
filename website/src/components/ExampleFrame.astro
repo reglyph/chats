@@ -19,6 +19,12 @@ const code = "import '@reglyph/chats/styles.css';\n" + Astro.props.source.trim()
         <span class="show-code">View code</span>
         <span class="hide-code">Hide code</span>
       </summary>
+      {code.includes('/demos/landscape.svg') && (
+        <p class="example-asset">
+          Save <a href="/demos/landscape.svg" download>landscape.svg</a> as
+          <code>public/demos/landscape.svg</code> or replace its URL with your own image.
+        </p>
+      )}
       <Code code={code} lang="tsx" />
     </details>
     <a href="/getting-started/installation/">
