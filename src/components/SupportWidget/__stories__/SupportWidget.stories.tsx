@@ -66,6 +66,7 @@ const meta = {
   args: { open: false, onOpenChange: fn() },
   render: (args) => {
     const key = String(args.open);
+
     return <Example key={key} {...args} />;
   },
 } satisfies Meta<typeof SupportWidget>;
@@ -77,9 +78,11 @@ export const Minimized: Story = { args: { unreadCount: 2 } };
 export const PreserveDraft: Story = {
   play: async ({ canvas, userEvent }) => {
     const launcher = canvas.getByRole('button', { name: 'Open support' });
+
     await userEvent.click(launcher);
     await expect(canvas.getByRole('dialog')).toHaveFocus();
     const field = canvas.getByRole('textbox');
+
     await userEvent.type(field, 'Pickup at six');
     await userEvent.keyboard('{Escape}');
     await expect(launcher).toHaveFocus();
@@ -99,5 +102,6 @@ export const CustomLauncher: Story = {
 
 function renderLauncher({ buttonProps, open }: LauncherRenderProps) {
   const label = open ? 'Hide support' : 'Ask for help';
+
   return <button {...buttonProps}>{label}</button>;
 }

@@ -23,6 +23,7 @@ export function deferred<T>() {
     resolve = yes;
     reject = no;
   });
+
   return { promise, resolve, reject };
 }
 
@@ -37,5 +38,6 @@ export function setup(overrides: Partial<SupportAdapter> = {}) {
     send: async ({ clientId, text }) => record(1, { clientId, body: text }),
     ...overrides,
   };
+
   return new ChatClient(adapter, 'shop');
 }

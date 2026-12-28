@@ -12,19 +12,24 @@ export class DraftFile {
   start(file: File) {
     this.clear();
     this.operation = new AbortController();
+
     if (/^image\/(png|jpeg|gif|webp)$/.test(file.type))
       this.preview = URL.createObjectURL(file);
+
     return { signal: this.operation.signal, previewUrl: this.preview };
   }
 
   ready(result: Attachment) {
     this.uploaded = result;
+
     return this.preview ? { ...result, url: this.preview } : result;
   }
 
   release(file?: Attachment) {
     const result = this.uploaded ?? file;
+
     this.clear();
+
     return result;
   }
 
@@ -33,7 +38,9 @@ export class DraftFile {
     this.operation = undefined;
     this.uploaded = undefined;
     this.retry = undefined;
+
     if (this.preview) URL.revokeObjectURL(this.preview);
+
     this.preview = undefined;
   }
 }

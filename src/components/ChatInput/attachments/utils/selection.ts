@@ -18,6 +18,7 @@ export function localDrafts(
 ): DraftAttachment[] {
   return files.map((file, index) => {
     const { name, size } = file;
+
     if (!validPolicy(policy) || !accepted(file, policy))
       return {
         state: 'failed',
@@ -25,6 +26,7 @@ export function localDrafts(
         retryable: false,
         error: labels.invalidFile(file, policy),
       };
+
     return {
       state: 'ready',
       file: {
@@ -51,10 +53,13 @@ export function selection(
         error: duplicateFile,
         retryable: false,
       };
+
     seen.add(draft.file.id);
+
     return draft;
   });
   const failed = drafts.find((draft) => draft.state === 'failed');
   const failure = failed && { ...failed, index: drafts.indexOf(failed) };
+
   return { drafts, ids: [...seen], failure };
 }

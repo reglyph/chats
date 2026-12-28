@@ -50,6 +50,7 @@ it('distinguishes a reply by row key from opening a quote by server ID', () => {
     <MessageList messages={[answer]} onOpenQuote={onOpenQuote} />,
   );
   const open = screen.getByRole('button', { name: 'Go to original message' });
+
   expect(open).toHaveAccessibleDescription('Alex Ready to collect');
   fireEvent.click(open);
   expect(onOpenQuote).toHaveBeenCalledWith('server-1');
@@ -68,6 +69,7 @@ it('distinguishes a reply by row key from opening a quote by server ID', () => {
     />,
   );
   const respond = screen.getByRole('button', { name: 'Respond' });
+
   expect(respond).toHaveTextContent('Respond here');
   fireEvent.click(respond);
   expect(onReply).toHaveBeenCalledWith('local-1');
@@ -79,6 +81,7 @@ it('distinguishes a reply by row key from opening a quote by server ID', () => {
 
 it('hides reply actions on system, uncertain and unavailable messages', () => {
   const onReply = vi.fn();
+
   render(
     <MessageList
       messages={[
@@ -107,6 +110,7 @@ it('redacts unavailable content before rendering, including live announcements',
     ({ defaultNode }: MessageRenderProps) => defaultNode,
   );
   const { container, rerender } = render(<MessageList messages={[]} />);
+
   rerender(
     <MessageList
       messages={[
@@ -127,6 +131,7 @@ it('redacts unavailable content before rendering, including live announcements',
   expect(screen.queryByRole('link')).toBeNull();
   expect(renderBody).not.toHaveBeenCalled();
   const { message } = customRow.mock.lastCall![0];
+
   expect(message.text).toBe('');
   expect(message.attachment).toBeUndefined();
   expect(message.replyTo).toBeUndefined();
@@ -150,6 +155,7 @@ it('strips stale quote fields from both the custom row and quote', () => {
     ({ defaultNode }: MessageRenderProps) => defaultNode,
   );
   const renderQuote = vi.fn(() => 'Removed');
+
   render(
     <MessageList
       messages={[{ ...answer, replyTo: { ...quote, state: 'unavailable' } }]}
@@ -158,6 +164,7 @@ it('strips stale quote fields from both the custom row and quote', () => {
     />,
   );
   const removed = { id: quote.id, state: 'unavailable' };
+
   expect(renderMessage.mock.lastCall![0].message.replyTo).toEqual(removed);
   expect(renderQuote).toHaveBeenCalledWith(
     expect.objectContaining({ quote: removed }),
@@ -169,6 +176,7 @@ it('never passes previously visible content to renderers after revocation', () =
   const renderBody = vi.fn(() => 'Unexpected body');
   const renderAttachment = vi.fn(() => 'Unexpected attachment');
   const renderQuote = vi.fn(() => 'Unexpected quote');
+
   rerender(
     <MessageList
       messages={[{ ...answer, unavailable: true }]}
@@ -186,6 +194,7 @@ it('never passes previously visible content to renderers after revocation', () =
 it('falls back to a safe file card on image failure and retries a changed URL', () => {
   const { rerender } = render(<MessageList messages={[answer]} />);
   const preview = screen.getByRole('img', { name: photo.alt });
+
   expect(preview).toHaveAttribute('src', photo.url);
   expect(screen.getByText('1.3 MB')).toBeVisible();
   fireEvent.error(preview);
@@ -193,6 +202,7 @@ it('falls back to a safe file card on image failure and retries a changed URL', 
   expect(screen.getByText('Image preview unavailable')).toBeVisible();
   expect(screen.getByText(answer.text)).toBeVisible();
   const open = screen.getByRole('link', { name: 'Open entrance.jpg' });
+
   expect(open).toHaveAttribute('href', photo.url);
   expect(open).toHaveAttribute('rel', 'noopener noreferrer');
   rerender(
@@ -239,6 +249,7 @@ it('honors origin changes, formats sizes and announces a file sent on its own', 
     url: 'https://files.example/42',
   };
   const messages = [{ ...answer, text: '', attachment }];
+
   rerender(
     <MessageList
       messages={messages}
@@ -256,11 +267,13 @@ it('honors origin changes, formats sizes and announces a file sent on its own', 
     'order.txt',
   );
   const urls = new Set<string | undefined>();
+
   rerender(
     <MessageList
       messages={messages}
       renderAttachment={({ attachment, defaultNode }) => {
         urls.add(attachment.url);
+
         return defaultNode;
       }}
     />,
@@ -275,6 +288,7 @@ it('keeps a superseded single file out of renderers and announcements', () => {
   const renderMessage = vi.fn(
     ({ defaultNode }: MessageRenderProps) => defaultNode,
   );
+
   rerender(
     <MessageList
       messages={[{ ...answer, attachments: [], text: '' }]}
@@ -292,6 +306,7 @@ it('skips photos omitted by a renderer when navigating the preview', () => {
     { ...photo, id: 'hidden', name: 'hidden.jpg', url: '/hidden.jpg' },
     { ...photo, id: 'last', name: 'last.jpg', url: '/last.jpg' },
   ];
+
   render(
     <MessageList
       messages={[{ ...answer, attachments }]}
@@ -302,6 +317,7 @@ it('skips photos omitted by a renderer when navigating the preview', () => {
   );
   fireEvent.click(screen.getByRole('link', { name: 'Open entrance.jpg' }));
   const dialog = screen.getByRole('dialog');
+
   fireEvent.keyDown(dialog, { key: 'ArrowRight' });
   expect(dialog).toHaveAccessibleName('last.jpg');
   expect(dialog).toHaveTextContent('2 / 2');
@@ -324,6 +340,7 @@ it('filters every URL before rendering an album and closes a revoked preview', (
     ({ defaultNode }: MessageRenderProps) => defaultNode,
   );
   const { container, rerender } = render(<MessageList messages={[]} />);
+
   rerender(<MessageList messages={[row]} renderMessage={renderMessage} />);
   expect(
     renderMessage.mock.lastCall![0].message.attachments?.[2].url,
@@ -381,12 +398,15 @@ it('updates only the viewer when browsing an album and closes it for a removed p
     />
   );
   const { rerender } = render(album([photo, other, doc]));
+
   expect(renderAttachment).toHaveBeenCalledTimes(3);
   renderAttachment.mockClear();
 
   const trigger = screen.getByRole('link', { name: 'Open entrance.jpg' });
+
   fireEvent.click(trigger);
   const dialog = screen.getByRole('dialog');
+
   fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
   expect(dialog).toHaveAccessibleName(other.name);
   fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -414,11 +434,14 @@ it.each(['active', 'anchor', 'all', 'outside'])(
     );
     const { rerender } = render(album([photo, other, last]));
     const trigger = screen.getByRole('link', { name: 'Open entrance.jpg' });
+
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog');
+
     fireEvent.keyDown(dialog, { key: 'ArrowRight' });
     expect(dialog).toHaveAccessibleName(other.name);
     const host = screen.getByRole('button', { name: 'Host' });
+
     if (change === 'outside') host.focus();
     if (change === 'anchor') {
       rerender(album([other, last]));
@@ -427,6 +450,7 @@ it.each(['active', 'anchor', 'all', 'outside'])(
     } else {
       rerender(album(change === 'all' ? [] : [photo, last]));
     }
+
     expect(screen.queryByRole('dialog')).toBeNull();
     const target =
       change === 'active'
@@ -436,6 +460,7 @@ it.each(['active', 'anchor', 'all', 'outside'])(
           : change === 'all'
             ? screen.getByRole('log')
             : host;
+
     await waitFor(() => expect(target).toHaveFocus());
   },
 );
@@ -449,9 +474,11 @@ it('can replace message metadata without rerendering a stable attachment', () =>
   const { rerender } = render(
     <MessageList {...props} renderMeta={() => 'Original status'} />,
   );
+
   expect(screen.getByText('Original status')).toBeVisible();
   expect(renderAttachment).toHaveBeenCalledOnce();
   const link = screen.getByRole('link', { name: 'Open entrance.jpg' });
+
   rerender(<MessageList {...props} renderMeta={() => 'Updated status'} />);
   expect(screen.getByText('Updated status')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Open entrance.jpg' })).toBe(link);

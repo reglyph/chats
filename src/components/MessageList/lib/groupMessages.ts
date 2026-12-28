@@ -20,12 +20,14 @@ export function groupMessages(
   const keys = new Map(previous.map((group) => [group.key, group]));
 
   const groups: Group[] = [];
+
   for (let index = 0; index < messages.length; index++) {
     const message = messages[index];
     const day = days[index];
     const group = groups[groups.length - 1];
     const head = group?.rows[0];
     const startsDay = group?.day !== day;
+
     if (
       startsDay ||
       (firstPageSize &&
@@ -40,12 +42,15 @@ export function groupMessages(
     } else group.rows.push(message);
     if (arrivals.has(message.id)) groups[groups.length - 1].arrivals = arrivals;
   }
+
   // Keep the existing parent when a prepend extends the first group.
   for (const [index, group] of groups.entries()) {
     for (const row of group.rows) {
       const saved = keys.get(row.id);
+
       if (saved) {
         group.key = row.id;
+
         if (
           saved.day === group.day &&
           saved.startsDay === group.startsDay &&
@@ -55,9 +60,11 @@ export function groupMessages(
           saved.rows.every((item, i) => item === group.rows[i])
         )
           groups[index] = saved;
+
         break;
       }
     }
   }
+
   return groups;
 }

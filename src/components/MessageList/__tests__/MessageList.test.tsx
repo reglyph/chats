@@ -13,6 +13,7 @@ const entry: ChatMessage = {
 
 it('preserves the author, accessible status and timestamp around a custom body', () => {
   const ref = createRef<HTMLDivElement>();
+
   render(
     <MessageList
       ref={ref}
@@ -54,9 +55,12 @@ it('skips unchanged history on parent edits and observes renderer changes in Str
     </StrictMode>
   );
   const { rerender } = render(list());
+
   expect(screen.getAllByText('Original')).toHaveLength(500);
   body.mockClear();
+
   for (let i = 0; i < 30; i++) rerender(list());
+
   expect(body.mock.calls.length).toBe(0);
   rerender(list(vi.fn(() => 'Updated')));
   expect(screen.getAllByText('Updated')).toHaveLength(500);
@@ -68,9 +72,11 @@ it('reuses calendar keys across prepends but invalidates them for a new formatte
   const { rerender } = render(
     <MessageList messages={[second]} dayKey={dayKey} />,
   );
+
   rerender(<MessageList messages={[entry, second]} dayKey={dayKey} />);
   expect(dayKey).toHaveBeenCalledTimes(2);
   const next = vi.fn(() => 'next');
+
   rerender(<MessageList messages={[entry, second]} dayKey={next} />);
   expect(next).toHaveBeenCalledTimes(2);
 });
@@ -89,6 +95,7 @@ it('updates inline body renderers without reformatting timestamps or day separat
     />
   );
   const { rerender } = render(view('Before'));
+
   rerender(view('After'));
   expect(screen.getByText('After')).toBeVisible();
   expect(formatTime).toHaveBeenCalledOnce();
@@ -116,8 +123,10 @@ it('renders only the changed receipt or appended body, including in an existing 
     <MessageList messages={messages} renderBody={body} />
   );
   const { rerender } = render(show(rows));
+
   body.mockClear();
   const changed = rows.slice();
+
   changed[13] = { ...entry, id: '13', type: 'outgoing', delivery: 'seen' };
   rerender(show(changed));
   expect(body).toHaveBeenCalledTimes(1);
@@ -137,6 +146,7 @@ it('only passes current rows to a replacement renderer after a deletion', () => 
       messages={[second]}
       renderBody={({ message }) => {
         rendered.add(message.id);
+
         return message.text;
       }}
     />,
@@ -145,6 +155,7 @@ it('only passes current rows to a replacement renderer after a deletion', () => 
   expect(log).toHaveTextContent(second.text);
 
   const renderBody = vi.fn(() => 'Unexpected row');
+
   rerender(<MessageList messages={[]} renderBody={renderBody} />);
   expect(renderBody).not.toHaveBeenCalled();
   expect(screen.getByRole('log')).toBe(log);
@@ -163,6 +174,7 @@ it('keeps stable rows on prepend and can wrap or replace the entire message', ()
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(entry.createdAt));
+
   expect(screen.getByText(localTime)).toBeInTheDocument();
   rerender(
     <MessageList
@@ -191,6 +203,7 @@ it('follows incoming rows within 48px of the end and always shows a new outgoing
     <MessageList messages={[]} onScroll={onScroll} />,
   );
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 500 },
     clientHeight: { value: 200 },
@@ -199,6 +212,7 @@ it('follows incoming rows within 48px of the end and always shows a new outgoing
   fireEvent.scroll(log);
   expect(onScroll).toHaveBeenCalledOnce();
   const messages = [entry];
+
   rerender(<MessageList messages={messages} />);
   expect(log.scrollTop).toBe(251);
 

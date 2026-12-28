@@ -30,6 +30,7 @@ it('resumes text and resolves the reply only from authorized history in the same
       filePolicy: { accept: ['text/plain'], maxBytes: 32 },
     }),
   });
+
   await client.connect();
   client.setDraft('Keep this');
   client.setReply('remote-m-1');
@@ -43,6 +44,7 @@ it('resumes text and resolves the reply only from authorized history in the same
   });
   expect(client.getSnapshot().replyTo).toBeUndefined();
   const reconnect = client.connect();
+
   await Promise.resolve();
   expect(client.getSnapshot()).toMatchObject({
     dialogId: 'a',
@@ -71,6 +73,7 @@ it('restores a selected reply even before the visitor starts typing', async () =
         items: [record(1, { body: 'Updated' })],
       }),
   });
+
   await client.connect();
   client.setReply('remote-m-1');
   await client.poll();
@@ -91,6 +94,7 @@ it('does not restore a selected reply for a new viewer with the same dialog ID',
       .mockResolvedValueOnce(session)
       .mockResolvedValueOnce({ ...session, viewerId: 'other' }),
   });
+
   await client.connect();
   client.setReply('remote-m-1');
   await client.poll();
@@ -107,6 +111,7 @@ it('keeps text through a history retry and blocks a reply whose original is miss
       .mockRejectedValueOnce(new Error('Offline'))
       .mockResolvedValueOnce(empty),
   });
+
   await client.connect();
   client.setDraft('Check me');
   client.setReply('remote-m-1');
@@ -142,12 +147,14 @@ it.each([false, true])(
         items: [record(1, { version: 2, body: 'Current' })],
       });
     const client = setup({ changes, history });
+
     await client.connect();
     client.setReply('remote-m-1');
     client.setDraft('Answer');
     await client.poll();
     await client.connect();
     const unavailable = { id: 'm-1', state: 'unavailable' };
+
     expect(client.getSnapshot().replyTo).toEqual(unavailable);
     await client.history('older');
     expect(client.getSnapshot().replyTo).toEqual(
@@ -169,8 +176,10 @@ it.each(['viewer', 'dialog', 'denied', 'disposed'])(
   'forgets the interrupted draft after a change of access (%s)',
   async (reason) => {
     const next = { ...session };
+
     if (reason === 'viewer') next.viewerId = 'other';
     if (reason === 'dialog') next.dialogId = 'other';
+
     const openSession = vi
       .fn<SupportAdapter['openSession']>()
       .mockResolvedValueOnce(session)
@@ -180,13 +189,19 @@ it.each(['viewer', 'dialog', 'denied', 'disposed'])(
       .fn<SupportAdapter['history']>()
       .mockResolvedValueOnce(empty)
       .mockResolvedValue(empty);
+
     if (reason === 'denied') history.mockRejectedValueOnce(denied);
+
     const client = setup({ changes, openSession, history });
+
     await client.connect();
     client.setDraft('Private');
     await client.poll();
+
     if (reason === 'disposed') client.dispose();
+
     const seen: string[] = [];
+
     client.subscribe(() => seen.push(client.getSnapshot().draft));
     await client.connect();
     await client.connect();
@@ -202,10 +217,12 @@ it('ignores a stale reconnect and keeps a newer draft', async () => {
     .mockReturnValueOnce(old.promise)
     .mockResolvedValueOnce(empty);
   const client = setup({ changes, history });
+
   await client.connect();
   client.setDraft('Old');
   await client.poll();
   const first = client.connect();
+
   await Promise.resolve();
   await client.connect();
   client.setDraft('New');

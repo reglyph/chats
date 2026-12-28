@@ -39,6 +39,7 @@ export class Dialog {
   // Only the initial snapshot and subsequent events cover the change cursor.
   advanceCursor(page: { after: string; items: RemoteMessage[] }) {
     this.after = page.after;
+
     for (const row of page.items)
       this.readableSeq = Math.max(this.readableSeq, row.seq);
   }

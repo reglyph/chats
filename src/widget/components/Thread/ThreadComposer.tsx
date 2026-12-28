@@ -67,6 +67,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       }) satisfies Partial<ChatInputProps>,
     [client, policy, multiple],
   );
+
   return (
     <ChatInput
       {...actions}

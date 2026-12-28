@@ -50,6 +50,7 @@ export function useAttachments(
   const canPick = enabled && !!(multiple || onFileSelect);
   const picker = React.useMemo(() => {
     if (!canPick || !policy || !validPolicy(policy)) return;
+
     return !multiple && policy.maxFiles ? { ...policy, maxFiles: 1 } : policy;
   }, [canPick, multiple, policy]);
 
@@ -59,6 +60,7 @@ export function useAttachments(
       : builtIn
         ? localDrafts(local, policy ?? defaults, labels)
         : (attachments ?? (attachment ? [attachment] : []));
+
     return selection(items, labels.duplicateFile);
   }, [enabled, builtIn, local, policy, labels, attachments, attachment]);
   const maximum = policy?.maxFiles;
@@ -67,6 +69,7 @@ export function useAttachments(
   function payload(): Partial<SendPayload> {
     if (!drafts.length) return {};
     if (builtIn) return { files: [...local] };
+
     return attachments ? { attachmentIds: [...ids] } : { attachmentId: ids[0] };
   }
 
@@ -85,6 +88,7 @@ export function useAttachments(
       return;
     if (!multiple && files.length > 1) {
       setError(labels.tooManyFiles(1));
+
       return;
     }
     if (
@@ -93,16 +97,21 @@ export function useAttachments(
       files.length + drafts.length > picker.maxFiles
     ) {
       setError(labels.tooManyFiles(picker.maxFiles));
+
       return;
     }
+
     setError('');
+
     if (onFilesSelect) return onFilesSelect(files);
     if (onFileSelect) return onFileSelect(files[0]);
+
     setLocal((previous) => [...previous, ...files]);
   });
 
   const remove = useCallbackRef((index: number) => {
     setError('');
+
     if (builtIn) setLocal((previous) => previous.filter((_, i) => i !== index));
     else onRemoveAttachment?.(index);
   });
@@ -122,6 +131,7 @@ export function useAttachments(
     error: overLimit ? labels.tooManyFiles(maximum) : picker && error,
     drop(event: React.DragEvent<HTMLDivElement>) {
       if (!picker || locked || !visible(event.currentTarget)) return;
+
       drop(event.nativeEvent);
     },
     paste(event: React.ClipboardEvent<HTMLDivElement>) {
@@ -133,6 +143,7 @@ export function useAttachments(
         !event.clipboardData.files?.length
       )
         return;
+
       event.preventDefault();
       select(Array.from(event.clipboardData.files));
     },
@@ -141,9 +152,12 @@ export function useAttachments(
       if (builtIn && local.length)
         setLocal((current) => {
           if (current === local) return [];
+
           const previous = new Set(local);
+
           return current.filter((file) => !previous.has(file));
         });
+
       setError('');
     },
   };

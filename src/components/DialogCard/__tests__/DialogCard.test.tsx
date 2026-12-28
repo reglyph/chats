@@ -27,6 +27,7 @@ it('names unread messages and presence without repeating the avatar', () => {
   const card = screen.getByRole('button', {
     name: /Online Alex Morgan 20:30 On my way! 1 unread message$/,
   });
+
   expect(ref.current).toBe(card);
   expect(card).toHaveClass('rg-dialog-card', 'shop');
   expect(card).toHaveAttribute('type', 'button');
@@ -46,6 +47,7 @@ it('names unread messages and presence without repeating the avatar', () => {
 it('shows a receipt only when the preview has no error or unread count', () => {
   const read = { ...item, unreadCount: 0 };
   const { rerender } = render(<DialogCard item={read} receipt="Seen" />);
+
   expect(screen.getByText('Seen')).toBeVisible();
   rerender(<DialogCard item={item} receipt="Seen" />);
   expect(screen.queryByText('Seen')).toBeNull();
@@ -55,6 +57,7 @@ it('shows a receipt only when the preview has no error or unread count', () => {
 
 it('preserves host presentation and lets the host cancel selection', () => {
   const onSelect = vi.fn();
+
   render(
     <DialogCard
       item={item}
@@ -69,6 +72,7 @@ it('preserves host presentation and lets the host cancel selection', () => {
     />,
   );
   const card = screen.getByRole('button');
+
   expect(card).toHaveAccessibleName(
     /Shop Available Alex Morgan Pinned Yesterday Send failed 1 new/,
   );

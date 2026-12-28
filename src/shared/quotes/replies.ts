@@ -31,12 +31,14 @@ export function useReplyScope() {
   const register = React.useCallback(
     (entry: ReplyTarget) => {
       const { field } = entry;
+
       function refresh() {
         const shown = Array.from(fields.values()).filter(
           (item) =>
             visible(item.field) &&
             (item.field.disabled || !item.field.matches(':disabled')),
         );
+
         // Prefer the most recently focused editable field, then document order.
         shown.sort(
           (a, b) =>
@@ -50,17 +52,23 @@ export function useReplyScope() {
         );
         setTarget(shown[0]);
       }
+
       function focus() {
         preferred.current = field;
         refresh();
       }
+
       fields.set(field, entry);
       field.addEventListener('focus', focus);
       const view = field.ownerDocument.defaultView;
+
       view?.addEventListener('resize', refresh);
+
       if (field.matches(':focus')) focus();
       else refresh();
+
       const observer = new MutationObserver(refresh);
+
       for (
         let node: HTMLElement | null = field;
         node;
@@ -70,17 +78,22 @@ export function useReplyScope() {
           attributeFilter: ['hidden', 'inert', 'class', 'style', 'disabled'],
         });
       }
+
       const resize =
         typeof ResizeObserver === 'undefined'
           ? undefined
           : new ResizeObserver(refresh);
+
       resize?.observe(field);
+
       return () => {
         resize?.disconnect();
         observer.disconnect();
         field.removeEventListener('focus', focus);
         view?.removeEventListener('resize', refresh);
+
         if (preferred.current === field) preferred.current = null;
+
         fields.delete(field);
         refresh();
       };
@@ -92,6 +105,7 @@ export function useReplyScope() {
   const [lists, setLists] = React.useState<History[]>([]);
   const registerList = React.useCallback((list: History) => {
     setLists((current) => [...current, list]);
+
     return () => setLists((current) => current.filter((item) => item !== list));
   }, []);
 

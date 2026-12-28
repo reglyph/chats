@@ -26,5 +26,6 @@ export function useTimeline(
   ) {
     setHistory(timeline(props, dayKey, history));
   }
+
   return history;
 }

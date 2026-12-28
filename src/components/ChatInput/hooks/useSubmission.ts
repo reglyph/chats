@@ -7,23 +7,30 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
     'idle' | 'pending' | 'failed'
   >('idle');
   const busy = React.useRef<'pending' | 'accepted' | null>(null);
+
   function unlockAccepted() {
     if (busy.current === 'accepted') busy.current = null;
   }
+
   useLayout(unlockAccepted);
   const pending = submission === 'pending';
+
   function submit(payload: SendPayload, onAccepted: () => void) {
     // React can batch two key events before the pending render commits.
     if (busy.current) return;
+
     busy.current = 'pending';
     let accepted: ReturnType<typeof onSend>;
+
     try {
       accepted = onSend(payload);
     } catch {
       busy.current = null;
       setSubmission('failed');
+
       return;
     }
+
     if (
       accepted &&
       typeof accepted === 'object' &&
@@ -33,6 +40,7 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
       void accepted.then(
         (result) => {
           busy.current = null;
+
           // fetch resolves on HTTP errors. Only interpret actual Response objects,
           // since an application receipt can use arbitrary fields.
           if (
@@ -41,9 +49,11 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
             !result.ok
           ) {
             setSubmission('failed');
+
             return;
           }
           if (result !== false) onAccepted();
+
           setSubmission('idle');
         },
         () => {
@@ -60,6 +70,7 @@ export function useSubmission(onSend: ChatInputProps['onSend']) {
         queueMicrotask(unlockAccepted);
         onAccepted();
       }
+
       setSubmission('idle');
     }
   }

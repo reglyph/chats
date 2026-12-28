@@ -26,7 +26,9 @@ test('native hidden wins over each component layout', async ({ mount }) => {
     </div>,
   );
   const children = root.locator(':scope > [hidden]');
+
   await expect(children).toHaveCount(6);
+
   for (const node of await children.all())
     await expect(node).toHaveCSS('display', 'none');
 });
@@ -42,7 +44,9 @@ test('both fields show a keyboard underline and keep their idle style on click',
       <ChatInput value="" onValueChange={() => {}} onSend={() => {}} />
     </div>,
   );
+
   await root.getByRole('button', { name: 'Start' }).focus();
+
   for (const field of [
     root.getByRole('searchbox'),
     root.getByRole('textbox'),
@@ -50,6 +54,7 @@ test('both fields show a keyboard underline and keep their idle style on click',
     const initial = await field.evaluate(
       (el) => getComputedStyle(el).borderBottomColor,
     );
+
     await page.keyboard.press('Tab');
     await expect(field).toBeFocused();
     await expect(field).not.toHaveCSS('border-bottom-color', initial);
@@ -84,6 +89,7 @@ test('a keyboard reply scrolls the composer into view and respects a canceled fo
   );
   const field = form.getByRole('textbox');
   const reply = form.getByRole('button', { name: 'Reply' });
+
   await reply.focus();
   await reply.press('Enter');
   await expect(field).toBeFocused();
@@ -95,6 +101,7 @@ test('a keyboard reply scrolls the composer into view and respects a canceled fo
     }),
   );
   const reset = form.getByRole('button', { name: 'Reset' });
+
   await reset.click();
   await expect(field).toHaveValue('Keep this');
   await expect(
@@ -124,6 +131,7 @@ test('updates reply actions with the parent fieldset and responsive visibility',
     </ChatContainer>,
   );
   const reply = root.getByRole('button', { name: 'Reply' });
+
   await expect(reply).toHaveCount(0);
   await root
     .locator('fieldset')

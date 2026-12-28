@@ -11,6 +11,7 @@ async function photos(page: Page) {
   const buffers = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
+
     return [
       ['#fdb684', '#785791', '#38325d'],
       ['#7bd8e8', '#378e9f', '#155066'],
@@ -21,6 +22,7 @@ async function photos(page: Page) {
       const w = (canvas.width = index === 0 ? 240 : 360);
       const h = (canvas.height = index === 0 ? 360 : 240);
       const gradient = context.createLinearGradient(0, 0, 0, h);
+
       gradient.addColorStop(0, sky);
       gradient.addColorStop(1, '#fff8cb');
       context.fillStyle = gradient;
@@ -32,6 +34,7 @@ async function photos(page: Page) {
       [back, front].forEach((color, layer) => {
         context.beginPath();
         context.moveTo(0, h);
+
         for (let x = 0; x <= w; x++) {
           context.lineTo(
             x,
@@ -41,13 +44,16 @@ async function photos(page: Page) {
                 0.11 * Math.sin(x / 54 + index + layer * 3)),
           );
         }
+
         context.lineTo(w, h);
         context.fillStyle = color;
         context.fill();
       });
+
       return canvas.toDataURL('image/png').split(',')[1];
     });
   });
+
   return buffers.map((data, index) => ({
     name: 'View-' + (index + 1) + '.png',
     mimeType: 'image/png',
@@ -67,14 +73,17 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
   const field = chat.getByRole('textbox', { name: 'Message' });
   const send = chat.getByRole('button', { name: 'Send', exact: true });
   const images = await photos(page);
+
   await picker.setInputFiles(images.slice(0, 3));
   await picker.setInputFiles([pdf, images[3]]);
   await chat
     .getByRole('button', { name: 'Remove attachment View-4.png' })
     .click();
   await field.fill('Views along the trail');
+
   if (testInfo.project.name === 'chromium')
     await chat.screenshot({ path: testInfo.outputPath('draft.png') });
+
   await chat.getByRole('button', { name: 'Send settings' }).click();
   await expect(page.locator(':modal')).toHaveCount(0);
   await chat.getByLabel('Reject next message').check();
@@ -89,9 +98,11 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
   const row = chat
     .locator('[data-message-id]')
     .filter({ hasText: 'Views along the trail' });
+
   await expect(row).toHaveCount(1);
   const album = row.locator('.rg-message__media_album');
   const tiles = album.locator('img');
+
   await expect(tiles).toHaveCount(3);
   await expect
     .poll(async () =>
@@ -99,24 +110,32 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
     )
     .toBeGreaterThan(1.9);
   const link = row.getByRole('link', { name: 'Download Itinerary.pdf' });
+
   await expect(link).toHaveAttribute('download', pdf.name);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     link.click(),
   ]);
+
   expect(download.suggestedFilename()).toBe(pdf.name);
   expect(await download.failure()).toBeNull();
+
   if (testInfo.project.name === 'chromium')
     await chat.screenshot({ path: testInfo.outputPath('album.png') });
+
   const first = album.getByRole('link', { name: 'Open View-1.png' });
+
   await first.click();
   const popup = chat.getByRole('dialog');
+
   await expect(popup).toHaveAccessibleName('View-1.png');
   await expect(page.locator(':modal, [aria-modal=true]')).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await expect(popup).toHaveAccessibleName('View-2.png');
+
   if (testInfo.project.name === 'chromium')
     await popup.screenshot({ path: testInfo.outputPath('photo.png') });
+
   await popup.getByRole('button', { name: 'Previous image' }).click();
   await expect(popup).toHaveAccessibleName('View-1.png');
   await page.keyboard.press('Escape');
@@ -127,6 +146,7 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
   await expect(send).toBeEnabled();
   await send.click();
   const last = chat.locator('[data-message-id]').last();
+
   await expect(last.locator('.rg-message__media_album img')).toHaveCount(5);
   await last
     .locator('img')
@@ -149,6 +169,7 @@ test('the built-in picker adds files, retains a rejected draft and opens a nonmo
         .evaluate((node) => node.scrollWidth - node.clientWidth),
     )
     .toBe(0);
+
   if (testInfo.project.name === 'chromium')
     await chat.screenshot({ path: testInfo.outputPath('mobile.png') });
 });
@@ -164,18 +185,23 @@ test('a chat drop and a paste stay in their own draft and the full album fits a 
   const images = await photos(page);
   const transfer = await page.evaluateHandle(() => {
     const data = new DataTransfer();
+
     data.items.add(new File(['hello'], 'a.txt', { type: 'text/plain' }));
+
     return data;
   });
   const log = direct.getByRole('log');
+
   await log.dispatchEvent('dragover', { dataTransfer: transfer });
   await expect(direct.getByText('Drop files here')).toBeVisible();
   await log.dispatchEvent('drop', { dataTransfer: transfer });
   await expect(direct.getByText('a.txt', { exact: true })).toBeVisible();
   await direct.getByRole('textbox', { name: 'Message' }).evaluate((node) => {
     const data = new DataTransfer();
+
     data.items.add(new File(['hello'], 'b.txt', { type: 'text/plain' }));
     const paste = new Event('paste', { bubbles: true, cancelable: true });
+
     Object.defineProperty(paste, 'clipboardData', { value: data });
     node.dispatchEvent(paste);
   });
@@ -190,6 +216,7 @@ test('a chat drop and a paste stay in their own draft and the full album fits a 
     .setInputFiles([...images, ...images]);
   await direct.getByRole('button', { name: 'Send', exact: true }).click();
   const tiles = log.locator('.rg-message__media_album img');
+
   await expect(tiles).toHaveCount(10);
   await expect
     .poll(() =>

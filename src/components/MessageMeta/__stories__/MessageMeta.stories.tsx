@@ -4,5 +4,6 @@ const meta = {
   title: 'Components/Message/Meta',
   component: MessageMeta,
 } satisfies Meta<typeof MessageMeta>;
+
 export default meta;
 export const Default: StoryObj<typeof meta> = { args: { children: 'Sent' } };

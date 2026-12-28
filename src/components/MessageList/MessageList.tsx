@@ -34,6 +34,7 @@ const History = React.forwardRef<HTMLDivElement, MessageListProps>(
       unread,
       jump,
     } = view;
+
     React.useImperativeHandle(ref, () => viewport.current!, [viewport]);
     const hidden =
       native.hidden ||

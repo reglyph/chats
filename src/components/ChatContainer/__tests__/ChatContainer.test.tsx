@@ -23,6 +23,7 @@ it('provides names and a placeholder without requiring extra configuration', () 
     </ChatContainer>,
   );
   const panel = screen.getByRole('region', { name: 'Chat' });
+
   expect(panel).toHaveAttribute('data-rg-accent', 'red');
   expect(screen.getByRole('log')).toHaveAccessibleName('Messages');
   expect(screen.getByRole('textbox')).toHaveAccessibleName('Message');
@@ -74,6 +75,7 @@ it('preserves keyboard access to history when the composer is disabled or absent
   const input = screen.getByRole('textbox');
   const log = screen.getByRole('log');
   const reply = screen.getByRole('button', { name: 'Reply' });
+
   expect(log.tabIndex).toBe(-1);
   expect(reply.tabIndex).toBe(-1);
   expect(reply).toHaveAccessibleDescription('20:30 Ready to collect');
@@ -103,6 +105,7 @@ it('preserves keyboard access to history when the composer is disabled or absent
 it('keeps reply shortcuts in the active chat when panels are nested', () => {
   const input = { value: '', onValueChange: vi.fn(), onSend: vi.fn() };
   const history = { messages, onReply: vi.fn() };
+
   render(
     <ChatContainer>
       <ChatContainer>
@@ -113,11 +116,13 @@ it('keeps reply shortcuts in the active chat when panels are nested', () => {
       <ChatInput {...input} aria-label="Outside" />
     </ChatContainer>,
   );
+
   for (const name of ['Outside', 'Inside']) {
     const field = screen.getByRole('textbox', { name });
     const reply = screen.getByRole('button', {
       name: 'Reply ' + name.toLowerCase(),
     });
+
     field.focus();
     fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
     expect(reply).toHaveFocus();
@@ -128,6 +133,7 @@ it('keeps reply shortcuts in the active chat when panels are nested', () => {
 
 it('keeps the name, ref, dimensions and theme local to each section', () => {
   const ref = createRef<HTMLElement>();
+
   render(
     <>
       <ChatContainer
@@ -144,6 +150,7 @@ it('keeps the name, ref, dimensions and theme local to each section', () => {
   );
   const shop = screen.getByRole('region', { name: 'Shop' });
   const billing = screen.getByRole('region', { name: 'Billing' });
+
   expect(shop).toBe(ref.current);
   expect(shop).toHaveClass('rg-chat-container', 'shop');
   expect(shop).toHaveAttribute('data-rg-theme', 'dark');
@@ -166,6 +173,7 @@ it('navigates reply actions across visible histories in document order', () => {
   );
   const field = screen.getByRole('textbox');
   const [first, last] = screen.getAllByRole('button', { name: 'Reply' });
+
   fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
   expect(last).toHaveFocus();
   fireEvent.keyDown(last, { key: 'ArrowUp' });
@@ -200,6 +208,7 @@ it('skips CSS-hidden reply actions in both directions and when entering history'
   const field = screen.getByRole('textbox');
   const first = screen.getByText('one');
   const last = screen.getByText('three');
+
   fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
   expect(last).toHaveFocus();
   fireEvent.keyDown(last, { key: 'ArrowUp' });
@@ -235,6 +244,7 @@ it.each(['unavailable', 'locked', 'regrouped'])(
     );
     const { rerender } = render(view(false));
     const field = screen.getByRole('textbox');
+
     fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
     expect(screen.getAllByRole('button', { name: 'Reply' })[1]).toHaveFocus();
     rerender(view(true));
@@ -242,6 +252,7 @@ it.each(['unavailable', 'locked', 'regrouped'])(
       change === 'regrouped'
         ? screen.getByRole('button', { name: 'Reply' })
         : screen.getByRole('log');
+
     expect(target).toHaveFocus();
     fireEvent.keyDown(target, { key: 'Escape' });
     expect(field).toHaveFocus();
@@ -259,8 +270,10 @@ it('leaves the host focused when a previously focused reply disappears', () => {
     </>
   );
   const { rerender } = render(view(false));
+
   screen.getByRole('button', { name: 'Reply' }).focus();
   const host = screen.getByRole('button', { name: 'Host' });
+
   host.focus();
   rerender(view(true));
   expect(host).toHaveFocus();
@@ -272,6 +285,7 @@ it('applies explicit height before style and keeps unrelated styles intact', () 
   );
   const { rerender } = render(view(400));
   const panel = screen.getByRole('region');
+
   expect(panel).toHaveStyle({ height: '400px', width: '70%' });
   rerender(view('75vh'));
   expect(panel).toHaveStyle({ height: '75vh' });

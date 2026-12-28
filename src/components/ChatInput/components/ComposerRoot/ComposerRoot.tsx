@@ -42,6 +42,7 @@ export function ComposerRoot({
     () => ({ field, labels, locked, replyId, fileId, errorId }),
     [field, labels, locked, replyId, fileId, errorId],
   );
+
   return (
     <ComposerContext.Provider value={scope}>
       <div

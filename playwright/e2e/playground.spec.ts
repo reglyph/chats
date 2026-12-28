@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 function conversations(page: Page) {
   const modes = page.getByRole('group', { name: 'Preview mode' });
+
   return {
     mode: (name: 'Support' | 'Direct chat' | 'Compare') =>
       modes.getByRole('button', { name, exact: true }),
@@ -16,6 +17,7 @@ test('keeps multiline drafts and sends exactly once per action', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const { direct, support, mode } = conversations(page);
+
   await mode('Compare').click();
   const field = direct.getByRole('textbox', { name: 'Message' });
   const log = direct.getByRole('log', { name: 'Messages' });
@@ -23,6 +25,7 @@ test('keeps multiline drafts and sends exactly once per action', async ({
     name: 'Send',
     exact: true,
   });
+
   await support
     .getByRole('textbox', { name: 'Message' })
     .fill('Separate draft');
@@ -35,6 +38,7 @@ test('keeps multiline drafts and sends exactly once per action', async ({
   await field.press('Shift+Enter');
   await page.keyboard.insertText('Second line\nThird line');
   const text = 'First line\nSecond line\nThird line';
+
   await expect(field).toHaveValue(text);
   await expect(log.getByText('First line')).toHaveCount(0);
 
@@ -62,9 +66,11 @@ test('rejects one send, retains the draft and allows retry with the custom butto
   const options = support.getByRole('button', { name: 'Send settings' });
   const field = support.getByRole('textbox', { name: 'Message' });
   const send = support.getByRole('button', { name: 'Send', exact: true });
+
   await field.fill('Reschedule my delivery');
   await options.click();
   const dialog = page.getByRole('dialog');
+
   await dialog.getByLabel('Disable input').check();
   await dialog.getByLabel('Reject next message').check();
   await dialog.getByRole('button', { name: 'Done' }).click();
@@ -79,6 +85,7 @@ test('rejects one send, retains the draft and allows retry with the custom butto
   const sent = support
     .getByRole('log', { name: 'Messages' })
     .getByText('Reschedule my delivery');
+
   await expect(sent).toHaveCount(0);
   await send.click();
   await expect(sent).toHaveCount(1);
@@ -89,8 +96,10 @@ test('rejects one send, retains the draft and allows retry with the custom butto
 test('an IME confirmation and a held Enter do not submit', async ({ page }) => {
   await page.goto('/');
   const { direct, mode } = conversations(page);
+
   await mode('Direct chat').click();
   const field = direct.getByRole('textbox', { name: 'Message' });
+
   await field.fill('Compose');
   await field.dispatchEvent('compositionstart');
   await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
@@ -111,6 +120,7 @@ test('modes preserve both conversations and reset only the selected chat appeara
 }) => {
   await page.goto('/');
   const { direct, support, mode } = conversations(page);
+
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'Playground' })).toBeVisible();
   await expect(mode('Support')).toHaveAttribute('aria-pressed', 'true');
@@ -119,6 +129,7 @@ test('modes preserve both conversations and reset only the selected chat appeara
 
   const supportField = support.getByRole('textbox', { name: 'Message' });
   const directField = direct.getByRole('textbox', { name: 'Message' });
+
   await supportField.fill('Delivery address');
   await supportField.press('Enter');
   await supportField.fill('Support draft');
@@ -186,14 +197,17 @@ test('custom content keeps its receipt and time when the other chat changes them
   await page.clock.setFixedTime(new Date('2026-03-15T12:24:00Z'));
   await page.goto('/');
   const { direct, support, mode } = conversations(page);
+
   await mode('Compare').click();
   const order = support
     .locator('.rg-message')
     .filter({ hasText: 'Wave headphones' });
+
   await expect(order.getByRole('img', { name: 'Read' })).toBeVisible();
   await expect(order.locator('time')).toHaveText('12:11');
   const panel = direct.locator('[data-rg-theme]');
   const outgoing = direct.locator('.rg-message_type_outgoing').first();
+
   await expect(panel).toHaveCSS('color-scheme', 'light');
   await expect(outgoing).toHaveCSS('background-color', 'rgb(123, 170, 255)');
   await direct.getByRole('button', { name: 'Pink' }).click();
@@ -214,30 +228,37 @@ test('preset accents pair readable text with the bubble and send button in both 
   const { support } = conversations(page);
   const bubble = support.locator('.rg-message_type_outgoing').first();
   const send = support.getByRole('button', { name: 'Send', exact: true });
+
   await support
     .getByRole('textbox', { name: 'Message', exact: true })
     .fill('Hello');
   const colors = support
     .getByRole('group', { name: 'Accent color' })
     .getByRole('button');
+
   await expect(colors).toHaveCount(7);
+
   for (const mode of ['Dark', 'Light']) {
     await support.getByRole('button', { name: mode, exact: true }).click();
+
     for (const color of await colors.all()) {
       await color.click();
       const { backgroundColor, foreground } = await bubble.evaluate((node) => {
         const style = getComputedStyle(node);
+
         return {
           backgroundColor: style.backgroundColor,
           foreground: style.color,
         };
       });
+
       await expect(color).toHaveCSS('background-color', backgroundColor);
       await expect(send).toHaveCSS('background-color', backgroundColor);
       await expect(send).toHaveCSS('color', foreground);
       const [dark, light] = [backgroundColor, foreground]
         .map(luminance)
         .sort((a, b) => a - b);
+
       expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
     }
   }
@@ -246,10 +267,12 @@ test('preset accents pair readable text with the bubble and send button in both 
 function luminance(rgb: string) {
   const [r, g, b] = rgb.match(/\d+/g)!.map((part) => {
     const channel = Number(part) / 255;
+
     return channel <= 0.04045
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;
   });
+
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -259,14 +282,18 @@ test('320px fits both chats and keeps the editor visible after long messages', a
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/');
   const { direct, support, mode } = conversations(page);
+
   await mode('Compare').click();
+
   for (const chat of [direct, support]) {
     const field = chat.getByRole('textbox', { name: 'Message' });
+
     await field.click();
     await expect(field).toBeInViewport();
     await field.fill('https://example.test/' + 'A'.repeat(800));
     await field.press('Enter');
     const log = chat.getByRole('log', { name: 'Messages' });
+
     await expect
       .poll(() =>
         log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
@@ -275,6 +302,7 @@ test('320px fits both chats and keeps the editor visible after long messages', a
     expect(await log.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await expect(field).toBeInViewport();
   }
+
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
@@ -288,8 +316,10 @@ test('the source panel shows the actual component and restores focus', async ({
     name: 'View source',
     exact: true,
   });
+
   await trigger.click();
   const dialog = page.getByRole('dialog');
+
   await expect(dialog.locator('code')).toContainText(
     'export function Conversation',
   );
@@ -322,6 +352,7 @@ test('custom CSS works by keyboard inside a host form without package styles', a
   const log = page.getByRole('log', { name: 'Messages' });
   const send = page.getByRole('button', { name: 'Send' });
   const host = page.getByRole('form', { name: 'Host form' });
+
   await host.evaluate((form) =>
     form.addEventListener('submit', (event) => {
       event.preventDefault();

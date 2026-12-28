@@ -31,6 +31,7 @@ const Panel = React.forwardRef<HTMLElement, ChatContainerProps>(
     const inherited = React.useContext(ScrollbarEnabled);
     const replies = useReplyScope();
     const composer = replies.target?.keyboard;
+
     return (
       <ChatProvider
         locale={locale}
@@ -46,6 +47,7 @@ const Panel = React.forwardRef<HTMLElement, ChatContainerProps>(
               style={height === undefined ? style : { ...style, height }}
               onKeyDown={(event) => {
                 onKeyDown?.(event);
+
                 if (!event.defaultPrevented && composer)
                   navigateHistory(event, composer);
               }}

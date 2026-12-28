@@ -6,6 +6,7 @@ export function outgoing(
   content: Pick<ChatMessage, 'attachment' | 'attachments' | 'replyTo'> = {},
 ): Row {
   const clientId = crypto.randomUUID();
+
   return {
     message: {
       id: 'local-' + clientId,

@@ -10,6 +10,7 @@ for (const theme of ['light', 'dark'] as const) {
         style={{ '--rg-font-family-sans': '"DejaVu Sans", sans-serif' }}
       />,
     );
+
     await expect(component).toHaveScreenshot(`chat-${theme}.png`);
   });
 }

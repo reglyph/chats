@@ -26,6 +26,7 @@ export function useThreadActions({
   list,
 }: ActionProps) {
   const focusDownload = useDownloadFocus(rows);
+
   return useMemo(
     () =>
       ({
@@ -41,9 +42,11 @@ export function useThreadActions({
         renderAttachment({ message, attachment, defaultNode }) {
           const { downloads }: ThreadMessage = message;
           const status = downloads?.get(attachment.id);
+
           if (status === 'loading')
             return <Loader compact label={labels.loadingFile} />;
           if (!status) return defaultNode;
+
           return (
             <FileRequest
               client={client}
@@ -58,8 +61,10 @@ export function useThreadActions({
         },
         renderMeta({ message, defaultNode }) {
           const row: ThreadMessage = message;
+
           if (row.delivery !== 'failed' || !row.rejectedPart)
             return defaultNode;
+
           return (
             <>
               {defaultNode}

@@ -18,12 +18,14 @@ async function compileEntry(filename) {
       },
     },
   });
+
   return bundle.output[0];
 }
 
 export async function checkSizes() {
   const entry = await compileEntry('conversation.mjs');
   const input = await compileEntry('input.mjs');
+
   assert.deepEqual(input.exports, ['ChatInput']);
   assert.deepEqual(entry.exports.sort(), [
     'ChatContainer',
@@ -42,7 +44,9 @@ export async function checkSizes() {
     gzip: gzipSync(data).length,
     budget: limit * 1024,
   }));
+
   console.table(sizes);
+
   for (const { name, gzip, budget } of sizes)
     assert(gzip <= budget, name + ' exceeds its gzip budget');
 }
@@ -50,12 +54,15 @@ export async function checkSizes() {
 export async function checkTeardown(browser) {
   const page = await browser.newPage();
   const errors = [];
+
   page.on('pageerror', (error) => errors.push(error));
   const session = await page.context().newCDPSession(page);
+
   await page.setContent('<!doctype html><body></body>');
   await page.evaluate(
     (code) => {
       const script = globalThis.document.createElement('script');
+
       script.dataset.auto = 'false';
       script.textContent = code;
       globalThis.document.body.append(script);
@@ -64,6 +71,7 @@ export async function checkTeardown(browser) {
   );
 
   const samples = [];
+
   for (const cycles of [10, 30, 60]) {
     // Stay on a single page so navigation cannot mask a retained instance.
     await page.evaluate(
@@ -82,20 +90,27 @@ export async function checkTeardown(browser) {
           },
           dispose: () => disposed++,
         };
+
         for (let i = 0; i < n; i++) {
           const handle = registry.mount({ widgetId: 'support', adapter });
+
           handle.open();
           const host = globalThis.document.querySelector('[data-rg-widget]');
           const ready = () =>
             host?.shadowRoot.querySelector('[part=input]:enabled');
+
           for (let frameIndex = 0; frameIndex < 60 && !ready(); frameIndex++)
             await frame();
+
           if (!ready()) throw new Error('Widget did not connect');
+
           handle.close();
           handle.destroy();
+
           if (registry.get('support') || host.isConnected || disposed !== i + 1)
             throw new Error('Incomplete widget teardown');
         }
+
         await frame();
         await frame();
       },
@@ -106,11 +121,14 @@ export async function checkTeardown(browser) {
     const { documents, nodes, jsEventListeners } = await session.send(
       'Memory.getDOMCounters',
     );
+
     samples.push({ cycles, usedSize, documents, nodes, jsEventListeners });
   }
+
   console.log('After widget teardown and GC, bytes and DOM counts');
   console.table(samples);
   const [first, , last] = samples;
+
   assert.equal(last.documents, first.documents);
   assert(last.nodes <= first.nodes + 10, 'Detached widget nodes accumulated');
   assert(

@@ -101,6 +101,7 @@ export const FilterAndSelect: Story = {
 
 function renderCard({ cardProps, item, defaultNode }: DialogCardRenderProps) {
   if (item.id !== 'a') return defaultNode;
+
   return <DialogCard {...cardProps} badge="Pinned" />;
 }
 

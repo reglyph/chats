@@ -11,6 +11,7 @@ const labels = {
 export const Status = React.forwardRef<HTMLSpanElement, StatusProps>(
   ({ status, label, indicator, compact, className, ...rest }, ref) => {
     if (!status) return null;
+
     return (
       <span {...rest} ref={ref} className={statusClass({ compact }, className)}>
         {indicator === undefined ? (

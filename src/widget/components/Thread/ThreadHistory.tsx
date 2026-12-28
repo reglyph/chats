@@ -48,6 +48,7 @@ export const ThreadHistory = memo(function ThreadHistory(props: Props) {
   const expired = error?.scope === 'session';
   const denied = error?.scope === 'dialog';
   const saved = anchors.get(dialogId);
+
   return (
     <MessageList
       {...actions}
@@ -78,6 +79,7 @@ export const ThreadHistory = memo(function ThreadHistory(props: Props) {
         expired || error?.retryable
           ? () => {
               focusPanel(list.current);
+
               if (expired || denied || !dialogId) void client.connect();
               else void client.history('initial');
             }

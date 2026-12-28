@@ -18,6 +18,7 @@ interface Props {
   uploads: boolean;
   view: Required<WidgetAppearance>;
 }
+
 export function Widget({ client, open, onOpenChange, uploads, view }: Props) {
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const connected = usePolling(client, state);

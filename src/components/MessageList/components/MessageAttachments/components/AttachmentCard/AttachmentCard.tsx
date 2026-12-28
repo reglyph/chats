@@ -20,6 +20,7 @@ export function AttachmentCard({
   downloadLabel,
 }: AttachmentCardProps) {
   const { name, url } = file;
+
   return (
     <div className={message('attachment')}>
       <FileBadge name={name} />

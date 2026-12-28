@@ -10,15 +10,19 @@ export function useReadReceipts(
   connected: boolean,
 ) {
   const { readError, rows } = state;
+
   useEffect(() => {
     if (!connected || !atEnd || readError || !state.unreadCount || !rows.length)
       return;
+
     const latest = list.current?.querySelector(
       '[data-message-id="' +
         CSS.escape(rows[rows.length - 1].message.id) +
         '"]',
     );
+
     if (!latest) return;
+
     let active = true;
     const observer = new IntersectionObserver((entries) => {
       // A queued notification can outlive the observed end of the thread.
@@ -31,7 +35,9 @@ export function useReadReceipts(
       )
         void client.markRead();
     });
+
     observer.observe(latest);
+
     return () => {
       active = false;
       observer.disconnect();

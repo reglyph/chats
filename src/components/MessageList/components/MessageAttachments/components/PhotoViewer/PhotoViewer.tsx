@@ -23,11 +23,14 @@ export function PhotoViewer({
   const [preview, setPreview] = React.useState<Preview>();
   const selected = photos.findIndex((photo) => photo.id === preview?.id);
   const active = photos[selected];
+
   if (preview && !active) setPreview(undefined);
 
   function show(offset: number) {
     if (!preview) return;
+
     const index = (selected + offset + photos.length) % photos.length;
+
     setPreview({ ...preview, id: photos[index].id });
   }
 

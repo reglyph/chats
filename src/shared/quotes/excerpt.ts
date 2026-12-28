@@ -17,5 +17,6 @@ export function excerpt(text: string, message: FileContent) {
     filesOf(message)
       .map((file) => file.name)
       .join(', ');
+
   return Array.from(summary).slice(0, 140).join('');
 }

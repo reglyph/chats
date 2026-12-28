@@ -11,4 +11,5 @@ const { code } = transform({
   code: Buffer.from(css),
   minify: true,
 });
+
 writeFileSync('dist/styles.css', code);

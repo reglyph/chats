@@ -15,6 +15,7 @@ export function createLocalAttachment(
       ? file
       : new Blob([file], { type: 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
+
   return {
     id: url,
     name: file.name,
@@ -27,9 +28,11 @@ export function createLocalAttachment(
 export function formatFileSize(bytes: number): string {
   const units = ['B', 'kB', 'MB', 'GB', 'TB'];
   let unit = 0;
+
   while (bytes >= 1000 && unit < units.length - 1) {
     bytes /= 1000;
     unit++;
   }
+
   return `${Math.round(bytes * 10) / 10} ${units[unit]}`;
 }

@@ -9,21 +9,28 @@ export function PhotoPopup({
   ...props
 }: React.ComponentProps<typeof ChatPopup>) {
   const panel = React.useRef<HTMLDivElement | null>(null);
+
   React.useLayoutEffect(() => {
     const row = anchor.closest<HTMLElement>('[data-message-id]');
     const log = anchor.closest<HTMLElement>('[role="log"]');
+
     return () => {
       const dialog = panel.current;
+
       if (!dialog?.matches(':focus-within')) return;
+
       // Wait until React has removed all of the affected tiles and any
       // host focus handlers have run. Never override an explicit destination.
       queueMicrotask(() => {
         const doc = dialog.ownerDocument;
+
         if (dialog.isConnected || doc.activeElement !== doc.body) return;
+
         const photo = row?.querySelector<HTMLElement>('.' + bubble('photo'));
         const target = [anchor, photo, log].find(
           (node) => node && visible(node),
         );
+
         target?.focus({ preventScroll: true });
       });
     };

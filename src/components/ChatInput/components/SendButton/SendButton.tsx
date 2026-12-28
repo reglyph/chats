@@ -31,11 +31,13 @@ export const SendButton = React.memo(function SendButton({
     // A second pointer press can blur the field after the button is disabled.
     'onPointerDown': (event) => {
       const tree = event.currentTarget.getRootNode() as Document | ShadowRoot;
+
       if (tree.activeElement === field.current) event.preventDefault();
     },
     'onClick': (event) => {
       if (!event.defaultPrevented && event.detail <= 1) onSend();
     },
   };
+
   return <ActionButton icon="send" buttonProps={buttonProps} render={render} />;
 });

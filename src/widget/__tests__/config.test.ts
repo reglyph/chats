@@ -67,12 +67,14 @@ describe('classic tag and manual configuration', () => {
         labels: '{"open":"Help"}',
       }),
     );
+
     expect(config.widgetId).toBe('store');
     expect(config.source).toBe(location.origin + '/support');
     const changed = appearance(
       { theme: 'dark', labels: { send: 'Post' } },
       config.appearance,
     );
+
     expect(changed).toEqual({
       theme: 'dark',
       locale: 'en-GB',
@@ -124,6 +126,7 @@ describe('classic tag and manual configuration', () => {
       ...widgetLabels,
       replyingTo: 'To {author}',
     });
+
     expect(labels.replyingTo('$&')).toBe('To $&');
     expect(
       labels.fileLimits({
@@ -140,6 +143,7 @@ describe('classic tag and manual configuration', () => {
 
 it('checks JS results before display and keeps optional methods optional', async () => {
   const valid = checkedAdapter(adapter);
+
   expect(valid.upload).toBeUndefined();
   expect(await valid.openSession({ signal, widgetId: 'store' })).toMatchObject({
     dialogId: 'a',
@@ -162,6 +166,7 @@ it('checks JS results before display and keeps optional methods optional', async
     download: vi.fn().mockResolvedValue('invalid'),
     upload: vi.fn().mockResolvedValue(file),
   });
+
   await expect(
     invalid.history({ ...context, limit: 30 }),
   ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });

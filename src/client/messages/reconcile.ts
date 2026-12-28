@@ -12,16 +12,20 @@ function confirmed(record: RemoteMessage, viewer: string, previous?: Row): Row {
       attachments: undefined,
       replyTo: undefined,
     };
+
   const id = previous?.message.id ?? 'remote-' + record.id;
   const { body: text, createdAt } = record;
   const fields = { id, createdAt, text };
+
   if (record.kind === 'system') {
     return { remote: record, message: { ...fields, type: 'system' } };
   }
+
   const { senderId, replyTo, attachment, attachments, unavailable } = record;
   const content = unavailable
     ? { ...fields, text: '', unavailable }
     : { ...fields, replyTo, attachment, attachments };
+
   if (senderId !== viewer) {
     return {
       remote: record,
@@ -32,9 +36,11 @@ function confirmed(record: RemoteMessage, viewer: string, previous?: Row): Row {
       },
     };
   }
+
   const last = previous?.remote?.delivery ?? 'sent';
   const next = record.delivery ?? 'sent';
   const delivery = rank[next] > rank[last] ? next : last;
+
   return {
     remote: { ...record, delivery },
     message: { ...content, type: 'outgoing', delivery },
@@ -48,19 +54,24 @@ export function reconcile(
   viewer: string,
 ): Row[] {
   if (!records.length) return rows;
+
   const byId = new Map<string, Row>();
   const byRequest = new Map<string, Row>();
   const index = (row: Row) => {
     const { remote, request } = row;
+
     if (remote) byId.set(remote.id, row);
     if (request) byRequest.set(request.clientId, row);
   };
+
   rows.forEach(index);
   const merged = new Set(rows);
+
   for (const record of records) {
     const ownRequest = record.senderId === viewer && record.clientId;
     const saved = byId.get(record.id);
     const local = ownRequest ? byRequest.get(ownRequest) : undefined;
+
     if (ownRequest) byRequest.delete(ownRequest);
     // An event without the request key may have arrived before its POST.
     // Join the two rows even when the event is already a newer revision.
@@ -77,17 +88,24 @@ export function reconcile(
           message: local.message,
         },
       );
+
       merged.add(joined);
       index(joined);
       continue;
     }
+
     const match = saved ?? local;
+
     if (match?.remote && match.remote.version >= record.version) continue;
+
     const row = confirmed(record, viewer, match);
+
     if (match) merged.delete(match);
+
     merged.add(row);
     index(row);
   }
+
   return [...merged].sort(
     (a, b) => (a.remote?.seq ?? Infinity) - (b.remote?.seq ?? Infinity),
   );

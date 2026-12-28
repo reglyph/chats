@@ -5,14 +5,17 @@ test('loads only on first open, sends, confirms, restores and destroys', async (
   page,
 }) => {
   const sessions: string[] = [];
+
   page.on('request', (req) => {
     if (req.url().endsWith('/session')) sessions.push(req.url());
   });
   await page.goto('/plain-html/');
   expect(sessions).toHaveLength(0);
   const button = page.locator('[part=launcher]');
+
   await button.click();
   const view = chat(page);
+
   await view.send('Test delivery');
   await expect(view.rows).toHaveCount(31);
   await expect(view.rows.last()).toContainText('Sent');
@@ -56,6 +59,7 @@ async function openDocuments(page: Page) {
   );
   await page.goto('/plain-html/');
   await page.locator('[part=launcher]').click();
+
   return chat(page);
 }
 
@@ -63,8 +67,10 @@ test('fetches only the selected document and accepts text with a charset', async
   page,
 }) => {
   const requests: string[] = [];
+
   await page.route('**/support/dialogs/dialog/attachments/*', (route) => {
     requests.push(new URL(route.request().url()).pathname);
+
     return route.fulfill({
       contentType: 'text/plain; charset=utf-8',
       body: 'hello',
@@ -72,6 +78,7 @@ test('fetches only the selected document and accepts text with a charset', async
   });
   const { log } = await openDocuments(page);
   const note = log.getByRole('button', { name: /Load file note\.txt/ });
+
   await expect(note).toBeVisible();
   expect(requests).toEqual([]);
   await note.press('Enter');
@@ -95,6 +102,7 @@ test('keeps focus during a download, offers retry and respects a move to the com
     finish = resolve;
   });
   let attempts = 0;
+
   await page.route(
     '**/support/dialogs/dialog/attachments/pdf',
     async (route) => {
@@ -103,15 +111,18 @@ test('keeps focus during a download, offers retry and respects a move to the com
           status: 503,
           json: { scope: 'operation', code: 'OFFLINE', retryable: true },
         });
+
       await held;
       await route.fulfill({ contentType: 'application/pdf', body: 'pdf' });
     },
   );
   const { log, field } = await openDocuments(page);
+
   await log
     .getByRole('button', { name: /Load file order\.pdf/ })
     .press('Enter');
   const retry = log.getByRole('button', { name: /Retry download order\.pdf/ });
+
   await expect(retry).toBeFocused();
   await retry.press('Enter');
   await expect(log.getByText('Loading file')).toBeVisible();

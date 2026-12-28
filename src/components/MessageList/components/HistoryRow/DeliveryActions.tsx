@@ -13,6 +13,7 @@ export function DeliveryActions({ message, options }: Props) {
   const canRetry =
     (delivery === 'failed' && message.retryable !== false) ||
     (delivery === 'unknown' && message.retryable === true);
+
   return (
     <>
       {canRetry && onRetry && (

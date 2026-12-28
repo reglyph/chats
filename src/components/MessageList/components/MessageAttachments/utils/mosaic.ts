@@ -9,6 +9,7 @@ export function mosaic(ratios: number[]): {
   const count = ratios.length;
   const [first, second] = ratios;
   const cells: CSSProperties[] = [];
+
   if ((count === 3 || count === 4) && first < 0.9) {
     return {
       style: {
@@ -22,6 +23,7 @@ export function mosaic(ratios: number[]): {
 
   const rowCount = Math.ceil(count / 3);
   let rows: number[];
+
   if (count === 2) rows = first > 1.4 && second > 1.4 ? [1, 1] : [2];
   else if (count === 3) rows = [1, 2];
   else if (count === 4) rows = first > 1.55 ? [1, 3] : [2, 2];
@@ -29,21 +31,26 @@ export function mosaic(ratios: number[]): {
     rows = Array.from({ length: rowCount }, (_, i) =>
       i < rowCount * 3 - count ? 2 : 3,
     );
+
   const heights = rows.map((length, row) => {
     const group = ratios
       .slice(cells.length, cells.length + length)
       .map((value) => Math.min(1.8, Math.max(0.7, value)));
     const sum = group.reduce((a, b) => a + b, 0);
     let used = 0;
+
     group.forEach((value, i) => {
       const span =
         i === length - 1 ? 60 - used : Math.round((60 * value) / sum);
+
       cells.push({ gridColumn: `span ${span}`, gridRow: row + 1 });
       used += span;
     });
+
     return Math.max(0.28, Math.min(length === 1 ? 0.54 : 0.62, 1 / sum));
   });
   const height = heights.reduce((a, b) => a + b, 0);
+
   return {
     style: {
       gridTemplateColumns: 'repeat(60, minmax(0, 1fr))',

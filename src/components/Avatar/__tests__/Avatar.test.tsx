@@ -8,6 +8,7 @@ describe('Avatar', () => {
     render(<Avatar name="élise de Saint" src="   " />);
 
     const avatar = screen.getByRole('img', { name: 'élise de Saint' });
+
     expect(avatar).toHaveClass('rg-avatar', 'rg-avatar_variant_circle');
     expect(avatar).toHaveTextContent('ÉS');
     expect(avatar.querySelector('img')).toBeNull();
@@ -15,6 +16,7 @@ describe('Avatar', () => {
 
   it('renders a single initial for a single name and hides an unnamed placeholder', () => {
     const { rerender } = render(<Avatar name="liz" />);
+
     expect(screen.getByText('L')).toBeInTheDocument();
 
     rerender(<Avatar name=" " />);
@@ -29,6 +31,7 @@ describe('Avatar', () => {
 
     const avatar = screen.getByRole('img', { name: 'Ari' });
     const first = screen.getByAltText('');
+
     expect(first).toHaveClass('rg-image', 'rg-avatar__image');
     fireEvent.error(first);
     expect(onError).toHaveBeenCalledTimes(1);
@@ -56,12 +59,14 @@ describe('Avatar', () => {
       />,
     );
     const img = screen.getByAltText('');
+
     fireEvent.error(img);
     expect(img).toBeInTheDocument();
   });
 
   it('forwards root props, size and ref without announcing a decorative avatar', () => {
     const ref = createRef<HTMLSpanElement>();
+
     render(
       <Avatar
         name="Casey"

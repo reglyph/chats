@@ -6,6 +6,7 @@ import type { RemoteMessage, SupportAdapter } from '../types/index.js';
 it('orders equal timestamps, merges overlapping versions and never regresses receipts', () => {
   const newest = record(2, { version: 2, delivery: 'seen', body: 'Revised' });
   const rows = reconcile([], [newest, record(1), newest, record(2)], 'visitor');
+
   expect(rows.map((row) => row.remote?.seq)).toEqual([1, 2]);
   expect(rows[1].message).toMatchObject({ text: 'Revised', delivery: 'seen' });
   const updated = reconcile(
@@ -13,6 +14,7 @@ it('orders equal timestamps, merges overlapping versions and never regresses rec
     [record(2, { version: 3, delivery: 'sent' })],
     'visitor',
   );
+
   expect(updated[1].message.delivery).toBe('seen');
 });
 
@@ -24,6 +26,7 @@ it.each(['failure', 'response'])(
     const client = setup({
       send: ({ clientId }) => {
         key = clientId;
+
         return post.promise;
       },
       changes: async () => ({
@@ -39,15 +42,20 @@ it.each(['failure', 'response'])(
         ],
       }),
     });
+
     await client.connect();
     client.commit({ text: 'Hello' });
     const [optimistic] = client.getSnapshot().rows;
+
     await client.poll();
+
     if (outcome === 'response') post.resolve(record(2, { clientId: key }));
     else post.reject(new Error());
+
     await Promise.resolve();
     await client.poll();
     const rows = client.getSnapshot().rows;
+
     expect(rows).toHaveLength(2);
     expect(rows[0].message.type).toBe('incoming');
     expect(rows[1].message).toMatchObject({
@@ -64,6 +72,7 @@ it('keeps distinct confirmed records when a server reuses the same request key',
     [record(1, { clientId: 'same' }), record(2, { clientId: 'same' })],
     'visitor',
   );
+
   expect(rows).toHaveLength(2);
 });
 
@@ -76,13 +85,16 @@ it('joins an unkeyed event and a delayed POST by server ID without losing a revi
       items: [record(1, { version: 2, delivery: 'seen' })],
     }),
   });
+
   await client.connect();
   client.commit({ text: 'Hello' });
   const { id } = client.getSnapshot().rows[0].message;
+
   await client.poll();
   post.resolve(record(1));
   await Promise.resolve();
   const { rows } = client.getSnapshot();
+
   expect(rows).toHaveLength(1);
   expect(rows[0].message).toMatchObject({ id, delivery: 'seen' });
 });
@@ -95,14 +107,17 @@ it('retries the original snapshot once and keeps two identical sends separate', 
     .mockReturnValueOnce(post.promise)
     .mockImplementationOnce(async ({ clientId }) => record(2, { clientId }));
   const client = setup({ send });
+
   expect(client.commit({ text: 'offline' })).toBe(false);
   await client.connect();
   expect(client.commit({ text: ' ' })).toBe(false);
   const payload = { text: '  Hello ' };
+
   client.commit(payload);
   payload.text = 'changed';
   await Promise.resolve();
   const [row] = client.getSnapshot().rows;
+
   expect(row.message).toMatchObject({ delivery: 'unknown', retryable: true });
   client.setDraft('New draft');
   client.retry(row.message.id);
@@ -135,10 +150,12 @@ it.each([true, false])(
       })
       .mockImplementationOnce(async ({ clientId }) => record(1, { clientId }));
     const client = setup({ idempotentSend, send });
+
     await client.connect();
     client.commit({ text: 'Hello' });
     await Promise.resolve();
     const [{ message }] = client.getSnapshot().rows;
+
     expect(message).toMatchObject({ delivery: 'failed', retryable: true });
     client.retry(message.id);
     await Promise.resolve();
@@ -160,10 +177,12 @@ it('requires confirmation for an ambiguous non-idempotent send and accepts a his
           }
         : empty,
   });
+
   await client.connect();
   client.commit({ text: 'Hello' });
   await Promise.resolve();
   const [{ message }] = client.getSnapshot().rows;
+
   expect(message.delivery).toBe('unknown');
   client.retry(message.id);
   expect(send).toHaveBeenCalledOnce();
@@ -182,9 +201,11 @@ it('keeps the original dialog alive on a switch and clears only a denied convers
       throw { scope: 'dialog', code: 'DENIED', retryable: false };
     },
   });
+
   await client.connect();
   client.commit({ text: 'Hello' });
   const key = client.getSnapshot().rows[0].request!.clientId;
+
   client.setDraft('Draft A');
   await client.select('b');
   client.setDraft('Draft B');
@@ -214,6 +235,7 @@ it('aborts all dialogs on revocation and ignores old sessions even when the adap
   });
   const notify = vi.fn();
   const unsubscribe = client.subscribe(notify);
+
   await client.connect();
   client.commit({ text: 'Private' });
   await client.select('b');
@@ -249,10 +271,12 @@ it('serializes each page direction, preserves cursors on failure and merges over
     .mockResolvedValueOnce({ items: [record(3)], after: 'next' })
     .mockResolvedValueOnce(empty);
   const client = setup({ history, changes });
+
   await client.connect();
   await client.history('older');
   expect(client.getSnapshot().olderError).toBeDefined();
   const loading = client.history('older');
+
   await client.history('older');
   expect(history).toHaveBeenCalledTimes(3);
   expect(history.mock.calls[2][0].before).toBe('prev');
@@ -292,10 +316,12 @@ it('discards a late history check error when polling has already confirmed the r
       after: 'next',
     }),
   });
+
   await client.connect();
   client.commit({ text: 'One' });
   await Promise.resolve();
   const pending = client.history('check');
+
   await client.poll();
   check.reject({ scope: 'operation', code: 'FORBIDDEN', retryable: false });
   await pending;
@@ -322,7 +348,9 @@ it('waits for the change cursor to catch up before reading a partial history che
     changes,
     history: async () => {
       if (!send.mock.calls.length) return empty;
+
       const saved = record(32, { clientId: send.mock.calls[0][0].clientId });
+
       return {
         items: [...incoming.slice(2), saved],
         before: 'older',
@@ -330,12 +358,14 @@ it('waits for the change cursor to catch up before reading a partial history che
       };
     },
   });
+
   await client.connect();
   client.commit({ text: 'Confirmed' });
   await Promise.resolve();
   expect(client.getSnapshot().rows[0].message.delivery).toBe('unknown');
   await client.history('check');
   const { rows } = client.getSnapshot();
+
   expect(rows).toHaveLength(30);
   expect(rows[29].message.delivery).toBe('sent');
   await client.markRead();
@@ -348,6 +378,7 @@ it('waits for the change cursor to catch up before reading a partial history che
   await client.markRead();
   expect(read).not.toHaveBeenCalled();
   const beforeLastEvent = client.getSnapshot().rows;
+
   await client.poll();
   expect(client.getSnapshot().rows).not.toBe(beforeLastEvent);
   expect(changes.mock.calls.map(([input]) => input.after)).toEqual([
@@ -374,6 +405,7 @@ it('excludes revoked incoming rows from unread counts and read receipts', async 
       ],
     }),
   });
+
   await client.connect();
   expect(client.getSnapshot().unreadCount).toBe(1);
   await client.markRead();
@@ -407,8 +439,10 @@ it('skips a queued receipt revoked while an earlier read is in flight', async ()
       items: [record(1, { senderId: 'agent' })],
     }),
   });
+
   await client.connect();
   const pending = client.markRead();
+
   await client.poll();
   await client.markRead();
   await client.poll();
@@ -441,8 +475,10 @@ it('advances to a newer visible receipt even when the previous request fails lat
       items: [record(2, { senderId: 'agent' })],
     }),
   });
+
   await client.connect();
   const pending = client.markRead();
+
   await client.poll();
   await client.markRead();
   first.reject({
@@ -473,15 +509,20 @@ it.each(['before', 'after'])(
         items: [record(1, { senderId: 'agent', version: 2, delivery: 'seen' })],
       }),
     });
+
     await client.connect();
     const pending = client.markRead();
+
     if (order === 'before') await client.poll();
+
     held.reject({ scope: 'operation', code: 'OFFLINE', retryable: true });
     await pending;
+
     if (order === 'after') {
       expect(client.getSnapshot().readError?.messageId).toBe(incoming.id);
       await client.poll();
     }
+
     expect(client.getSnapshot().unreadCount).toBe(0);
     expect(client.getSnapshot().readError).toBeUndefined();
     expect(read).toHaveBeenCalledOnce();
@@ -505,8 +546,10 @@ it('retains the latest visible read target while a previous marker is in flight'
       after: 'next',
     }),
   });
+
   await client.connect();
   const first = client.markRead();
+
   await client.poll();
   expect(client.getSnapshot().unreadCount).toBe(2);
   await client.markRead();

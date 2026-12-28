@@ -13,6 +13,7 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
   const view = render(<ChatInput {...props} />);
   const field = screen.getByRole('textbox');
   const button = screen.getByRole('button');
+
   return { ...view, ...props, field, button };
 }
 
@@ -22,6 +23,7 @@ describe('ChatInput', () => {
     const { rerender } = render(<ChatInput {...props} />);
     const field = screen.getByRole('textbox');
     const button = screen.getByRole('button');
+
     expect(field).not.toHaveFocus();
 
     rerender(<ChatInput {...props} autoFocus />);
@@ -38,12 +40,15 @@ describe('ChatInput', () => {
 
   it('can autofocus on mount without scrolling or selecting the draft', () => {
     const focus = vi.spyOn(HTMLTextAreaElement.prototype, 'focus');
+
     try {
       const { field } = setup({ autoFocus: true });
+
       expect(field).toHaveFocus();
       expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
       expect(field).toHaveAttribute('data-rg-autofocus');
       const textarea = field as HTMLTextAreaElement;
+
       expect(textarea.selectionStart).toBe(textarea.selectionEnd);
     } finally {
       focus.mockRestore();
@@ -64,6 +69,7 @@ describe('ChatInput', () => {
           onSend={vi.fn()}
         />,
       );
+
       expect(onFocus).not.toHaveBeenCalled();
       expect(container.querySelector('textarea')).not.toHaveAttribute(
         'data-rg-autofocus',
@@ -99,6 +105,7 @@ describe('ChatInput', () => {
     };
     const { rerender } = render(<ChatInput {...props} value="" />);
     const field = screen.getByRole('textbox', { name: 'Reply' });
+
     expect(ref.current).toBe(field);
     expect(field).toHaveClass('rg-chat-input__field', 'custom');
     expect(field).toHaveStyle({ backgroundColor: 'rgb(255, 192, 203)' });
@@ -114,6 +121,7 @@ describe('ChatInput', () => {
   it('keeps multiline input intact and ignores held Enter', () => {
     const value = '  First\nSecond  ';
     const { field, onSend, onValueChange } = setup({ value });
+
     expect(field).toHaveAttribute('rows', '2');
     expect(fireEvent.keyDown(field, { key: 'a' })).toBe(true);
     expect(fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })).toBe(
@@ -136,6 +144,7 @@ describe('ChatInput', () => {
       onCompositionStart,
       onCompositionEnd,
     });
+
     fireEvent.compositionStart(field);
     expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
     fireEvent.click(button);
@@ -158,6 +167,7 @@ describe('ChatInput', () => {
     { readOnly: true },
   ])('blocks both ways to send for %o', (props) => {
     const { field, button, onSend } = setup(props);
+
     expect(button).toBeDisabled();
     fireEvent.click(button);
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -169,6 +179,7 @@ describe('ChatInput', () => {
       onChange: (event) => event.preventDefault(),
       onKeyDown: (event) => event.preventDefault(),
     });
+
     fireEvent.change(field, { target: { value: 'Ignored' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(onValueChange).not.toHaveBeenCalled();
@@ -178,6 +189,7 @@ describe('ChatInput', () => {
   it('restores focus without submitting the host form or sending twice on double click', () => {
     const onSubmit = vi.fn();
     const onSend = vi.fn();
+
     render(
       <form onSubmit={onSubmit}>
         <ChatInput value="Hello" onValueChange={vi.fn()} onSend={onSend} />
@@ -185,6 +197,7 @@ describe('ChatInput', () => {
     );
     const field = screen.getByRole('textbox', { name: 'Message' });
     const button = screen.getByRole('button', { name: 'Send' });
+
     button.focus();
     expect(fireEvent.pointerDown(button)).toBe(true);
     fireEvent.click(button, { detail: 1 });
@@ -197,9 +210,11 @@ describe('ChatInput', () => {
 
   it('leaves rejection and acceptance to the host and allows a second identical draft', () => {
     const commit = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+
     function Composer() {
       const [draft, setDraft] = useState('Hello');
       const [error, setError] = useState('');
+
       return (
         <ChatInput
           aria-describedby="hint"
@@ -221,8 +236,10 @@ describe('ChatInput', () => {
     render(<Composer />);
     const field = screen.getByRole('textbox');
     const button = screen.getByRole('button');
+
     fireEvent.click(button);
     const alert = screen.getByRole('alert');
+
     expect(field).toHaveValue('Hello');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveAttribute('aria-describedby', `hint ${alert.id}`);
@@ -242,9 +259,11 @@ describe('ChatInput', () => {
       renderSendButton: ({ buttonProps, defaultNode }) => {
         expect(defaultNode.type).toBe('button');
         expect(buttonProps.ref).toBeDefined();
+
         return <button {...buttonProps}>Reply</button>;
       },
     });
+
     expect(button).toHaveAttribute('type', 'button');
     expect(button).toHaveAccessibleName('Reply');
     fireEvent.click(button);
@@ -260,6 +279,7 @@ describe('ChatInput', () => {
         </div>
       ),
     });
+
     fireEvent.click(button);
     expect(onSend).not.toHaveBeenCalled();
   });

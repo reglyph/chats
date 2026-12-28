@@ -27,6 +27,7 @@ it('inherits a localized date and tooltip across providers and SSR', () => {
       </ChatContainer>
     </ChatProvider>
   );
+
   expect(
     renderToString(
       <ChatProvider locale="fr-FR">
@@ -35,6 +36,7 @@ it('inherits a localized date and tooltip across providers and SSR', () => {
     ),
   ).toContain('8 mars 2026');
   const { container } = render(view);
+
   expect(container.querySelector('.rg-separator')).toHaveTextContent(
     '8 mars 2026',
   );
@@ -57,6 +59,7 @@ it('keeps relative days Gregorian when localized dates use a different calendar'
       />
     </ChatContainer>,
   );
+
   expect(
     Array.from(
       container.querySelectorAll('.rg-separator'),
@@ -95,13 +98,17 @@ it('groups by the chosen calendar day across a short DST day and shares the cloc
       container.querySelectorAll('.rg-separator'),
       (el) => el.textContent,
     );
+
   expect(days()).toEqual(['7 Mar 2026', 'Yesterday', 'Today']);
   const times = screen.getAllByText('00:01');
+
   expect(times).toHaveLength(2);
+
   for (const time of times) {
     expect(time).toHaveAttribute('datetime', messages[3].createdAt);
     expect(time.title).toMatch(/9 Mar 2026.+00:01:23/);
   }
+
   rerender(view('UTC'));
   expect(days()).toEqual(['Yesterday', 'Today']);
   expect(screen.getAllByText('04:01')).toHaveLength(2);
@@ -112,6 +119,7 @@ it('honours an explicit local override, preserves custom content and tolerates a
   const local = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' }).format(
     new Date(iso),
   );
+
   render(
     <ChatProvider timeZone="Asia/Tokyo">
       <MessageTime dateTime={iso}>Custom</MessageTime>
@@ -142,6 +150,7 @@ it('updates at midnight and can replace or hide automatic labels without removin
       <MessageList messages={messages} labels={{ yesterday: 'Previous day' }} />
     </ChatContainer>,
   );
+
   expect(screen.getByText('Today')).toBeInTheDocument();
   act(() => vi.advanceTimersByTime(1000));
   expect(screen.getByText('Previous day')).toBeInTheDocument();
@@ -164,8 +173,10 @@ it('hydrates a static UTC timestamp before switching to the local clock', () => 
   const iso = '2026-03-04T23:59:00Z';
   const view = <MessageTime dateTime={iso} />;
   const container = document.createElement('div');
+
   container.innerHTML = renderToString(view);
   const time = container.querySelector('time')!;
+
   expect(time.textContent).toBe('23:59');
   expect(time.title).toContain('4 Mar 2026');
   render(view, { container, hydrate: true });
@@ -183,6 +194,7 @@ it('animates arrivals only, with per-list and provider controls', () => {
   const older = row('older', at);
   const { container, rerender } = render(<MessageList messages={[first]} />);
   const animated = () => container.querySelectorAll('[data-animation]');
+
   expect(animated()).toHaveLength(0);
   rerender(
     <MessageList

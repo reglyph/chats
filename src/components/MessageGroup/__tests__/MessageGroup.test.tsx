@@ -18,6 +18,7 @@ it('keeps one avatar and preserves individual rows on prepend', () => {
     </MessageGroup>
   );
   const { rerender } = render(group(['Second']));
+
   expect(screen.getByRole('group', { name: 'Support' })).toBe(ref.current);
   expect(ref.current).toHaveClass(
     'rg-message-group',
@@ -39,6 +40,7 @@ it('positions outgoing messages without reserving space for an absent avatar', (
     </MessageGroup>,
   );
   const group = screen.getByRole('group');
+
   expect(group).toHaveClass('rg-message-group_type_outgoing');
   expect(group).toHaveAttribute('dir', 'rtl');
   expect(group).not.toHaveAttribute('type');

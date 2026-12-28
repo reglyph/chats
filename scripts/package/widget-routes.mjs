@@ -1,9 +1,11 @@
 // Per-page responses exercise the installed script without a listening API server.
 export async function installWidgetRoutes(page, initial = []) {
   const items = [...initial];
+
   await page.route('**/support/**', async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
+
     if (pathname.endsWith('/session'))
       return route.fulfill({
         json: { viewerId: 'viewer', dialogId: 'dialog', token: 'test' },
@@ -17,6 +19,7 @@ export async function installWidgetRoutes(page, initial = []) {
       return route.fulfill({
         json: { items, before: null, after: String(items.length) },
       });
+
     const { clientId, text } = request.postDataJSON();
     const seq = items.length + 1;
     const row = {
@@ -29,7 +32,9 @@ export async function installWidgetRoutes(page, initial = []) {
       delivery: 'sent',
       createdAt: new Date().toISOString(),
     };
+
     items.push(row);
+
     return route.fulfill({ json: row });
   });
 }

@@ -37,6 +37,7 @@ function renderVariants(args: ImageProps) {
   }
 
   const images = variants.map(renderVariant);
+
   return <div style={{ display: 'grid', gap: 8 }}>{images}</div>;
 }
 

@@ -10,6 +10,7 @@ test('open refocuses a visible panel without disturbing its editor', async ({
     page.evaluate(() => window.ReglyphChats!.get('store')!.open());
   const panel = page.getByRole('dialog');
   const { field } = chat(page);
+
   await open();
   await expect(panel).toBeFocused();
   await field.fill('Keep typing');
@@ -31,6 +32,7 @@ test('retrying history and a rejected send leaves Escape available', async ({
     status: 503,
     json: { scope: 'operation', code: 'BUSY', rejected: true, retryable: true },
   };
+
   await page.route(
     '**/support/dialogs/dialog/messages?*',
     (route) => route.fulfill(fail),
@@ -43,8 +45,10 @@ test('retrying history and a rejected send leaves Escape available', async ({
   );
   await page.goto('/plain-html/');
   const launcher = page.locator('[part=launcher]');
+
   await launcher.click();
   const view = chat(page);
+
   await view.retry.press('Enter');
   await expect(view.field).toBeEnabled();
   await expect(page.getByRole('dialog')).toBeFocused();
@@ -64,6 +68,7 @@ async function expireWhileTyping(page: Page) {
   const wait = new Promise<void>((resolve) => {
     expire = resolve;
   });
+
   await page.route(
     '**/support/dialogs/dialog/events?*',
     async (route) => {
@@ -78,6 +83,7 @@ async function expireWhileTyping(page: Page) {
   await page.goto('/plain-html/');
   await page.locator('[part=launcher]').click();
   await chat(page).field.fill('Unsent message');
+
   return expire;
 }
 
@@ -86,8 +92,10 @@ test('a session error hides the draft until the same dialog reconnects', async (
 }) => {
   const expire = await expireWhileTyping(page);
   const { field, rows } = chat(page);
+
   expire();
   const reconnect = page.getByRole('button', { name: 'Reconnect' });
+
   await expect(reconnect).toBeVisible();
   await expect(page.getByRole('dialog')).toBeFocused();
   await expect(field).toHaveValue('');
@@ -103,11 +111,13 @@ test('a reply chosen before typing survives reconnection and sends the original 
 }) => {
   const expire = await expireWhileTyping(page);
   const { field, log } = chat(page);
+
   await field.clear();
   await log.getByRole('button', { name: 'Reply' }).last().click();
   await expect(field).toHaveAccessibleDescription(/Message 29/);
   expire();
   const reconnect = page.getByRole('button', { name: 'Reconnect' });
+
   await expect(reconnect).toBeVisible();
   await expect(field).not.toHaveAccessibleDescription(/Message 29/);
   await reconnect.press('Enter');
@@ -117,6 +127,7 @@ test('a reply chosen before typing survives reconnection and sends the original 
     (request) =>
       request.method() === 'POST' && request.url().endsWith('/messages'),
   );
+
   await chat(page).send('Confirmed');
   expect((await outgoing).postDataJSON().replyToId).toBe('30');
 });
@@ -126,6 +137,7 @@ test('a session error keeps Escape available while navigating replies', async ({
 }) => {
   const expire = await expireWhileTyping(page);
   const { field, log } = chat(page);
+
   await field.press('Alt+ArrowUp');
   await expect(log.getByRole('button', { name: 'Reply' }).last()).toBeFocused();
   expire();
@@ -141,11 +153,13 @@ for (const action of ['Send', 'Cancel reply']) {
   }) => {
     const expire = await expireWhileTyping(page);
     const { field, log } = chat(page);
+
     if (action === 'Send') await field.press('Tab');
     else {
       await log.getByRole('button', { name: 'Reply' }).last().click();
       await page.getByRole('button', { name: action }).focus();
     }
+
     await expect(
       page.getByRole('button', { name: action, exact: true }),
     ).toBeFocused();
@@ -162,6 +176,7 @@ test('session expiry keeps focus on the persistent close button', async ({
 }) => {
   const expire = await expireWhileTyping(page);
   const close = page.locator('[part=close]');
+
   await close.focus();
   expire();
   await expect(page.getByRole('button', { name: 'Reconnect' })).toBeVisible();
@@ -172,6 +187,7 @@ test('a session error does not pull focus away from the host page', async ({
   page,
 }) => {
   const expire = await expireWhileTyping(page);
+
   await page.evaluate(() =>
     document.body.appendChild(document.createElement('input')).focus(),
   );

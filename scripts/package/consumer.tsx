@@ -39,6 +39,7 @@ if (window.ReglyphChats) throw new Error('Unexpected script initialization');
 interface LabeledInput extends ChatInputProps {
   label: string;
 }
+
 function ignore() {
   // This compile-only fixture checks the controlled input contract.
 }
@@ -49,6 +50,7 @@ export function InputWrapper({
 }: Omit<LabeledInput, 'onSend'>) {
   return <ChatInput {...props} aria-label={label} onSend={ignore} />;
 }
+
 function typeChecks(props: MessageListProps) {
   props.onReply?.('row');
   const onSend = async () => ({ id: 'server' });
@@ -58,6 +60,7 @@ function typeChecks(props: MessageListProps) {
   const Forwarded: ForwardRefExoticComponent<
     ChatInputProps & RefAttributes<HTMLTextAreaElement>
   > = ChatInput;
+
   <Forwarded onSend={onSend} />;
   <ChatInput onSend={onSend} />;
   <ChatInput value="Initial" onChange={ignore} onSend={onSend} />;
@@ -67,6 +70,7 @@ function typeChecks(props: MessageListProps) {
   const Wrapper = (input: ComponentProps<typeof ChatInput>) => (
     <ChatInput {...input} />
   );
+
   <Wrapper onSend={onSend} defaultValue="Hello" />;
   <Wrapper onSend={onSend} value="Hello" onValueChange={ignore} />;
   // @ts-expect-error Inferred wrapper props require a writer too.
@@ -75,8 +79,10 @@ function typeChecks(props: MessageListProps) {
   <ChatInput onValueChagne={ignore} onSend={onSend} />;
   // @ts-expect-error A textarea takes its initial content through defaultValue.
   <ChatInput onSend={onSend}>Ignored</ChatInput>;
+
   return <MessageList {...props} onBeforeReply={preventReply} />;
 }
+
 void typeChecks;
 
 const imageProps: ImageProps = {
@@ -96,7 +102,9 @@ async function uploadReceipt(
     !(await file.text()).trim()
   )
     throw new Error('Choose a nonempty text receipt up to 1 KiB.');
+
   signal.throwIfAborted();
+
   return { id: 'ticket', kind: 'file', name: file.name, size: file.size };
 }
 
@@ -119,6 +127,7 @@ function Chat({
   function renderBody({ message, defaultNode }: MessageRenderProps) {
     if (!byId.has(message.id)) throw new Error('Rendered a deleted row');
     if (!custom || message.id !== 'order') return defaultNode;
+
     return <strong>Order #42</strong>;
   }
 
@@ -177,15 +186,19 @@ const filePolicy = { accept: ['text/plain'], maxBytes: 1024 };
 function useReceipt() {
   const [attachment, setAttachment] = useState<DraftAttachment>();
   const pending = useRef<AbortController | null>(null);
+
   useEffect(() => () => pending.current?.abort(), []);
 
   async function selectFile(file: File) {
     pending.current?.abort();
     const request = new AbortController();
+
     pending.current = request;
     setAttachment({ state: 'uploading', name: file.name });
+
     try {
       const uploaded = await uploadReceipt(file, request.signal);
+
       if (!request.signal.aborted)
         setAttachment({ state: 'ready', file: uploaded });
     } catch {
@@ -226,6 +239,7 @@ function useOrderChat() {
 
   function selectReply(key: string) {
     if (key !== 'order') return;
+
     setReplyTo({
       id: 'server-42',
       state: 'available',
@@ -319,6 +333,7 @@ function useDialogs() {
   const matches = dialogs.filter(({ title }) =>
     title.toLowerCase().includes(query.toLowerCase()),
   );
+
   return { query, setQuery, active, setActive, matches };
 }
 
@@ -376,6 +391,7 @@ function useSupportChat() {
 
   function changeOpen(next: boolean) {
     setOpen(next);
+
     if (next) setUnread(0);
   }
 
@@ -393,6 +409,7 @@ function useSupportChat() {
         excerpt: original.text,
       },
     };
+
     setMessages((current) => [...current, message]);
     setDraft('');
   }

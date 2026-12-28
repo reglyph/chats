@@ -18,6 +18,7 @@ export const FirstMessage: Story = {
   args: { theme: 'dark', style: { width: '100%', maxWidth: 320 } },
   play: async ({ canvas, userEvent }) => {
     const field = canvas.getByRole('textbox', { name: 'Message' });
+
     await userEvent.click(field);
     await userEvent.keyboard('{Enter}');
     await expect(canvas.getByRole('log')).toHaveTextContent('Thanks!');
@@ -31,6 +32,7 @@ export const BuiltInReplies: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Reply' }));
     const field = canvas.getByRole('textbox');
+
     await expect(field).toHaveFocus();
     await userEvent.keyboard('Thank you!{Enter}');
     await expect(field).toHaveValue('');

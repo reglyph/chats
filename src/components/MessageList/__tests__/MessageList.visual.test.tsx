@@ -28,8 +28,10 @@ for (const virtualize of [false, true]) {
     const initial = rows.slice(10);
     const component = await mount(view(initial));
     const log = page.getByRole('log');
+
     await expect(log.locator('[data-message-id="139"]')).toBeInViewport();
     const older = log.getByRole('button', { name: 'Load older messages' });
+
     await older.focus();
     await older.press('Enter');
     await expect.poll(() => requests).toBe(1);
@@ -75,6 +77,7 @@ for (const virtualize of [false, true]) {
     const initial = rows.slice(32);
     const component = await mount(view(initial));
     const log = page.getByRole('log');
+
     await expect(
       log.getByText(initial[initial.length - 1].text, { exact: true }),
     ).toBeInViewport();
@@ -87,6 +90,7 @@ for (const virtualize of [false, true]) {
     );
     await expect(log.getByText('Row 0', { exact: true })).toBeInViewport();
     const jump = page.getByRole('button', { name: 'New messages' });
+
     await expect(jump).toBeVisible();
     await expect.poll(() => unread).toBe(true);
     await jump.click();
@@ -119,6 +123,7 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
   const component = await mount(view(messages));
   const log = page.getByRole('log');
   const row = (id: number) => log.locator('[data-message-id="' + id + '"]');
+
   await expect(row(1023)).toBeInViewport();
   await expect(row(0)).toHaveCount(0);
   await log.evaluate((el) => {
@@ -128,9 +133,11 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
     .poll(() =>
       log.evaluate((el) => {
         const { top, bottom } = el.getBoundingClientRect();
+
         return Array.from(el.querySelectorAll('[data-message-id]')).some(
           (node) => {
             const box = node.getBoundingClientRect();
+
             return box.bottom > top && box.top < bottom;
           },
         );
@@ -142,11 +149,13 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
   });
   await expect(row(0)).toBeInViewport();
   const reply = row(0).getByRole('button', { name: 'Reply' });
+
   await reply.focus();
   const older = Array.from({ length: 17 }, (_, i) => ({
     ...messages[i],
     id: 'older' + i,
   }));
+
   await component.update(view([...older, ...messages]));
   await expect(row(0)).toBeInViewport();
   await expect(reply).toBeFocused();
@@ -174,6 +183,7 @@ test('windowed history restores a saved anchor away from the latest page', async
     text: 'Hi',
     type: i % 2 ? ('incoming' as const) : ('outgoing' as const),
   }));
+
   await mount(
     <MessageList
       virtualize
@@ -183,6 +193,7 @@ test('windowed history restores a saved anchor away from the latest page', async
     />,
   );
   const target = page.locator('[data-message-id="145"]');
+
   await expect(target).toBeInViewport();
   await expect
     .poll(() =>
@@ -237,9 +248,11 @@ test('captionless albums leave recovery controls clickable at 320px', async ({
       onCheckHistory={(id) => events.push(id)}
     />,
   );
+
   await expect(log.locator('img')).toHaveCount(4);
   const retry = log.getByRole('button', { name: /Try sending/ });
   const check = log.getByRole('button', { name: /Check the conversation/ });
+
   await retry.click();
   await check.click();
   await retry.press('Enter');
@@ -274,6 +287,7 @@ test('MessageList reserves image space and keeps reply and file controls usable 
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   await page.route('**/route.svg', async (route) => {
     await held;
     await route.fulfill({
@@ -282,6 +296,7 @@ test('MessageList reserves image space and keeps reply and file controls usable 
     });
   });
   const actions: string[] = [];
+
   await mount(
     <MessageList
       style={{ width: 320, boxSizing: 'border-box' }}
@@ -321,8 +336,10 @@ test('MessageList reserves image space and keeps reply and file controls usable 
   );
   const log = page.getByRole('log');
   const preview = log.getByRole('img', { name: image.alt });
+
   await expect(preview).toBeVisible();
   const box = await preview.boundingBox();
+
   release();
   await preview.evaluate((img: HTMLImageElement) => img.decode());
   expect(await preview.boundingBox()).toEqual(box);

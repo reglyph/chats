@@ -15,6 +15,7 @@ function acceptDraft() {
 
 export function Example() {
   const example = new URLSearchParams(location.search).get('example');
+
   if (example === 'local') return <LocalChat />;
   if (example === 'wrapper')
     return <SupportInput ref={focusField} onSend={acceptDraft} />;
@@ -25,6 +26,7 @@ export function Example() {
         <History variant="attachment" />
       </>
     );
+
   return <Chat />;
 }
 

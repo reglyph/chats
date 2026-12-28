@@ -10,6 +10,7 @@ it('preserves the host’s date markup and accepts arbitrary markers', () => {
       <time dateTime="2026-01-03">Saturday</time>
     </Separator>,
   );
+
   expect(ref.current).toHaveClass('rg-separator', 'day');
   expect(ref.current).toHaveAttribute('data-day', '2026-01-03');
   expect(screen.getByText('Saturday')).toHaveAttribute(

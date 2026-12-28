@@ -6,6 +6,7 @@ import { Message } from '../../Message/index.js';
 it('shares the compound implementation and forwards the ref and class name', () => {
   expect(Message.Time).toBe(MessageTime);
   const ref = createRef<HTMLTimeElement>();
+
   render(
     <MessageTime
       ref={ref}

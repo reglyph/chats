@@ -25,6 +25,7 @@ const replyTo = {
 function accepted(result: unknown) {
   if (typeof Response !== 'undefined' && result instanceof Response)
     return result.ok;
+
   return result !== false;
 }
 
@@ -51,7 +52,9 @@ function useControlledDraft(props: ChatInputProps) {
 
   async function sendMessage(payload: SendPayload) {
     const result = await props.onSend(payload);
+
     if (accepted(result)) setDraft('');
+
     return result;
   }
 
@@ -107,6 +110,7 @@ function useReceiptUpload(props: ChatInputProps) {
         retryable: false,
         error: 'Choose a nonempty plain text file up to 2 MiB.',
       });
+
       return;
     }
 
@@ -115,10 +119,12 @@ function useReceiptUpload(props: ChatInputProps) {
 
   async function sendMessage(payload: SendPayload) {
     const result = await props.onSend(payload);
+
     if (accepted(result)) {
       clearReply();
       removeFile();
     }
+
     return result;
   }
 
@@ -151,6 +157,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole('textbox');
+
     await userEvent.type(field, 'Hello!{Enter}');
     await expect(args.onSend).toHaveBeenCalledWith({ text: 'Hello!' });
     await expect(field).toHaveValue('');
@@ -163,6 +170,7 @@ export const Controlled: Story = {
   render: (args) => <ControlledExample key={args.value} {...args} />,
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole('textbox');
+
     mocked(args.onSend).mockResolvedValueOnce(
       new Response(null, { status: 409 }),
     );
@@ -193,6 +201,7 @@ export const FormReset: Story = {
   ),
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole('textbox');
+
     await userEvent.type(field, ' and keep typing');
     await expect(field).toHaveValue('Start here and keep typing');
     await userEvent.click(canvas.getByRole('button', { name: 'Reset' }));
@@ -225,6 +234,7 @@ export const Rejected: Story = {
   },
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole('textbox');
+
     await userEvent.type(field, '{Enter}');
     await expect(args.onSend).toHaveBeenCalledWith({
       text: 'Is my order ready?',
@@ -254,6 +264,7 @@ export const RetryReplyWithFile: Story = {
       replyToId: replyTo.id,
       attachmentId: receipt.id,
     };
+
     await userEvent.type(field, '{Enter}');
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Could not send',

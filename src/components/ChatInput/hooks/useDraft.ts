@@ -21,6 +21,7 @@ export function useDraft({
   const controlled = controlledValue !== undefined;
   const missingWriter =
     controlled && !readOnly && !disabled && !onValueChange && !onChange;
+
   React.useEffect(() => {
     if (missingWriter)
       console.warn(
@@ -29,13 +30,17 @@ export function useDraft({
   }, [missingWriter]);
 
   const [draft, setDraft] = React.useState(controlled ? '' : defaultValue);
+
   if (controlled && draft) setDraft('');
+
   const value = controlledValue ?? draft;
   const revision = React.useRef(0);
   const mode = React.useRef(controlled);
+
   useLayout(() => {
     // Revealing a Suspense boundary also replays layout effects.
     if (mode.current === controlled) return;
+
     mode.current = controlled;
     revision.current++;
   }, [controlled]);
@@ -45,15 +50,19 @@ export function useDraft({
       revision.current++;
       setDraft(next);
     }
+
     onValueChange?.(next);
   }
 
   // Capture the draft at send/reset time. Later edits belong to the next message.
   function captureReset(next = defaultValue) {
     const initial = revision.current;
+
     return () => {
       if (controlled || revision.current !== initial) return;
+
       setDraft(next);
+
       if (value !== next) onValueChange?.(next);
     };
   }

@@ -24,8 +24,10 @@ describe('ChatInput rendering', () => {
       const renderSendButton = renderer();
       const onSend = vi.fn();
       const labels = { ready: 'Ready' };
+
       function Composer() {
         const [text, setText] = useState('');
+
         return (
           <ChatInput
             {...(mode === 'controlled' && {
@@ -43,11 +45,14 @@ describe('ChatInput rendering', () => {
           />
         );
       }
+
       render(<Composer />);
       const field = screen.getByRole('textbox');
       const send = screen.getByRole('button', { name: 'Send' });
+
       expect(send).toBeDisabled();
       const files = ['a.txt', 'b.txt'].map((name) => new File([name], name));
+
       fireEvent.paste(field, { clipboardData: { files } });
       expect(send).toBeEnabled();
       const parts = [
@@ -56,12 +61,15 @@ describe('ChatInput rendering', () => {
         renderAttachButton,
         renderSendButton,
       ];
+
       for (const part of parts) {
         expect(part).toHaveBeenCalled();
         part.mockClear();
       }
+
       for (const value of ['H', 'Hi', 'Hi!'])
         fireEvent.change(field, { target: { value } });
+
       expect(field).toHaveValue('Hi!');
       expect(parts.map((part) => part.mock.calls.length)).toEqual([0, 0, 0, 0]);
       fireEvent.click(send);
@@ -81,6 +89,7 @@ describe('ChatInput rendering', () => {
     const { rerender } = render(
       <ChatInput {...props} value="one" onSend={first} />,
     );
+
     renderSendButton.mockClear();
     rerender(
       <ChatInput {...props} value="two" replyTo={quote} onSend={next} />,
@@ -111,6 +120,7 @@ describe('ChatInput rendering', () => {
       />,
     );
     const field = screen.getByRole('textbox');
+
     fireEvent.change(field, { target: { value: 'Notes' } });
     rerender(
       <ChatInput
@@ -125,6 +135,7 @@ describe('ChatInput rendering', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove attachment' }));
     expect(remove).toHaveBeenCalledWith(0);
     const file = new File(['new'], 'new.txt');
+
     fireEvent.change(container.querySelector('input')!, {
       target: { files: [file] },
     });
@@ -148,6 +159,7 @@ describe('ChatInput rendering', () => {
   it('resets through the current external form even when its node was replaced', async () => {
     function Owner() {
       const [version, replace] = useState(0);
+
       return (
         <form key={version} id="composer">
           <button type="button" onClick={() => replace(version + 1)}>
@@ -156,6 +168,7 @@ describe('ChatInput rendering', () => {
         </form>
       );
     }
+
     const { container } = render(
       <>
         <Owner />
@@ -168,12 +181,16 @@ describe('ChatInput rendering', () => {
       </>,
     );
     const field = screen.getByRole('textbox');
+
     fireEvent.change(field, { target: { value: 'Draft' } });
     const files = [new File(['test'], 'one.txt')];
+
     fireEvent.paste(field, { clipboardData: { files } });
     const first = container.querySelector('form')!;
+
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
     const current = container.querySelector('form')!;
+
     expect(current).not.toBe(first);
     expect(field).toHaveProperty('form', current);
     expect(field).toHaveValue('Draft');
@@ -188,6 +205,7 @@ describe('ChatInput rendering', () => {
       { state: 'uploading', name: 'other.txt' },
       { state: 'failed', name: 'receipt.pdf', error: 'Offline' },
     ] as const;
+
     render(
       <>
         <ChatInput attachments={attachments} onSend={vi.fn()} />
@@ -197,10 +215,12 @@ describe('ChatInput rendering', () => {
     const fields = screen.getAllByRole('textbox');
     const locate = screen.getAllByRole('button', { name: 'receipt.pdf' });
     const alerts = screen.getAllByRole('alert');
+
     for (const [index, field] of fields.entries()) {
       const [trayId, errorId] = field
         .getAttribute('aria-describedby')!
         .split(' ');
+
       expect(alerts[index]).toHaveAttribute('id', errorId);
       fireEvent.click(locate[index]);
       expect(

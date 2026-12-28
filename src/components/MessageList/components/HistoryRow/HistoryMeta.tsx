@@ -50,7 +50,9 @@ export function HistoryMeta({
     const button = renderReplyButton
       ? renderReplyButton({ message, buttonProps, defaultNode })
       : defaultNode;
+
     if (!button) return button;
+
     return (
       <>
         <span id={contextId} hidden>
@@ -68,8 +70,11 @@ export function HistoryMeta({
       </>
     );
   }
+
   const reply = replyButton();
+
   if ((children == null || children === false) && !reply) return null;
+
   return (
     <Message.Meta>
       {children}

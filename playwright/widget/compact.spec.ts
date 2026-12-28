@@ -19,6 +19,7 @@ test('short screens keep history and the entire send button available with a rep
     }),
   );
   let uploads = 0;
+
   await page.route('**/support/dialogs/dialog/attachments', (route) =>
     route.fulfill({
       json: {
@@ -33,6 +34,7 @@ test('short screens keep history and the entire send button available with a rep
   await page.goto('/plain-html/');
   await page.locator('[part=launcher]').click();
   const { field, log } = chat(page);
+
   await log.getByRole('button', { name: 'Reply' }).last().click();
   await field.fill('Return number ' + 'RG78A4Z'.repeat(22));
   const send = page.locator('[part=send]');
@@ -45,11 +47,13 @@ test('short screens keep history and the entire send button available with a rep
     const hits = await send.evaluate((button) => {
       const area = button.getBoundingClientRect();
       const root = button.getRootNode() as ShadowRoot;
+
       return [area.top + 1, area.top + area.height / 2, area.bottom - 1].every(
         (y) =>
           button.contains(root.elementFromPoint(area.x + area.width / 2, y)),
       );
     });
+
     expect(hits).toBe(true);
     await expect
       .poll(() =>
@@ -57,6 +61,7 @@ test('short screens keep history and the entire send button available with a rep
       )
       .toBe(true);
   };
+
   await page.setViewportSize({ width: 320, height: 310 });
   await check();
   await page.setViewportSize({ width: 568, height: 320 });

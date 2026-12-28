@@ -6,11 +6,13 @@ export function useFieldRef(
   autoFocus = false,
 ) {
   const field = React.useRef<HTMLTextAreaElement>(null);
+
   React.useImperativeHandle(ref, () => field.current!, []);
 
   // A conversation can reopen with its draft and textarea still mounted.
   useLayout(() => {
     const node = field.current;
+
     if (
       !autoFocus ||
       !node ||
@@ -20,8 +22,10 @@ export function useFieldRef(
       node.matches(':focus')
     )
       return;
+
     node.dataset.rgAutofocus = '';
     node.focus({ preventScroll: true });
+
     if (!node.matches(':focus')) delete node.dataset.rgAutofocus;
   }, [autoFocus, field]);
 

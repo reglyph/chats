@@ -28,6 +28,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
       props,
       ref,
     );
+
     return (
       <ComposerRoot {...root}>
         {reply.quote && (

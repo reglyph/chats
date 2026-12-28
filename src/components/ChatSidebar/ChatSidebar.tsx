@@ -7,28 +7,38 @@ import type { ChatSidebarProps } from './types/common.js';
 export const ChatSidebar = React.forwardRef<HTMLElement, ChatSidebarProps>(
   ({ className, onKeyDown, ...rest }, ref) => {
     const search = useFieldState<HTMLInputElement>();
+
     React.useEffect(() => {
       const field = search.node;
       const sidebar = field?.closest('nav');
+
       if (!field || !sidebar) return;
+
       const header = Array.from(sidebar.children).find((child) =>
         child.contains(field),
       );
+
       if (!header) return;
+
       const update = () =>
         sidebar.style.setProperty(
           '--rg-inbox-header',
           header.getBoundingClientRect().height + 'px',
         );
+
       update();
       const observer =
         typeof ResizeObserver !== 'undefined' && new ResizeObserver(update);
+
       if (observer) observer.observe(header);
+
       return () => {
         if (observer) observer.disconnect();
+
         sidebar.style.removeProperty('--rg-inbox-header');
       };
     }, [search.node]);
+
     return (
       <InboxSearch.Provider value={search}>
         <nav
@@ -37,6 +47,7 @@ export const ChatSidebar = React.forwardRef<HTMLElement, ChatSidebarProps>(
           data-rg-searchable={search.node ? '' : undefined}
           onKeyDown={(event) => {
             onKeyDown?.(event);
+
             if (!event.defaultPrevented && search.node)
               navigateInbox(event, search.node);
           }}

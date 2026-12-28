@@ -23,27 +23,35 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
 
     async openSession({ widgetId, signal }) {
       const current = ++session.generation;
+
       session.token = '';
       const data = await request('/session', signal, { widgetId });
+
       if (current !== session.generation)
         throw new DOMException('Session replaced', 'AbortError');
+
       const viewerId = field(data.viewerId);
       const dialogId = field(data.dialogId);
       const policy = filePolicy(data.filePolicy);
+
       session.token = field(data.token);
       viewer = viewerId;
+
       return { viewerId, dialogId, filePolicy: policy };
     },
 
     async history({ dialogId, before, limit, signal }) {
       const query = new URLSearchParams({ limit: String(limit) });
+
       if (before !== undefined) query.set('before', before);
+
       const data = await request(
         `${dialog(dialogId)}/messages?${query}`,
         signal,
       );
       const previous = data.before;
       const items = messages(data.items, 'standard');
+
       return {
         items: items.sort((a, b) => a.seq - b.seq),
         before: previous === null ? null : field(previous),
@@ -54,6 +62,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
     async changes({ dialogId, after, signal }) {
       const query = new URLSearchParams({ after });
       const data = await request(`${dialog(dialogId)}/events?${query}`, signal);
+
       return {
         items: messages(data.items, 'standard'),
         after: field(data.after),
@@ -78,6 +87,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
           rejected: true,
         } satisfies AdapterError;
       }
+
       const data = await request(`${dialog(dialogId)}/messages`, signal, {
         clientId,
         text,
@@ -89,6 +99,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
       const expected = attachmentIds ?? (attachmentId ? [attachmentId] : []);
       const confirmed =
         saved.attachments ?? (saved.attachment ? [saved.attachment] : []);
+
       if (
         saved.clientId !== clientId ||
         saved.senderId !== viewer ||
@@ -103,17 +114,20 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
           retryable: true,
         } satisfies AdapterError;
       }
+
       return saved;
     },
 
     async upload(file, { dialogId, signal }) {
       const form = new FormData();
+
       form.append('file', file);
       const data = await request(
         `${dialog(dialogId)}/attachments`,
         signal,
         form,
       );
+
       return attachment(data, 'standard');
     },
 
@@ -124,6 +138,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
         { method: 'GET' },
         true,
       );
+
       if (
         !(blob instanceof Blob) ||
         !blob.size ||
@@ -135,6 +150,7 @@ export function createSupportAdapter(baseUrl: string): SupportAdapter {
           retryable: false,
         } satisfies AdapterError;
       }
+
       return blob;
     },
 

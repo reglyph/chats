@@ -15,6 +15,7 @@ export function navigateInbox(
   search: HTMLInputElement,
 ) {
   const { key, target, currentTarget, nativeEvent } = event;
+
   if (
     event.altKey ||
     event.ctrlKey ||
@@ -27,10 +28,14 @@ export function navigateInbox(
 
   if (target === search) {
     if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(key)) return;
+
     const actions = dialogActions(currentTarget);
     const action = actions[key === 'ArrowUp' ? actions.length - 1 : 0];
+
     if (!action) return;
+
     event.preventDefault();
+
     if (key === 'Enter') {
       if (!event.repeat) action.click();
     } else action.focus();

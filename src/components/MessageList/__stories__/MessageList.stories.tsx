@@ -171,6 +171,7 @@ export const Attachments: Story = {
     // The preview loads lazily and the row can remount while history settles.
     await waitFor(() => {
       const preview = canvas.getByRole('img', { name: image.alt });
+
       return expect((preview as HTMLImageElement).naturalWidth).toBeGreaterThan(
         0,
       );
@@ -224,8 +225,10 @@ const replies: ChatMessage[] = [
 function RepliesExample() {
   const log = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState('');
+
   function openQuote(id: string) {
     const row = `[data-message-id="${CSS.escape(id)}"]`;
+
     log.current?.querySelector<HTMLElement>(row)?.focus();
   }
 
@@ -247,6 +250,7 @@ export const Replies: Story = { render: () => <RepliesExample /> };
 
 function renderBody({ message, defaultNode }: MessageRenderProps) {
   if (message.id !== '3') return defaultNode;
+
   return <strong>Order #42 · Headphones</strong>;
 }
 

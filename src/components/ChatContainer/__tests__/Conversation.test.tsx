@@ -22,6 +22,7 @@ const field = () => screen.getByRole('textbox');
 const send = () => fireEvent.keyDown(field(), { key: 'Enter' });
 const reply = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+
 function request() {
   let finish!: (value: boolean) => void;
   let fail!: () => void;
@@ -29,6 +30,7 @@ function request() {
     finish = resolve;
     fail = () => reject(new Error('Offline'));
   });
+
   return { result, finish, fail };
 }
 
@@ -40,6 +42,7 @@ it.each([409, 500])(
       .mockResolvedValueOnce(new Response(null, { status }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce({ ok: false });
+
     render(
       <ChatContainer>
         <MessageList messages={[row]} />
@@ -56,6 +59,7 @@ it.each([409, 500])(
     send();
     await waitFor(() => expect(field()).toHaveValue(''));
     const payload = { text: 'Thanks!', replyToId: row.id };
+
     expect(onSend.mock.calls).toEqual([[payload], [payload]]);
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.change(field(), { target: { value: 'Application receipt' } });
@@ -71,9 +75,11 @@ it.each(['hidden', 'revealed'])(
     const onSend = vi.fn(() => pending.result);
     const onValueChange = vi.fn();
     const wait = new Promise(() => {});
+
     function Pause(): never {
       throw wait;
     }
+
     const view = (paused: boolean) => (
       <Suspense fallback="Loading chat">
         <ChatContainer>
@@ -90,6 +96,7 @@ it.each(['hidden', 'revealed'])(
     );
     const { rerender } = render(view(false));
     const files = [new File(['test'], 'one.txt')];
+
     reply();
     fireEvent.paste(field(), { clipboardData: { files } });
     send();
@@ -100,8 +107,11 @@ it.each(['hidden', 'revealed'])(
     });
     rerender(view(true));
     expect(screen.getByText('Loading chat')).toBeVisible();
+
     if (timing === 'revealed') rerender(view(false));
+
     await act(async () => pending.finish(true));
+
     if (timing === 'hidden') rerender(view(false));
 
     expect(field()).toHaveValue('');
@@ -124,6 +134,7 @@ it('does not notify the host when an accepted composer was unmounted', async () 
       onValueChange={onValueChange}
     />,
   );
+
   send();
   unmount();
   await act(async () => pending.finish(true));
@@ -144,6 +155,7 @@ it.each(['accept', 'reject'])(
     );
     const { container, rerender } = render(view('A'));
     const file = new File(['secret'], 'private.txt', { type: 'text/plain' });
+
     fireEvent.change(container.querySelector('input[type=file]')!, {
       target: { files: [file] },
     });
@@ -182,6 +194,7 @@ it('keeps the original single-argument reply handler in charge of server IDs', (
     </ChatContainer>
   );
   const { rerender } = render(view(true));
+
   reply();
   rerender(view(false));
   reply();
@@ -205,12 +218,14 @@ it('ignores hidden ancestors and restores the first visible field when another u
     </ChatContainer>
   );
   const { rerender } = render(view(true));
+
   reply();
   expect(field()).toHaveFocus();
   send();
   expect(first).toHaveBeenCalledWith({ text: 'First', replyToId: 'one' });
   const primary = field();
   const other = screen.getByRole('textbox', { hidden: true, name: 'Other' });
+
   other.closest('[hidden]')!.removeAttribute('hidden');
   primary.parentElement!.setAttribute('inert', '');
   await waitFor(() => {
@@ -238,6 +253,7 @@ it('reconnects a temporarily unmounted history after a failed send, without adop
     </ChatContainer>
   );
   const { rerender } = render(view('first'));
+
   reply();
   send();
   rerender(view());
@@ -263,6 +279,7 @@ it('distinguishes reply actions on documents with no caption', () => {
     text: '',
     attachment: { id: name, kind: 'file' as const, name, size: 32 },
   }));
+
   render(
     <ChatContainer>
       <MessageList messages={rows} />
@@ -270,6 +287,7 @@ it('distinguishes reply actions on documents with no caption', () => {
     </ChatContainer>,
   );
   const buttons = screen.getAllByRole('button', { name: 'Reply' });
+
   expect(buttons[0]).toHaveAccessibleDescription(/order\.txt$/);
   expect(buttons[1]).toHaveAccessibleDescription(/receipt\.pdf$/);
 });
@@ -290,6 +308,7 @@ it('resets the local draft and reply with the form unless reset was canceled', a
     </form>,
   );
   const form = container.querySelector('form')!;
+
   fireEvent.change(field(), { target: { value: 'Edited' } });
   reply();
   fireEvent.change(container.querySelector('input[type=file]')!, {
@@ -320,6 +339,7 @@ it('keeps new edits made before a deferred form reset runs', async () => {
       </ChatContainer>
     </form>,
   );
+
   fireEvent.change(field(), { target: { value: 'Previous draft' } });
   reply();
   container.querySelector('form')!.reset();
@@ -342,8 +362,10 @@ it('clears only the reply selected before a form reset', async () => {
       </ChatContainer>
     </form>,
   );
+
   fireEvent.change(field(), { target: { value: 'Previous draft' } });
   const actions = screen.getAllByRole('button', { name: 'Reply' });
+
   fireEvent.click(actions[0]);
   container.querySelector('form')!.reset();
   fireEvent.click(actions[1]);
@@ -361,6 +383,7 @@ it('removes only the files present at the time of a form reset', async () => {
   const input = container.querySelector('input[type=file]')!;
   const old = new File(['old'], 'old.txt', { type: 'text/plain' });
   const added = new File(['new'], 'new.txt', { type: 'text/plain' });
+
   fireEvent.change(field(), { target: { value: 'Previous draft' } });
   fireEvent.change(input, { target: { files: [old] } });
   container.querySelector('form')!.reset();
@@ -382,6 +405,7 @@ it('does not reapply a local draft or clear host text after changing control mod
     />
   );
   const { rerender } = render(view());
+
   send();
   rerender(view('External'));
   await act(async () => pending.finish(true));
@@ -394,6 +418,7 @@ it('does not reapply a local draft or clear host text after changing control mod
 it('ignores a second submit in the same event batch until the pending request settles', async () => {
   const pending = request();
   const onSend = vi.fn(() => pending.result);
+
   render(<ChatInput defaultValue="Once" onSend={onSend} />);
   act(() => {
     send();
@@ -412,6 +437,7 @@ it('distinguishes numeric and string identifiers even when their React key would
     </ChatContainer>
   );
   const { rerender } = render(view(1));
+
   fireEvent.change(field(), { target: { value: 'Private note' } });
   reply();
   rerender(view('1'));
@@ -429,6 +455,7 @@ it('checks the source of a selected message even with two mounted histories', ()
     </ChatContainer>
   );
   const { rerender } = render(view([row]));
+
   fireEvent.click(screen.getAllByRole('button', { name: 'Reply' })[0]);
   rerender(view([]));
   rerender(view([{ ...row, author: { id: 'b', name: 'Bob' } }]));
@@ -440,6 +467,7 @@ it('checks the source of a selected message even with two mounted histories', ()
 it('keeps individual selections when a pending send in another field fails', async () => {
   const pending = request();
   const save = vi.fn();
+
   render(
     <ChatContainer>
       <MessageList
@@ -451,6 +479,7 @@ it('keeps individual selections when a pending send in another field fails', asy
   );
   const [first, second] = screen.getAllByRole('textbox');
   const buttons = screen.getAllByRole('button', { name: 'Reply' });
+
   fireEvent.click(buttons[0]);
   fireEvent.keyDown(first, { key: 'Enter' });
   fireEvent.click(buttons[1]);
@@ -480,6 +509,7 @@ it('clears only the accepted local files and quote if the host takes over text w
     </ChatContainer>
   );
   const { container, rerender } = render(view());
+
   fireEvent.change(container.querySelector('input[type=file]')!, {
     target: { files: [new File(['test'], 'test.txt', { type: 'text/plain' })] },
   });
@@ -495,6 +525,7 @@ it('clears only the accepted local files and quote if the host takes over text w
 
 it('guards a synchronous acceptance for one event batch, then accepts an intentional repeat', async () => {
   const onSend = vi.fn();
+
   render(<ChatInput value="Same" onValueChange={vi.fn()} onSend={onSend} />);
   act(() => {
     send();

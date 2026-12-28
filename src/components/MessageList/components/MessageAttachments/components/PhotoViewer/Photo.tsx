@@ -15,6 +15,7 @@ interface PhotoProps {
 
 export function Photo({ file, labels, size, single, onRatio }: PhotoProps) {
   const open = React.useContext(OpenPhoto);
+
   return (
     <>
       <a
@@ -34,6 +35,7 @@ export function Photo({ file, labels, size, single, onRatio }: PhotoProps) {
             event.altKey
           )
             return;
+
           event.preventDefault();
           open({ id: file.id, anchor: event.currentTarget });
         }}
@@ -49,6 +51,7 @@ export function Photo({ file, labels, size, single, onRatio }: PhotoProps) {
           onLoad={({ currentTarget: img }) => {
             if (img.naturalHeight) {
               const ratio = img.naturalWidth / img.naturalHeight;
+
               onRatio(file.url!, ratio);
             }
           }}

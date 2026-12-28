@@ -20,6 +20,7 @@ it('renders an initial draft and excludes untrusted preview URLs without a DOM',
       }}
     />,
   );
+
   expect(html).toContain('Check the receipt');
   expect(html).toContain('receipt.png');
   expect(html).not.toContain('files.example.test');

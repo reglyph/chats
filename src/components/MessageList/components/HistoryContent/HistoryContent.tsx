@@ -51,9 +51,11 @@ export const HistoryContent = React.memo(function HistoryContent(
     if (formatDay) return formatDay(iso);
     if (dateSeparators === 'relative') {
       const difference = today - clock.day(iso);
+
       if (difference === 0) return labels.today;
       if (difference === 1) return labels.yesterday;
     }
+
     return clock.date(iso);
   }
 
@@ -74,6 +76,7 @@ export const HistoryContent = React.memo(function HistoryContent(
   }
 
   if (!history.pages) return <>{history.groups.map(renderGroup)}</>;
+
   return (
     <>
       {history.pages.map((page, index, pages) => (

@@ -30,6 +30,7 @@ test('hover and drag keep the same message width and the rail stays at the right
       node.querySelector('[data-message-id]')!.clientWidth,
     ]);
   const before = await widths();
+
   expect(before).toEqual([320, 320, 288]);
   await expect(rail).toBeHidden();
   await log.hover();
@@ -37,9 +38,11 @@ test('hover and drag keep the same message width and the rail stays at the right
   expect(await widths()).toEqual(before);
   const viewport = (await log.boundingBox())!;
   const track = (await rail.boundingBox())!;
+
   expect(track.x + track.width).toBeCloseTo(viewport.x + viewport.width - 3);
   expect(track.y).toBeCloseTo(viewport.y + 9);
   const start = (await thumb.boundingBox())!;
+
   expect(start.y + start.height).toBeCloseTo(track.y + track.height, 0);
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
@@ -88,6 +91,7 @@ test('custom colors, sizing and overflow respond to late content and resizes', a
     region.locator('[data-content]').evaluate((node, value) => {
       node.style.height = value + 'px';
     }, height);
+
   await region.hover();
   await expect(thumb).toBeHidden();
   await resize(320);
@@ -98,6 +102,7 @@ test('custom colors, sizing and overflow respond to late content and resizes', a
   await expect(thumb).toHaveCSS('height', '76px');
   const view = (await region.boundingBox())!;
   const box = (await rail.boundingBox())!;
+
   expect(box.x + box.width).toBe(view.x + view.width - 4);
   await page.mouse.click(box.x + 2, box.y + box.height - 4);
   await expect.poll(() => region.evaluate((node) => node.scrollTop)).toBe(160);
@@ -124,6 +129,7 @@ test('a chat can hide the bar without disabling scrolling or resetting its posit
   const panel = await mount(chat(false));
   const log = page.getByRole('log');
   const thumb = log.locator('.rg-chat-scrollbar__thumb');
+
   await log.hover();
   await expect(thumb).toHaveCount(0);
   await log.press('Home');
@@ -138,6 +144,7 @@ test('a chat can hide the bar without disabling scrolling or resetting its posit
       node.scrollTop,
     ]);
   const before = await size();
+
   expect(before[0]).toBe(320);
   await panel.update(chat(true));
   await expect(thumb).toBeVisible();
@@ -156,12 +163,14 @@ test('the inbox can override a hidden scrollbar without adding a list item to na
     title: 'Guest ' + id,
     unreadCount: 0,
   }));
+
   await mount(
     <ChatContainer withScrollbar={false} style={{ height: 200, width: 300 }}>
       <DialogList withScrollbar items={items} onSelect={() => {}} />
     </ChatContainer>,
   );
   const list = page.getByRole('list');
+
   await expect(list.getByRole('listitem')).toHaveCount(items.length);
   await list.hover();
   await expect(list.locator('.rg-chat-scrollbar__thumb')).toBeVisible();

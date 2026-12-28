@@ -25,11 +25,13 @@ it('keeps historical downloads independent of upload rules and rejects active co
     .mockResolvedValueOnce(
       new Response('wrong type', { headers: { 'Content-Type': 'text/html' } }),
     );
+
   vi.stubGlobal('fetch', fetch);
   const adapter = createSupportAdapter('https://chat.example/support');
   const signal = new AbortController().signal;
   const session = await adapter.openSession({ widgetId: 'test', signal });
   const args = { dialogId: session.dialogId, attachmentId: 'file', signal };
+
   expect((await adapter.download!(args)).type).toBe('text/plain');
   await expect(adapter.download!(args)).rejects.toMatchObject({
     code: 'ATTACHMENT_UNAVAILABLE',
@@ -61,6 +63,7 @@ it.each([
       attachmentId: 'file',
       signal: new AbortController().signal,
     });
+
     if (allowed) expect(await (await result).text()).toBe('hello');
     else
       await expect(result).rejects.toMatchObject({
@@ -95,17 +98,21 @@ it('checks message confirmations and preserves changes cursors', async () => {
     .mockResolvedValueOnce(Response.json({ items: [], after: '2' }))
     .mockResolvedValueOnce(Response.json({ ...record, clientId: 'wrong' }))
     .mockResolvedValueOnce(Response.json(record));
+
   vi.stubGlobal('fetch', fetch);
   const adapter = createSupportAdapter('/support');
   const signal = new AbortController().signal;
+
   await adapter.openSession({ widgetId: 'store', signal });
   const args = { dialogId: 'dialog', signal };
   const history = await adapter.history({ ...args, limit: 30 });
+
   expect(history.items[0].id).toBe('a');
   expect((await adapter.changes({ ...args, after: history.after })).after).toBe(
     '2',
   );
   const payload = { ...args, clientId: 'client', text: 'hello' };
+
   await expect(adapter.send(payload)).rejects.toMatchObject({
     code: 'INVALID_CONFIRMATION',
   });

@@ -31,6 +31,7 @@ export function Thread({
   const [atEnd, setAtEnd] = useState(false);
   const viewer = client.viewerId;
   const busy = !!(state.draft || state.replyTo || state.attachments?.length);
+
   useReadReceipts(client, state, list, atEnd, connected);
 
   useLayoutEffect(() => {
@@ -39,6 +40,7 @@ export function Thread({
     const chat = (editor.current ?? list.current)?.closest<HTMLElement>(
       '[data-rg-chat]',
     );
+
     return () => {
       if (
         client.getSnapshot().error?.scope === 'session' &&

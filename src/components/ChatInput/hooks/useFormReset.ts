@@ -8,9 +8,13 @@ export function useFormReset(
   const reset = useCallbackRef((event: Event) => {
     const node = field.current;
     const form = node?.form;
+
     if (!node || !form || form !== event.target) return;
+
     const apply = capture();
+
     if (!apply) return;
+
     // React delegates onReset to the root. Wait until the host can cancel it.
     setTimeout(() => {
       if (
@@ -25,7 +29,9 @@ export function useFormReset(
   // A sibling form can be replaced without ever rendering the composer.
   React.useEffect(() => {
     const root = field.current?.getRootNode();
+
     root?.addEventListener('reset', reset, true);
+
     return () => root?.removeEventListener('reset', reset, true);
   }, [field, reset]);
 }

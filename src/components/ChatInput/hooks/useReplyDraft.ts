@@ -20,6 +20,7 @@ export function useReplyDraft(
   const scope = React.useContext(Replies);
   const register = scope?.register;
   const [selection, setSelection] = React.useState<Selection>();
+
   if (controlled && selection) setSelection(undefined);
   else if (selection?.reconnect && scope) {
     // A keyed replacement in one commit must not inherit another list's selection.
@@ -31,7 +32,9 @@ export function useReplyDraft(
 
   useLayout(() => {
     const node = field.current;
+
     if (!register || hidden || !node) return;
+
     return register({
       field: node,
       keyboard: keyboard ? node : undefined,
@@ -44,6 +47,7 @@ export function useReplyDraft(
   // Leave the opt-in autofocus path and the history scroll position untouched.
   useLayout(() => {
     const node = field.current;
+
     if (selection && node?.matches(':focus')) {
       node.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
@@ -59,6 +63,7 @@ export function useReplyDraft(
       }),
     [selection, source],
   );
+
   return {
     quote,
     // A replacement reply has its own source even if the row ID matches.

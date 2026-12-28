@@ -29,6 +29,7 @@ it('uses the available sidebar search as the only tab stop for results', () => {
   const { rerender } = render(sidebar());
   const search = screen.getByRole('searchbox');
   const guest = screen.getByRole('button', { name: 'Guest' });
+
   expect(guest.tabIndex).toBe(-1);
   search.focus();
   fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
@@ -58,6 +59,7 @@ it('rerenders only the two cards whose selection changed', () => {
   const renderCard = vi.fn(() => null);
   const props = { items: many, onSelect: vi.fn(), renderCard };
   const { rerender } = render(<DialogList {...props} activeId="1" />);
+
   renderCard.mockClear();
   rerender(<DialogList {...props} activeId="1" />);
   expect(renderCard).not.toHaveBeenCalled();
@@ -70,8 +72,10 @@ it('keeps focus and selection by ID when the host reorders or filters rows', () 
   const onSelect = vi.fn();
   const props = { activeId: 'b', onSelect, ref };
   const { rerender } = render(<DialogList {...props} items={items} />);
+
   expect(screen.getByRole('list', { name: 'Conversations' })).toBe(ref.current);
   const guest = screen.getByRole('button', { current: true });
+
   guest.focus();
   rerender(<DialogList {...props} items={[items[1], items[0]]} />);
   expect(screen.getByRole('button', { current: true })).toBe(guest);
@@ -92,6 +96,7 @@ it('keeps focus and selection by ID when the host reorders or filters rows', () 
 
 it('moves focus across enabled buttons and links without selecting on arrow keys', () => {
   const onSelect = vi.fn();
+
   render(
     <DialogList
       items={[
@@ -107,6 +112,7 @@ it('moves focus across enabled buttons and links without selecting on arrow keys
       renderCard={({ item, cardProps, onSelect: choose, defaultNode }) => {
         if (item.id === 'a') return <div>{defaultNode}</div>;
         if (item.id === 'paused') return <DialogCard {...cardProps} disabled />;
+
         return (
           <a href="#guest" onClick={choose}>
             {item.title}
@@ -118,6 +124,7 @@ it('moves focus across enabled buttons and links without selecting on arrow keys
   expect(screen.getByRole('list')).toHaveAccessibleName('Orders');
   const first = screen.getByRole('button', { name: /Alex/ });
   const last = screen.getByRole('link');
+
   first.focus();
   fireEvent.keyDown(first, { key: 'ArrowDown', ctrlKey: true });
   expect(first).toHaveFocus();
@@ -138,6 +145,7 @@ it('distinguishes loading, empty and filtered states and keeps cards during refr
   const onRetry = vi.fn();
   const props = { items: [], onSelect: vi.fn() };
   const { rerender } = render(<DialogList {...props} loading />);
+
   expect(screen.getByRole('status')).toHaveTextContent('Loading conversations');
   rerender(<DialogList {...props} />);
   expect(screen.getByRole('status')).toHaveTextContent('No conversations');

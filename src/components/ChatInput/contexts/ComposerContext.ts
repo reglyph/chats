@@ -14,6 +14,8 @@ export const ComposerContext = React.createContext<ComposerScope | null>(null);
 
 export function useComposerContext() {
   const scope = React.useContext(ComposerContext);
+
   if (!scope) throw new Error('ChatInput parts require a ComposerRoot.');
+
   return scope;
 }

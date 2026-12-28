@@ -20,19 +20,25 @@ export function FileRequest({
 }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const { id, name, size } = file;
+
   useEffect(() => {
     const node = button.current;
+
     if (!preview || !node || typeof IntersectionObserver === 'undefined')
       return;
+
     let active = true;
     let cancel: (() => void) | undefined;
     const visible = () => active && node.isConnected && !document.hidden;
     const observer = new IntersectionObserver((entries) => {
       cancel?.();
+
       if (visible() && entries[entries.length - 1]?.isIntersecting)
         cancel = client.preview(id, visible);
     });
+
     observer.observe(node);
+
     return () => {
       active = false;
       cancel?.();

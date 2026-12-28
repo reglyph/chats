@@ -29,18 +29,22 @@ export const MessageAttachments = React.memo(function MessageAttachments({
   const [dimensions, setDimensions] = React.useState(
     () => new Map<string, number>(),
   );
+
   function setRatio(url: string, ratio: number) {
     setDimensions((prev) =>
       prev.get(url) === ratio ? prev : new Map(prev).set(url, ratio),
     );
   }
+
   const images: Attachment[] = [];
   const documents: Attachment[] = [];
+
   for (const file of files) {
     if (file.kind === 'image' && file.url && dimensions.get(file.url) !== 0)
       images.push(file);
     else documents.push(file);
   }
+
   const tiles = images
     .map((file) => ({
       file,

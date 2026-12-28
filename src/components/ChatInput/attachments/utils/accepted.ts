@@ -6,7 +6,9 @@ export function accepted(file: File, { accept, maxBytes }: FilePolicy) {
     file.size <= maxBytes &&
     accept.some((value) => {
       const rule = value.toLowerCase();
+
       if (rule.startsWith('.')) return file.name.toLowerCase().endsWith(rule);
+
       return (
         rule === '*/*' ||
         rule === file.type ||

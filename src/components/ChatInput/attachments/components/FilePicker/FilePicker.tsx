@@ -38,6 +38,7 @@ export const FilePicker = React.memo(function FilePicker({
       if (!event.defaultPrevented && !disabled) input.current?.click();
     },
   };
+
   return (
     <>
       <input
@@ -51,8 +52,10 @@ export const FilePicker = React.memo(function FilePicker({
         }
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
+
           // Keep the host in control and allow selecting the same file again.
           event.currentTarget.value = '';
+
           if (files.length && !disabled) onSelect(files);
         }}
       />

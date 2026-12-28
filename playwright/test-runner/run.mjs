@@ -8,6 +8,7 @@ const version = lock.packages['node_modules/playwright'].version;
 const node = readFileSync(resolve(root, '.nvmrc'), 'utf8').trim();
 const args = process.argv.slice(2);
 const update = args[0] === 'update';
+
 if (update) args.shift();
 if (args.some((arg) => /^(-u|--update-snapshots|--config|-c)/.test(arg))) {
   throw new Error('Use playwright:docker:update to change snapshots.');
@@ -34,6 +35,7 @@ const image = execFileSync(
 function bind(path, writable = false) {
   const source = resolve(root, path);
   const target = '/playwright-test-runner/' + path;
+
   return ['--volume', `${source}:${target}:${writable ? 'rw' : 'ro'}`];
 }
 
@@ -54,5 +56,7 @@ const result = spawnSync(
   ],
   { stdio: 'inherit' },
 );
+
 if (result.error) throw result.error;
+
 process.exitCode = result.status ?? 1;

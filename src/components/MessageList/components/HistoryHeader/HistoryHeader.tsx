@@ -75,12 +75,14 @@ function headerState({
         </>
       ),
     } as const;
+
   return undefined;
 }
 
 export function HistoryHeader(props: HeaderProps) {
   const { labels, jumpToStart, renderState } = props;
   const status = headerState(props);
+
   if (status)
     return (
       <div className={messageList('state')}>
@@ -88,6 +90,7 @@ export function HistoryHeader(props: HeaderProps) {
       </div>
     );
   if (!jumpToStart) return null;
+
   return (
     <div className={messageList('start')}>
       <button

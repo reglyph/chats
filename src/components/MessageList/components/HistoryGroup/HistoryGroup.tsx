@@ -27,6 +27,7 @@ export const HistoryGroup = React.memo(function HistoryGroup({
   const avatar = author && (
     <Avatar decorative name={author.name} src={author.avatarUrl} size={28} />
   );
+
   function row(message: ChatMessage, index: number) {
     return (
       <div
@@ -46,6 +47,7 @@ export const HistoryGroup = React.memo(function HistoryGroup({
       </div>
     );
   }
+
   return (
     <div className={messageList('group')}>
       {day != null && <Separator>{day}</Separator>}

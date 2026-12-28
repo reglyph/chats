@@ -33,12 +33,15 @@ export class Downloads {
     this.requests.delete(id);
     this.previews.delete(id);
     const entry = this.entries.get(id);
+
     entry?.controller?.abort();
+
     if (entry?.url) {
       URL.revokeObjectURL(entry.url);
       this.bytes -= this.cached.get(id)!;
       this.cached.delete(id);
     }
+
     this.entries.delete(id);
   }
 
@@ -56,6 +59,7 @@ export class Downloads {
 
   resolve(file: Attachment, canDownload: boolean): Entry {
     const existing = this.entries.get(file.id);
+
     if (existing) return existing;
     if (!canDownload || file.url) return { url: file.url };
 
@@ -65,13 +69,17 @@ export class Downloads {
           ? 'preview'
           : 'idle',
     };
+
     this.entries.set(file.id, entry);
+
     return entry;
   }
 
   request(id: string, actions: DialogActions, dialog: Dialog) {
     const entry = this.entries.get(id);
+
     if (!entry?.status || entry.status === 'loading') return;
+
     this.previews.delete(id);
     this.requests.add(id);
     entry.status = 'loading';
@@ -86,13 +94,17 @@ export class Downloads {
     dialog: Dialog,
   ) {
     if (this.entries.get(id)?.status !== 'preview') return;
+
     // Keep the button mounted and observed until a transfer can actually start.
     const views = this.previews.get(id) ?? new Set<() => boolean>();
+
     views.add(visible);
     this.previews.set(id, views);
     this.drain(actions, dialog);
+
     return () => {
       views.delete(visible);
+
       if (!views.size && this.previews.get(id) === views)
         this.previews.delete(id);
     };
@@ -103,11 +115,15 @@ export class Downloads {
       const id =
         this.requests.values().next().value ??
         this.previews.keys().next().value;
+
       if (id === undefined) return;
+
       const entry = this.entries.get(id)!;
       const views = this.previews.get(id);
+
       this.requests.delete(id);
       this.previews.delete(id);
+
       if (views && !Array.from(views).some((visible) => visible())) continue;
 
       this.start(id, entry, actions, dialog);
@@ -121,6 +137,7 @@ export class Downloads {
     dialog: Dialog,
   ) {
     const controller = new AbortController();
+
     entry.controller = controller;
     this.running.add(controller);
     // Let history finish removing revoked files before starting the next transfer.
@@ -128,16 +145,23 @@ export class Downloads {
     const onAbort = () => queueMicrotask(finish);
     const finish = () => {
       if (!this.running.delete(controller)) return;
+
       controller.signal.removeEventListener('abort', onAbort);
+
       if (entry.controller === controller) entry.controller = undefined;
+
       this.drain(actions, dialog);
     };
+
     controller.signal.addEventListener('abort', onAbort);
+
     if (entry.status === 'preview') {
       entry.status = 'loading';
       actions.update(dialog, { rows: dialog.state.rows });
+
       if (controller.signal.aborted) return;
     }
+
     void this.fetch(id, entry, actions, dialog, controller.signal).finally(
       finish,
     );
@@ -151,15 +175,19 @@ export class Downloads {
     signal: AbortSignal,
   ) {
     const current = () => this.entries.get(id) === entry;
+
     try {
       const blob = await actions.adapter.download!({
         dialogId: dialog.state.dialogId,
         signal,
         attachmentId: id,
       });
+
       if (!current()) return;
+
       entry.url = URL.createObjectURL(blob);
       entry.status = undefined;
+
       // Keep a single oversized file usable until the next download.
       while (
         this.cached.size &&
@@ -167,19 +195,23 @@ export class Downloads {
           this.cached.size >= maxCachedFiles)
       ) {
         const oldest = this.cached.keys().next().value!;
+
         this.release(oldest);
         // An evicted preview needs a click so a large album cannot reload in a loop.
         this.entries.set(oldest, { status: 'idle' });
       }
+
       this.cached.set(id, blob.size);
       this.bytes += blob.size;
     } catch (cause) {
       if (!current()) return;
+
       actions.failed(dialog, cause, (error) => {
         entry.status =
           error.scope === 'operation' && error.retryable ? 'retry' : undefined;
       });
     }
+
     if (current()) actions.update(dialog, { rows: dialog.state.rows });
   }
 }

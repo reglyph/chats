@@ -4,5 +4,6 @@ const meta = {
   title: 'Components/Message/Sender',
   component: MessageSender,
 } satisfies Meta<typeof MessageSender>;
+
 export default meta;
 export const Default: StoryObj<typeof meta> = { args: { name: 'Alex' } };

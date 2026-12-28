@@ -58,8 +58,10 @@ export function copyDocumentationExamples(dir) {
   const readme = blocks(
     readFileSync(join(dir, 'node_modules/@reglyph/chats/README.md'), 'utf8'),
   );
+
   for (const [name, file] of Object.entries(readmeExamples)) {
     const demo = readFileSync(join(root, file), 'utf8');
+
     assert.equal(
       readme.get(name),
       demo.replaceAll('\r\n', '\n').trim(),
@@ -70,13 +72,17 @@ export function copyDocumentationExamples(dir) {
 
   const examples = join(root, previewsDir);
   const previews = join(dir, 'previews');
+
   mkdirSync(previews);
+
   for (const file of readdirSync(examples)) {
     if (file.endsWith('.tsx'))
       copyFileSync(join(examples, file), join(previews, file));
   }
+
   copyFileSync(join(root, orderCard), join(dir, 'OrderCard.tsx'));
   const assets = join(dir, 'public/demos');
+
   mkdirSync(assets, { recursive: true });
   copyFileSync(
     join(root, 'src/components/Image/__stories__/landscape.svg'),
@@ -86,6 +92,7 @@ export function copyDocumentationExamples(dir) {
   // The host application supplies its own shadcn button module.
   for (const name of ['support-thread.tsx', 'support-thread.css'])
     copyFileSync(join(root, shadcn, name), join(dir, name));
+
   // Scope the CSS declaration to this local file. The NodeNext check must
   // still resolve the package's own stylesheet without Vite ambient types.
   writeFileSync(
@@ -98,6 +105,7 @@ export function copyDocumentationExamples(dir) {
 
   for (const [file, names] of Object.entries(snippets)) {
     const source = blocks(readFileSync(join(root, file), 'utf8'));
+
     for (const name of names) {
       assert(source.get(name), file + ' is missing ' + name);
       writeFileSync(join(dir, name), source.get(name));

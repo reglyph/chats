@@ -9,6 +9,7 @@ const guide = readFileSync(
 const example = guide.match(
   /```html title="On-demand support"\r?\n([\s\S]*?)\r?\n```/,
 );
+
 if (!example) throw new Error('Missing on-demand support example');
 
 const markup = example[1];
@@ -17,8 +18,10 @@ test('the documented support button defers download, retries and reuses the pane
   page,
 }) => {
   const requests: string[] = [];
+
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
+
     if (path === '/widget.js' || path.endsWith('/session')) requests.push(path);
   });
   await page.route('**/plain-html/lazy', (route) =>
@@ -31,10 +34,12 @@ test('the documented support button defers download, retries and reuses the pane
   await page.goto('/plain-html/lazy');
   expect(requests).toEqual([]);
   const trigger = page.getByRole('button', { name: 'Ask about my order' });
+
   await trigger.click();
   await expect(page.getByRole('status')).toContainText('Try again.');
   await trigger.click();
   const field = page.getByRole('textbox');
+
   await field.fill('Save me');
   await field.press('Escape');
   await trigger.click();
@@ -51,6 +56,7 @@ test('the documented loader forwards the host nonce to the script and shadow sty
   page,
 }) => {
   const nonce = randomBytes(16).toString('base64');
+
   await page.route('**/plain-html/nonce', (route) =>
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
@@ -65,11 +71,13 @@ test('the documented loader forwards the host nonce to the script and shadow sty
   await page.goto('/plain-html/nonce');
   await page.getByRole('button', { name: 'Ask about my order' }).click();
   const panel = page.getByRole('dialog');
+
   await expect(panel).toBeVisible();
   expect(
     await panel.evaluate((element) => {
       const shadow = element.getRootNode() as ShadowRoot;
       const style = shadow.querySelector('style');
+
       return style?.sheet ? style.nonce : null;
     }),
   ).toBe(nonce);

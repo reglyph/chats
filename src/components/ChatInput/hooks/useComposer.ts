@@ -40,8 +40,10 @@ export function useComposer(
   const field = useFieldRef(ref, autoFocus);
   // Suspense temporarily detaches the field ref while keeping the draft alive.
   const mounted = React.useRef(true);
+
   React.useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
@@ -64,6 +66,7 @@ export function useComposer(
   const quote = controlled ? replyTo : reply.quote;
   const remove = useCallbackRef(() => {
     if (!controlled) reply.clear();
+
     onClearReply?.();
   });
   const files = useAttachments(
@@ -83,7 +86,9 @@ export function useComposer(
 
   useFormReset(field, () => {
     if (pending) return;
+
     const reset = draft.captureReset();
+
     return () => {
       clearFailure();
       reset();
@@ -99,8 +104,10 @@ export function useComposer(
     (hasFiles ? files.ready : draft.value.trim().length > 0);
   const { send, ...keyboard } = useComposerKeyboard(native, () => {
     if (!canSend) return;
+
     field.current?.focus({ preventScroll: true });
     const clear = draft.captureReset('');
+
     submit(
       {
         text: draft.value,
@@ -109,6 +116,7 @@ export function useComposer(
       },
       () => {
         if (!mounted.current) return;
+
         files.sent();
         reply.clear();
         clear();
@@ -151,6 +159,7 @@ export function useComposer(
       draft.change(next);
     },
   };
+
   return {
     root: rootProps,
     field: fieldProps,

@@ -32,9 +32,12 @@ export const HistoryRow = React.memo(function HistoryRow({
     onOpenQuote,
   } = options;
   const { type, author, text, createdAt, delivery } = message;
+
   function quotePreview() {
     const quote = message.replyTo;
+
     if (!quote) return null;
+
     const defaultNode = (
       <QuotePreview
         quote={quote}
@@ -43,6 +46,7 @@ export const HistoryRow = React.memo(function HistoryRow({
         unavailable={labels.quoteUnavailable}
       />
     );
+
     return renderQuote
       ? renderQuote({ message, quote, defaultNode })
       : defaultNode;

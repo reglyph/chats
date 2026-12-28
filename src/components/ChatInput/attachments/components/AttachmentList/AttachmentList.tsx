@@ -26,18 +26,23 @@ export const AttachmentList = React.memo(function AttachmentList({
   render,
 }: AttachmentListProps) {
   const { field, fileId, labels, locked } = useComposerContext();
+
   if (!drafts.length) return null;
+
   const multiple = drafts.length > 1;
+
   function action(
     handler: ((index: number) => void) | undefined,
     index: number,
   ) {
     if (!handler) return;
+
     return () => {
       field.current?.focus({ preventScroll: true });
       handler(index);
     };
   }
+
   return (
     <div className={chatInput('tray', { multiple })} id={fileId}>
       {drafts.map((draft, index) => (

@@ -30,6 +30,7 @@ export function useComposerKeyboard(
     },
     onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
       onKeyDown?.(event);
+
       if (event.defaultPrevented || event.key !== 'Enter' || event.shiftKey)
         return;
 
@@ -42,6 +43,7 @@ export function useComposerKeyboard(
         return;
 
       event.preventDefault();
+
       if (!event.repeat) send();
     },
   };

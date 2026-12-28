@@ -8,6 +8,7 @@ export function useConversation(initial: ChatMessage[]) {
 
   function sendMessage(draft: SendPayload) {
     const saved = saveMessage(draft, messages);
+
     setMessages((current) => [...current, saved]);
     setPayload(draft);
   }

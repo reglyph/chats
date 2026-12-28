@@ -13,6 +13,7 @@ export function displayQuote(
   labels: WidgetLabels,
 ) {
   if (quote?.state !== 'available') return quote;
+
   return {
     ...quote,
     author: quote.author === viewer ? labels.you : labels.heading,
@@ -23,9 +24,12 @@ export function displayQuote(
 // polls until that row, the viewer or the translations change.
 function createProjector(viewer: string, labels: WidgetLabels) {
   const cache = new WeakMap<Row, ThreadMessage>();
+
   return (row: Row) => {
     const previous = cache.get(row);
+
     if (previous) return previous;
+
     const { message, downloads, rejectedPart } = row;
     const result: ThreadMessage = {
       ...message,
@@ -34,7 +38,9 @@ function createProjector(viewer: string, labels: WidgetLabels) {
       downloads,
       rejectedPart,
     };
+
     cache.set(row, result);
+
     return result;
   };
 }
@@ -48,5 +54,6 @@ export function useThreadMessages(
     () => createProjector(viewer, labels),
     [viewer, labels],
   );
+
   return useMemo(() => rows.map(project), [rows, project]);
 }

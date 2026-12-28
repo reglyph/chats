@@ -9,6 +9,7 @@ export function visibleMessage(
 ): ChatMessage {
   if (row.unavailable) {
     const { id, createdAt, type, separatorBefore } = row;
+
     return {
       id,
       createdAt,
@@ -18,7 +19,9 @@ export function visibleMessage(
       unavailable: true,
     };
   }
+
   const { attachment, attachments, replyTo } = row;
+
   if (replyTo?.state === 'unavailable')
     row = { ...row, replyTo: visibleQuote(replyTo) };
   if (attachments && attachment) {
@@ -32,8 +35,10 @@ export function visibleMessage(
         ? { ...file, url: undefined }
         : file,
     );
+
     if (safe.some((file, index) => file !== attachments[index]))
       row = { ...row, attachments: safe };
   }
+
   return row;
 }

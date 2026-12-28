@@ -19,6 +19,7 @@ export const ReplyActions = React.createContext<ReplyActions | null>(null);
 
 export function replyable(message: ChatMessage) {
   const { type, delivery, unavailable } = message;
+
   return (
     type !== 'system' &&
     !unavailable &&
@@ -32,10 +33,12 @@ export function replyable(message: ChatMessage) {
 // beyond milliseconds, so keep the fractional part at the server's precision.
 function sameTime(a: string, b: string) {
   if (a === b) return true;
+
   const zoned =
     /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.(\d+))?)?(?:Z|[+-]\d\d:?\d\d)$/i;
   const left = zoned.exec(a);
   const right = zoned.exec(b);
+
   return (
     !!left &&
     !!right &&
@@ -63,12 +66,15 @@ export function useReplies({
   // Hosts handling their own replies still own a list slot, but no built-in
   // selection can follow their rows. Do not wake every draft on each poll.
   const sources = withReplies === false || onReply ? undefined : messages;
+
   // Each draft resolves its own selection, even when another input is active
   // or the original row has been virtualized out of the DOM.
   useLayout(() => {
     if (!register) return;
+
     function resolve({ id, source }: Selection): Quote {
       const row = sources?.find((message) => message.id === id);
+
       if (
         !row ||
         source.name !== name ||
@@ -79,6 +85,7 @@ export function useReplies({
         canReply?.(row) === false
       )
         return { id, state: 'unavailable' };
+
       return {
         id: row.id,
         state: 'available',
@@ -86,20 +93,26 @@ export function useReplies({
         excerpt: excerpt(row.text, row),
       };
     }
+
     return register({ instance, resolve });
   }, [register, instance, name, sources, canReply]);
 
   const disabled = !!select && !!target?.locked;
   const skipReplies = !!target?.keyboard;
+
   return React.useMemo<ReplyActions | null>(() => {
     if (withReplies === false || (!select && !onReply)) return null;
+
     return {
       disabled,
       skipReplies,
       onReply(message, event) {
         const { id, createdAt, type, author } = message;
+
         if (disabled || event.defaultPrevented) return;
+
         onBeforeReply?.(id, event);
+
         if (event.defaultPrevented) return;
         if (onReply) return onReply(id);
         if (
@@ -110,6 +123,7 @@ export function useReplies({
           !visible(field)
         )
           return;
+
         select({
           list: instance,
           id,

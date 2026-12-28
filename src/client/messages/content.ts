@@ -5,8 +5,11 @@ export { filesOf } from '../../shared/quotes/excerpt.js';
 
 export function quoteOf(record: RemoteMessage, previous?: Quote): Quote {
   const { id, senderId, body } = record;
+
   if (record.unavailable || !senderId) return { id, state: 'unavailable' };
+
   const text = excerpt(body, record);
+
   if (
     previous?.state === 'available' &&
     previous.id === id &&
@@ -14,5 +17,6 @@ export function quoteOf(record: RemoteMessage, previous?: Quote): Quote {
     previous.excerpt === text
   )
     return previous;
+
   return { id, state: 'available', author: senderId, excerpt: text };
 }

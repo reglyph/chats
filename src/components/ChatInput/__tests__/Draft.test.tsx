@@ -38,6 +38,7 @@ function setup(overrides: Partial<ChatInputProps> = {}) {
   const view = render(<ChatInput {...props} />);
   const field = screen.getByRole('textbox');
   const send = screen.getByRole('button', { name: 'Send' });
+
   return { ...view, props, field, send };
 }
 
@@ -56,6 +57,7 @@ describe('ChatInput drafts', () => {
       .mockResolvedValueOnce(true);
     const { field, send } = setup({ withAttachments: true, onSend });
     const files = [new File(['hello'], 'a.txt')];
+
     fireEvent.paste(field, { clipboardData: { files } });
     fireEvent.click(send);
     expect(send).toBeDisabled();
@@ -83,6 +85,7 @@ describe('ChatInput drafts', () => {
       .fn<ChatInputProps['onSend']>()
       .mockImplementationOnce(({ files }) => {
         files?.pop();
+
         return new Promise<boolean>((resolve) => {
           finish = resolve;
         });
@@ -95,9 +98,11 @@ describe('ChatInput drafts', () => {
     );
     const field = screen.getByRole('textbox');
     const files = [new File(['a'], 'a.txt')];
+
     fireEvent.paste(field, { clipboardData: { files } });
     fireEvent.change(field, { target: { value: 'Notes' } });
     const send = screen.getByRole('button', { name: 'Send' });
+
     fireEvent.click(send);
     container.querySelector('form')!.reset();
     await act(async () => finish(false));
@@ -130,6 +135,7 @@ describe('ChatInput drafts', () => {
     const target = screen.getByText('History');
     const files = [new File(['a'], 'a.txt')];
     const dataTransfer = { files, types: ['Files'] };
+
     fireEvent.drop(target, { dataTransfer });
     expect(first).not.toHaveBeenCalled();
     expect(second).not.toHaveBeenCalled();
@@ -159,6 +165,7 @@ describe('ChatInput drafts', () => {
     const field = screen.getByRole('textbox');
     const files = [new File(['a'], 'a.txt')];
     const dataTransfer = { files, types: ['Files'] };
+
     expect(field).toBeDisabled();
     fireEvent.dragOver(history, { dataTransfer });
     fireEvent.drop(history, { dataTransfer });
@@ -170,6 +177,7 @@ describe('ChatInput drafts', () => {
     fireEvent.drop(history, { dataTransfer });
     expect(second).toHaveBeenCalledExactlyOnceWith(files);
     const group = container.querySelector('fieldset')!;
+
     group.disabled = false;
     fireEvent.drop(field, { dataTransfer });
     expect(first).toHaveBeenCalledExactlyOnceWith(files);
@@ -183,6 +191,7 @@ describe('ChatInput drafts', () => {
     const onFileSelect = vi.fn();
     const { field } = setup({ withAttachments: true, onFileSelect });
     const file = new File(['a'], 'a.txt');
+
     expect(
       screen.getByRole('button', { name: 'Attach file' }),
     ).toHaveAccessibleDescription(/1 file/);
@@ -201,10 +210,12 @@ describe('ChatInput drafts', () => {
     });
     const picker =
       container.querySelector<HTMLInputElement>('input[type=file]')!;
+
     expect(picker.multiple).toBe(true);
     const files = ['first.txt', 'second.zip', 'third.pdf'].map(
       (name) => new File(['hello'], name),
     );
+
     fireEvent.change(picker, { target: { files: [files[0]] } });
     fireEvent.paste(field, { clipboardData: { files: [files[1]] } });
     fireEvent.dragOver(field, { dataTransfer: { types: ['Files'] } });
@@ -237,6 +248,7 @@ describe('ChatInput drafts', () => {
       onSend: vi.fn(),
       withAttachments: true,
     };
+
     render(
       <ChatContainer>
         <ChatSidebar>Inbox</ChatSidebar>
@@ -250,12 +262,15 @@ describe('ChatInput drafts', () => {
     );
     const files = [new File(['ok'], 'a.txt')];
     const dataTransfer = { types: ['Files'], files };
+
     for (const text of ['Inbox', 'Other chat']) {
       const target = screen.getByText(text);
+
       fireEvent.dragOver(target, { dataTransfer });
       expect(screen.queryByText('Drop files here')).toBeNull();
       fireEvent.drop(target, { dataTransfer });
     }
+
     expect(visible).not.toHaveBeenCalled();
     fireEvent.drop(screen.getByText('History'), { dataTransfer });
     fireEvent.drop(screen.getByRole('textbox'), { dataTransfer });
@@ -275,6 +290,7 @@ describe('ChatInput drafts', () => {
       types: ['Files'],
       files: [new File(['ok'], 'a.txt')],
     };
+
     fireEvent.drop(field, { dataTransfer });
     expect(onFilesSelect).not.toHaveBeenCalled();
     fireEvent.dragOver(field, { dataTransfer });
@@ -289,6 +305,7 @@ describe('ChatInput drafts', () => {
     const files = ['a.txt', 'b.txt'].map(
       (name) => new File(['ok'], name, { type: 'text/plain' }),
     );
+
     fireEvent.paste(field, { clipboardData: { files } });
     rerender(
       <ChatInput {...props} filePolicy={{ ...filePolicy, maxFiles: 1 }} />,
@@ -316,6 +333,7 @@ describe('ChatInput drafts', () => {
       onFilesSelect,
     });
     const files = [new File(['ok'], 'a.txt')];
+
     fireEvent.paste(field, { clipboardData: { files } });
     fireEvent.drop(field, { dataTransfer: { files } });
     expect(onFilesSelect).not.toHaveBeenCalled();
@@ -330,9 +348,11 @@ describe('ChatInput drafts', () => {
     });
     const picker = container.querySelector('input[type=file]')!;
     const ok = new File(['hi'], 'a.TXT');
+
     fireEvent.change(picker, { target: { files: [ok] } });
     fireEvent.change(picker, { target: { files: [ok, ok] } });
     expect(screen.getByRole('alert')).toHaveTextContent('up to 2 files');
+
     for (const invalid of [
       new File(['hello'], 'long.txt'),
       new File(['!'], 'unknown.bin'),
@@ -345,6 +365,7 @@ describe('ChatInput drafts', () => {
         }),
       );
     }
+
     fireEvent.click(send);
     expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
       text: props.value,
@@ -362,6 +383,7 @@ describe('ChatInput drafts', () => {
       onRetryUpload,
       replyTo,
     });
+
     expect(send).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /Retry upload/ }));
     expect(onRetryUpload).toHaveBeenCalledWith(1);
@@ -391,6 +413,7 @@ describe('ChatInput drafts', () => {
       onRemoveAttachment,
       labels: { duplicateFile: 'Remove the repeated file' },
     });
+
     expect(send).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'copy.png · Remove the repeated file',
@@ -413,9 +436,11 @@ describe('ChatInput drafts', () => {
 
   it('explains an implicit read-only field from a loose props wrapper', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     try {
       const props: ChatInputProps = { value: 'Locked', onSend: vi.fn() };
       const { rerender } = render(<ChatInput {...props} />);
+
       expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('defaultValue'),
@@ -435,6 +460,7 @@ describe('ChatInput drafts', () => {
       replyTo: { ...replyTo, state: 'unavailable' },
       renderReply,
     });
+
     expect(renderReply).toHaveBeenCalledWith(
       expect.objectContaining({
         replyTo: { id: replyTo.id, state: 'unavailable' },
@@ -446,6 +472,7 @@ describe('ChatInput drafts', () => {
   it('sends only the original server ID and removes revoked content immediately', () => {
     const onClearReply = vi.fn();
     const { props, field, send, rerender } = setup({ replyTo, onClearReply });
+
     expect(field).toHaveAccessibleDescription(/Replying to River/);
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(props.onSend).toHaveBeenCalledExactlyOnceWith({
@@ -480,6 +507,7 @@ describe('ChatInput drafts', () => {
         replyTo,
         attachment: ready,
       });
+
       expect(field).toHaveAccessibleDescription(
         /receipt.png.*1.2 kB.*Ready to send/,
       );
@@ -507,6 +535,7 @@ describe('ChatInput drafts', () => {
         previewUrl: 'blob:https://example.test/1',
       },
     });
+
     expect(field).toHaveAccessibleDescription(/Uploading…/);
     expect(screen.getByRole('presentation')).toHaveAttribute(
       'src',
@@ -538,6 +567,7 @@ describe('ChatInput drafts', () => {
   it('requires both file selection and a valid policy before exposing the picker', () => {
     const onFileSelect = vi.fn();
     const { container, rerender, props } = setup({ filePolicy });
+
     expect(container.querySelector('input')).toBeNull();
     rerender(
       <ChatInput
@@ -557,12 +587,15 @@ describe('ChatInput drafts', () => {
     expect(container.querySelector('input')).toBeNull();
     rerender(<ChatInput {...props} onFileSelect={onFileSelect} />);
     const button = screen.getByRole('button', { name: 'Attach file' });
+
     expect(button).toHaveAccessibleDescription('PNG, JPEG, TXT · Up to 2 MiB');
     const picker =
       container.querySelector<HTMLInputElement>('input[type=file]')!;
+
     expect(picker).not.toHaveAttribute('multiple');
     expect(picker.accept).toBe(filePolicy.accept.join(','));
     const selected = new File(['A'], 'a.txt', { type: 'text/plain' });
+
     fireEvent.change(picker, { target: { files: [] } });
     fireEvent.change(picker, { target: { files: [selected] } });
     expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(selected);
@@ -583,9 +616,12 @@ describe('ChatInput drafts', () => {
         onRemoveAttachment: vi.fn(),
         onRetryUpload: vi.fn(),
       });
+
       for (const button of screen.getAllByRole('button'))
         expect(button).toBeDisabled();
+
       const picker = container.querySelector('input')!;
+
       expect(picker).toBeDisabled();
       fireEvent.change(picker, { target: { files: [new File([], 'a.txt')] } });
       expect(props.onFileSelect).not.toHaveBeenCalled();
@@ -608,6 +644,7 @@ describe('ChatInput drafts', () => {
       renderAttachButton: ({ buttonProps, defaultNode }) => {
         expect(defaultNode.type).toBe('button');
         expect(buttonProps.ref).toBeDefined();
+
         return <button {...buttonProps}>Change</button>;
       },
       renderReply: ({ replyTo, defaultNode }) => (
@@ -618,11 +655,13 @@ describe('ChatInput drafts', () => {
       ),
     });
     const button = screen.getByRole('button', { name: 'Change photo' });
+
     expect(button).toHaveAttribute('type', 'button');
     expect(button).toHaveAccessibleDescription(
       `Maximum ${filePolicy.maxBytes} bytes`,
     );
     const click = vi.spyOn(container.querySelector('input')!, 'click');
+
     fireEvent.click(button);
     expect(click).toHaveBeenCalledOnce();
     expect(container.querySelector('[data-state=ready]')).toHaveTextContent(
@@ -640,6 +679,7 @@ describe('ChatInput drafts', () => {
       attachment: { ...ready, file: { ...file, url: 'javascript:void(0)' } },
       renderAttachment,
     });
+
     expect(renderAttachment).toHaveBeenLastCalledWith(
       expect.objectContaining({
         attachment: { ...ready, file: { ...file, url: undefined } },
@@ -660,6 +700,7 @@ describe('ChatInput drafts', () => {
 
   it('drops failed thumbnails and allows a trusted preview origin', () => {
     const { container, props, rerender } = setup({ attachment: ready });
+
     fireEvent.error(container.querySelector('img')!);
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText(file.name)).toBeVisible();
@@ -667,6 +708,7 @@ describe('ChatInput drafts', () => {
       ...ready,
       file: { ...file, url: 'https://files.example.test/1' },
     };
+
     rerender(
       <ChatInput
         {...props}

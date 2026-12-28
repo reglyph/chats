@@ -14,6 +14,7 @@ interface Props {
 export function EditRejected({ message, labels, client, editor }: Props) {
   const busy = useContext(DraftBusy);
   const rejected = message.rejectedPart;
+
   return (
     <button
       type="button"

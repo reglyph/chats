@@ -59,6 +59,7 @@ export default meta;
 export const Keyboard: StoryObj<typeof meta> = {
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' });
+
     await userEvent.click(trigger);
     await expect(canvas.getByRole('dialog')).toHaveFocus();
     await userEvent.keyboard('{Escape}');

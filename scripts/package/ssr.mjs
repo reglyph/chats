@@ -10,6 +10,7 @@ import {
 } from '@reglyph/chats';
 
 const html = renderToStaticMarkup(createElement(Image, { alt: 'Support' }));
+
 assert.match(html, /<img\b[^>]*alt="Support"/);
 
 const chat = renderToStaticMarkup(
@@ -34,6 +35,7 @@ const chat = renderToStaticMarkup(
     }),
   ),
 );
+
 assert.match(chat, /Orders/);
 assert.match(chat, /height:420px/);
 assert.doesNotMatch(chat, /conversationid/i);

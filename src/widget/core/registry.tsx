@@ -21,6 +21,7 @@ type Config = ReturnType<typeof configuration>;
 export function createRegistry(nonce: string): ReglyphChats {
   const instances = new Map<string, { config: Config; handle: WidgetHandle }>();
   const stack = document.createElement('div');
+
   Object.assign(stack.style, {
     all: 'initial',
     position: 'fixed',
@@ -41,12 +42,14 @@ export function createRegistry(nonce: string): ReglyphChats {
       const config = configuration(options);
       const { widgetId, source } = config;
       const existing = instances.get(widgetId);
+
       if (existing) {
         if (
           existing.config.source !== source ||
           !sameAppearance(existing.config.appearance, config.appearance)
         )
           fail('INSTANCE_CONFLICT');
+
         return existing.handle;
       }
 
@@ -64,6 +67,7 @@ export function createRegistry(nonce: string): ReglyphChats {
 
       function render() {
         if (destroyed || !host.isConnected) return;
+
         host.dataset.rgTheme = view.theme;
         root.render(
           <Widget
@@ -75,18 +79,25 @@ export function createRegistry(nonce: string): ReglyphChats {
           />,
         );
       }
+
       function attach() {
         stack.append(host);
+
         if (!stack.isConnected) document.body.append(stack);
+
         render();
       }
+
       function toggle(next: boolean) {
         if (destroyed || open === next) return;
+
         open = next;
+
         if (open && !started) {
           started = true;
           void client.connect();
         }
+
         render();
       }
 
@@ -94,33 +105,43 @@ export function createRegistry(nonce: string): ReglyphChats {
         open() {
           if (destroyed) return;
           if (!open) return toggle(true);
+
           const panel = container.querySelector<HTMLElement>('[part="panel"]');
+
           if (panel && !panel.matches(':focus-within'))
             panel.focus({ preventScroll: true });
         },
         close: () => toggle(false),
         update(options) {
           if (destroyed) return;
+
           view = appearance(options, view);
           render();
         },
         destroy() {
           if (destroyed) return;
+
           destroyed = true;
           document.removeEventListener('DOMContentLoaded', attach);
           instances.delete(widgetId);
           root.unmount();
           host.remove();
+
           if (!instances.size) stack.remove();
+
           client.dispose();
         },
       };
+
       instances.set(widgetId, { config, handle });
+
       if (document.body) attach();
       else
         document.addEventListener('DOMContentLoaded', attach, { once: true });
+
       return handle;
     },
   };
+
   return Object.defineProperty(registry, marker, { value: true });
 }

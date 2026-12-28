@@ -6,8 +6,10 @@ export function useCallbackRef<Args extends unknown[]>(
   callback: (...args: Args) => void,
 ) {
   const latest = React.useRef(callback);
+
   useLayout(() => {
     latest.current = callback;
   });
+
   return React.useCallback((...args: Args) => latest.current(...args), []);
 }

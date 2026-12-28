@@ -22,6 +22,7 @@ it('keeps state controls separate from the loaded conversation and offers scoped
   const initial = vi.fn();
   const older = vi.fn();
   const { rerender } = render(<MessageList messages={[]} loading />);
+
   expect(screen.getByRole('status')).toHaveTextContent('Loading messages');
   rerender(
     <MessageList messages={[]} error="No connection" onRetryLoad={initial} />,
@@ -68,6 +69,7 @@ it.each([true, false])(
     );
     const { rerender } = render(view([first]));
     const log = screen.getByRole('log');
+
     Object.defineProperties(log, {
       scrollHeight: { value: 800 },
       clientHeight: { value: 300 },
@@ -75,9 +77,12 @@ it.each([true, false])(
     log.scrollTop = 500;
     fireEvent.scroll(log);
     const button = screen.getByRole('button', { name: 'Load older messages' });
+
     button.focus();
     fireEvent.click(button);
+
     if (asyncLoad) rerender(view([first], true));
+
     expect(log).toHaveFocus();
     rerender(view([{ ...first, id: 'm0' }, first]));
     expect(log).toHaveFocus();
@@ -107,6 +112,7 @@ it('does not pull focus away from the editor when an older page arrives', () => 
   );
   const { rerender } = render(view([first]));
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 800 },
     clientHeight: { value: 300 },
@@ -116,6 +122,7 @@ it('does not pull focus away from the editor when an older page arrives', () => 
   fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }));
   rerender(view([first], true));
   const field = screen.getByRole('textbox');
+
   field.focus();
   rerender(view([{ ...first, id: 'm0' }, first]));
   expect(log.scrollTop).toBeGreaterThan(0);
@@ -137,6 +144,7 @@ it('limits retry to a retryable failure and keeps actions around a custom body',
       labels={{ retry: 'Send again' }}
     />,
   );
+
   expect(screen.getByText('Custom content')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
   expect(onRetry).toHaveBeenCalledWith('local');
@@ -171,6 +179,7 @@ it('requires explicit retry permission for an unconfirmed send', () => {
     />
   );
   const { rerender } = render(view());
+
   expect(screen.queryByText('Retry')).toBeNull();
   rerender(view(false));
   expect(screen.queryByText('Retry')).toBeNull();
@@ -191,6 +200,7 @@ it('groups across page joins using the host day, keeping the previous row and on
   const { rerender } = render(<MessageList messages={[first]} {...props} />);
   const body = screen.getByText(first.text);
   const older = { ...first, id: 'm0', text: 'Hi' };
+
   rerender(<MessageList messages={[older, first]} {...props} />);
   expect(screen.getByText(first.text)).toBe(body);
   expect(screen.getAllByText('Profile')).toHaveLength(1);
@@ -227,6 +237,7 @@ it('groups across page joins using the host day, keeping the previous row and on
 
 it('announces the first server arrival ahead of a local failed send', () => {
   const { container, rerender } = render(<MessageList messages={[pending]} />);
+
   rerender(<MessageList messages={[first, pending]} />);
   expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
     first.text,
@@ -246,6 +257,7 @@ it('commits a correction once when scroll controls are unchanged', () => {
   );
   const { rerender } = render(view(first));
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 800 },
     clientHeight: { value: 300 },
@@ -264,6 +276,7 @@ it('respects an upward scroll that races with an incoming message', () => {
   const { rerender } = render(<MessageList messages={[first]} />);
   const log = screen.getByRole('log');
   let height = 800;
+
   Object.defineProperties(log, {
     scrollHeight: { get: () => height },
     clientHeight: { value: 300 },
@@ -275,6 +288,7 @@ it('respects an upward scroll that races with an incoming message', () => {
   rerender(<MessageList messages={[first, { ...first, id: 'new' }]} />);
   expect(log.scrollTop).toBe(260);
   const jump = screen.getByRole('button', { name: 'New messages' });
+
   expect(jump).toBeVisible();
   log.scrollTop = height - 300;
   fireEvent.scroll(log);
@@ -287,16 +301,20 @@ it('bounds row measurements during scroll and reuses the visible anchor', () => 
     id: String(i),
   }));
   const save = vi.fn();
+
   render(<MessageList messages={messages} onAnchorChange={save} />);
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 256 * 50 },
     clientHeight: { value: 300 },
   });
   let reads = 0;
+
   log.querySelectorAll<HTMLElement>('[data-message-id]').forEach((row, i) => {
     vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => {
       reads++;
+
       return new DOMRect(0, i * 50 - log.scrollTop, 60, 50);
     });
   });
@@ -328,13 +346,16 @@ it('distinguishes identical group messages by author and describes replies with 
   };
   const same = { ...first, id: 'm3', text: 'OK' };
   const mine = { ...pending, text: 'OK', delivery: 'sent' as const };
+
   rerender(view([first, other, same, mine]));
   const live = container.querySelectorAll('[aria-live="polite"] > span');
+
   expect(Array.from(live, (node) => node.textContent)).toEqual([
     'Eve: OK',
     'Alex: OK',
   ]);
   const buttons = screen.getAllByRole('button', { name: 'Reply' });
+
   expect(buttons[1]).toHaveAccessibleDescription('Eve 20:30 OK');
   expect(buttons[2]).toHaveAccessibleDescription('Alex 20:30 OK');
   expect(buttons[3]).toHaveAccessibleDescription('Me 20:30 OK');
@@ -345,8 +366,10 @@ it('announces new arrivals before a failed row without replaying older pages or 
     <MessageList messages={[first, pending]} />,
   );
   const announcements = container.querySelector('[aria-live="polite"]');
+
   expect(announcements).toBeEmptyDOMElement();
   const added = { ...first, id: 'new', text: 'Yes' };
+
   rerender(<MessageList messages={[first, added, pending]} />);
   expect(announcements).toHaveTextContent('Yes');
   rerender(
@@ -375,6 +398,7 @@ it('restores a saved offset before reporting visibility and falls back when the 
     />,
   );
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 600 },
     clientHeight: { value: 200 },
@@ -390,6 +414,7 @@ it('restores a saved offset before reporting visibility and falls back when the 
       onAnchorChange={(value) => save(value)}
     />
   );
+
   rerender(renderList());
   expect(log.scrollTop).toBe(112);
   expect(atEnd.mock.calls).toEqual([[false]]);
@@ -412,6 +437,7 @@ it('preserves a scroll to the top when a receipt arrives before the scroll event
   );
   const { rerender } = render(list(pending));
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 800 },
     clientHeight: { value: 300 },
@@ -428,11 +454,13 @@ it('preserves a scroll to the top when a receipt arrives before the scroll event
 it('keeps a downward scroll while the saved reading anchor is still at the top', () => {
   const { rerender } = render(<MessageList messages={[first]} />);
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 800 },
     clientHeight: { value: 300 },
   });
   const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+
   vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
     () => new DOMRect(0, -log.scrollTop, 60, 200),
   );
@@ -447,6 +475,7 @@ it('keeps the end visible after a temporary clamp while photos load', () => {
   const { rerender } = render(<MessageList messages={[first]} />);
   const log = screen.getByRole('log');
   let height = 800;
+
   Object.defineProperties(log, {
     scrollHeight: { get: () => height },
     clientHeight: { value: 300 },
@@ -466,6 +495,7 @@ it('discards the stale browser scroll position when a collapsed chat reopens', (
   );
   const log = screen.getByRole('log');
   let height = 300;
+
   Object.defineProperties(log, {
     scrollHeight: { get: () => (height ? 800 : 0) },
     clientHeight: { get: () => height },
@@ -491,22 +521,28 @@ it('keeps the new messages shortcut across scrolling, collapse and dialog switch
     saved = value && Object.freeze(value);
   });
   let height = 200;
+
   function measure() {
     const log = screen.getByRole('log');
+
     Object.defineProperties(log, {
       scrollHeight: { value: 600 },
       clientHeight: { get: () => height },
     });
     const row = log.querySelector<HTMLElement>('[data-message-id]')!;
+
     vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
       () => new DOMRect(0, 100 - log.scrollTop, 60, 40),
     );
+
     return log;
   }
+
   const { rerender } = render(
     <MessageList key="a" messages={[first]} onAnchorChange={save} />,
   );
   const log = measure();
+
   log.scrollTop = 112;
   fireEvent.scroll(log);
   expect(saved).toEqual({ id: first.id, offset: -12 });
@@ -520,6 +556,7 @@ it('keeps the new messages shortcut across scrolling, collapse and dialog switch
       loading={loading}
     />
   );
+
   rerender(chat());
   expect(saved).toEqual({ id: first.id, offset: -12, hasNewMessages: true });
   log.scrollTop = 118;
@@ -533,6 +570,7 @@ it('keeps the new messages shortcut across scrolling, collapse and dialog switch
   height = 200;
   rerender(chat(true));
   const restored = measure();
+
   rerender(chat());
   expect(restored.scrollTop).toBe(118);
   expect(save).toHaveBeenCalledTimes(3);
@@ -550,14 +588,17 @@ it.each([
   (visibility) => {
     const { container, rerender } = render(<MessageList messages={[first]} />);
     const log = screen.getByRole('log');
+
     Object.defineProperties(log, {
       scrollHeight: { value: 600 },
       clientHeight: { value: 200 },
     });
     fireEvent.scroll(log);
     const messages = [first, { ...first, id: 'm2', text: 'New arrival' }];
+
     rerender(<MessageList messages={messages} {...visibility} />);
     const live = container.querySelector('[aria-live="polite"]');
+
     expect(live).not.toBeVisible();
     expect(screen.queryByRole('button')).toBeNull();
     rerender(<MessageList messages={messages} aria-hidden="false" />);
@@ -577,6 +618,7 @@ it('lets the host cancel upward pagination and exposes a single keyboard shortcu
     />,
   );
   const log = screen.getByRole('log');
+
   Object.defineProperties(log, {
     scrollHeight: { value: 600 },
     clientHeight: { value: 200 },

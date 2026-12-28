@@ -37,6 +37,7 @@ export function Launcher({
       )}
     </button>
   );
+
   return renderLauncher
     ? renderLauncher({ buttonProps, defaultNode, open, unreadCount })
     : defaultNode;

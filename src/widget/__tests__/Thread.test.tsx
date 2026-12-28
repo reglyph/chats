@@ -19,6 +19,7 @@ import { widgetLabels } from '../constants/labels.js';
 const slots = vi.hoisted(() => {
   const probe = () =>
     vi.fn(({ defaultNode }: { defaultNode: ReactNode }) => defaultNode);
+
   return {
     inputCommit: vi.fn(),
     body: probe(),
@@ -31,6 +32,7 @@ const slots = vi.hoisted(() => {
 
 vi.mock('../../index.js', async (importOriginal) => {
   const library = await importOriginal<typeof import('../../index.js')>();
+
   return {
     ...library,
     MessageList: forwardRef<HTMLDivElement, MessageListProps>((props, ref) => (
@@ -88,8 +90,10 @@ async function renderThread() {
     }),
   });
   const anchors = new Map();
+
   function View({ labels = widgetLabels }: { labels?: typeof widgetLabels }) {
     const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
+
     return (
       <ChatContainer>
         <Thread
@@ -106,6 +110,7 @@ async function renderThread() {
 
   await client.connect();
   const { unmount, rerender } = render(<View />);
+
   return {
     client,
     field: screen.getByRole('textbox'),
@@ -124,6 +129,7 @@ async function renderThread() {
 
 it('isolates typing from history and previews and updates one revised row', async () => {
   const { client, field, setLabels, close } = await renderThread();
+
   slots.body.mockClear();
   fireEvent.change(field, { target: { value: 'x' } });
   expect(slots.body).not.toHaveBeenCalled();
@@ -132,15 +138,18 @@ it('isolates typing from history and previews and updates one revised row', asyn
     client.selectFiles([new File(['data'], 'a.txt', { type: 'text/plain' })]),
   );
   expect(screen.getByText('a.txt')).toBeVisible();
+
   for (const slot of [slots.file, slots.quote, slots.send, slots.picker]) {
     expect(slot).toHaveBeenCalled();
     slot.mockClear();
   }
+
   slots.inputCommit.mockClear();
   fireEvent.change(field, { target: { value: 'New draft' } });
   expect(client.getSnapshot().draft).toBe('New draft');
   expect(slots.inputCommit).toHaveBeenCalledOnce();
   slots.inputCommit.mockClear();
+
   for (const slot of Object.values(slots)) expect(slot).not.toHaveBeenCalled();
 
   await act(async () => client.poll());
@@ -160,10 +169,12 @@ it('isolates typing from history and previews and updates one revised row', asyn
 
 it('refreshes only the selected quote and keeps revoked previews stable while typing', async () => {
   const { client, field, update, close } = await renderThread();
+
   fireEvent.click(screen.getAllByRole('button', { name: 'Reply' })[0]);
   await update(record(1, { version: 2, body: 'Updated quote' }));
   expect(field).toHaveAccessibleDescription(/Updated quote/);
   const updated = client.getSnapshot().replyTo;
+
   await update(
     record(1, { version: 3, body: 'Updated quote', delivery: 'seen' }),
   );
@@ -175,8 +186,10 @@ it('refreshes only the selected quote and keeps revoked previews stable while ty
     state: 'unavailable',
   });
   slots.quote.mockClear();
+
   for (const value of ['A', 'An', 'Answer'])
     fireEvent.change(field, { target: { value } });
+
   expect(slots.quote).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   close();

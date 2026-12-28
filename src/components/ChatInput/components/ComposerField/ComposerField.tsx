@@ -69,6 +69,7 @@ export function ComposerField({
         }
         onChange={(event) => {
           onChange?.(event);
+
           if (!event.defaultPrevented && !locked)
             onValueChange(event.currentTarget.value);
         }}

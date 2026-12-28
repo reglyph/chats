@@ -25,6 +25,7 @@ export const ThreadNotices = memo(function ThreadNotices({
   readError,
 }: Props) {
   const failure = updateError || readError;
+
   return (
     <>
       {checking && <Loader compact label={labels.checking} />}

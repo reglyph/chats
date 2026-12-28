@@ -31,6 +31,7 @@ it('selects, replaces and cancels replies without lifting the draft into the hos
   const onSend = vi.fn();
   const onClearReply = vi.fn();
   const renderBody = vi.fn(() => null);
+
   render(
     <ChatContainer>
       <MessageList messages={messages} renderBody={renderBody} />
@@ -38,6 +39,7 @@ it('selects, replaces and cancels replies without lifting the draft into the hos
     </ChatContainer>,
   );
   const field = screen.getByRole('textbox');
+
   expect(renderBody).toHaveBeenCalledTimes(messages.length);
   fireEvent.click(actions()[0]);
   expect(field).toHaveFocus();
@@ -69,6 +71,7 @@ it('keeps a reply and files across a rejected send, locks selection and clears a
   );
   const field = screen.getByRole('textbox');
   const file = new File(['A'], 'a.txt', { type: 'text/plain' });
+
   fireEvent.change(container.querySelector('input[type=file]')!, {
     target: { files: [file] },
   });
@@ -84,6 +87,7 @@ it('keeps a reply and files across a rejected send, locks selection and clears a
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(field).toHaveValue(''));
   const payload = { text: 'Thanks', replyToId: 'm1', files: [file] };
+
   expect(onSend.mock.calls).toEqual([[payload], [payload]]);
   expect(screen.queryByText('Replying to Alex')).toBeNull();
   expect(screen.queryByText('a.txt')).toBeNull();
@@ -95,6 +99,7 @@ it('lets onBeforeReply observe selection or replace it without losing the previo
   const onReply = vi.fn((id, event) => {
     if (id === 'm2') event.preventDefault();
   });
+
   render(
     <ChatContainer>
       <MessageList messages={messages} onBeforeReply={onReply} />
@@ -105,6 +110,7 @@ it('lets onBeforeReply observe selection or replace it without losing the previo
   fireEvent.click(actions()[1]);
   expect(onReply.mock.calls.map(([id]) => id)).toEqual(['m1', 'm2']);
   const send = screen.getByRole('button', { name: 'Send' });
+
   fireEvent.click(send);
   expect(screen.getByText('Replying to Alex')).toBeVisible();
   fireEvent.click(send);
@@ -125,6 +131,7 @@ it('refreshes an existing draft when reply handling returns from the host', () =
     </ChatContainer>
   );
   const { rerender } = render(view('Original', false));
+
   fireEvent.click(actions()[0]);
   expect(screen.getByRole('status')).toHaveTextContent('Original');
   rerender(view('Revised', true));
@@ -160,6 +167,7 @@ it('respects a controlled empty selection and an external server ID', () => {
     </ChatContainer>
   );
   const { rerender } = render(view(false));
+
   fireEvent.click(actions()[0]);
   expect(onReply).toHaveBeenCalledOnce();
   expect(screen.queryByText('Replying to Alex')).toBeNull();
@@ -181,8 +189,10 @@ it('keeps the original across ISO representations without ignoring changes of id
     </ChatContainer>
   );
   const { rerender } = render(view(first.createdAt));
+
   fireEvent.click(actions()[0]);
   const send = screen.getByRole('button', { name: 'Send' });
+
   rerender(view('2026-03-04T20:30:00.000Z'));
   expect(send).toBeEnabled();
   rerender(view('2026-03-04T20:30:00.000001Z'));
@@ -208,11 +218,13 @@ it('refreshes the selection and blocks stale replies when the original becomes u
     </ChatContainer>
   );
   const { rerender } = render(view([first]));
+
   fireEvent.click(actions()[0]);
   rerender(view([{ ...first, text: 'Updated' }]));
   expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
     'Replying to Alex Updated',
   );
+
   for (const rows of [[{ ...first, unavailable: true }], []]) {
     rerender(view(rows));
     expect(screen.getByText('Original message unavailable')).toBeVisible();
@@ -233,6 +245,7 @@ it('preserves a hidden draft and respects reply restrictions as the chat reopens
     </ChatContainer>
   );
   const { rerender } = render(view(false));
+
   expect(actions()).toHaveLength(1);
   fireEvent.click(actions()[0]);
   rerender(view(true));
@@ -260,6 +273,7 @@ it('isolates nested chats and starts a fresh draft when the conversation key cha
   );
   const { rerender } = render(view('one'));
   const inner = within(screen.getByRole('region', { name: 'Inner' }));
+
   fireEvent.click(inner.getByRole('button', { name: 'Reply' }));
   expect(inner.getByRole('textbox')).toHaveFocus();
   expect(screen.getAllByRole('textbox')[0]).not.toHaveAccessibleDescription();

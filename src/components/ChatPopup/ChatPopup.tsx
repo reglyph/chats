@@ -15,6 +15,7 @@ export function Popup({
 }: PopupProps) {
   const panel = React.useRef<HTMLDivElement>(null);
   const close = React.useRef(dismiss);
+
   React.useLayoutEffect(() => {
     close.current = dismiss;
   });
@@ -23,6 +24,7 @@ export function Popup({
     const node = panel.current!;
     const doc = node.ownerDocument;
     const win = doc.defaultView!;
+
     if (node.showPopover) {
       node.popover = 'manual';
       node.showPopover();
@@ -43,6 +45,7 @@ export function Popup({
           : below + height > win.innerHeight && above >= 8
             ? above
             : below;
+
       node.style.left =
         Math.max(
           8,
@@ -51,21 +54,28 @@ export function Popup({
       node.style.top =
         Math.max(8, Math.min(top, win.innerHeight - height - 8)) + 'px';
     }
+
     function outside(event: Event) {
       const path = event.composedPath();
+
       if (!path.includes(node) && !path.includes(anchor)) close.current();
     }
+
     position();
     node.focus({ preventScroll: true });
     const resize =
       typeof ResizeObserver !== 'undefined' && new ResizeObserver(position);
+
     if (resize) resize.observe(node);
+
     win.addEventListener('resize', position);
     doc.addEventListener('scroll', position, true);
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside, true);
+
     return () => {
       if (resize) resize.disconnect();
+
       win.removeEventListener('resize', position);
       doc.removeEventListener('scroll', position, true);
       doc.removeEventListener('pointerdown', outside, true);
@@ -82,12 +92,14 @@ export function Popup({
       role="dialog"
       onKeyDown={(event) => {
         props.onKeyDown?.(event);
+
         if (
           event.key !== 'Escape' ||
           event.nativeEvent.isComposing ||
           event.defaultPrevented
         )
           return;
+
         event.preventDefault();
         event.stopPropagation();
         dismiss();
