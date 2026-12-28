@@ -14,6 +14,7 @@ export async function checkDelivery(version, archive, directory) {
   const widget = readFileSync(join(directory, 'dist/widget.js'));
   const readme = readFileSync(join(directory, 'README.md'), 'utf8');
   const example = readme.match(/```html\r?\n([\s\S]*?)\r?\n```/);
+
   assert(example, 'Missing the README widget example');
   const tag = '<!doctype html><meta charset="utf-8">' + example[1];
   let active = true;
@@ -21,16 +22,21 @@ export async function checkDelivery(version, archive, directory) {
   let browser;
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store');
+
     if (request.url === script) {
       loads++;
       response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+
       return response.end(widget);
     }
     if (request.url === '/package.tgz') {
       response.setHeader('Content-Type', 'application/octet-stream');
+
       return response.end(readFileSync(archive));
     }
+
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
+
     if (request.url === '/contact')
       return response.end('<h1>Contact support</h1>');
     if (request.url === '/') {
@@ -40,24 +46,31 @@ export async function checkDelivery(version, archive, directory) {
           : '<a href="/contact">Contact support</a>',
       );
     }
+
     response.writeHead(404).end();
   });
+
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+
   try {
     const origin = 'http://127.0.0.1:' + server.address().port;
     const served = await fetch(origin + '/package.tgz');
+
     assert.deepEqual(
       Buffer.from(await served.arrayBuffer()),
       readFileSync(archive),
     );
     browser = await chromium.launch();
     const page = await browser.newPage();
+
     await installWidgetRoutes(page);
     page.setDefaultTimeout(10000);
     const errors = [];
+
     page.on('pageerror', (error) => errors.push(error));
     const response = page.waitForResponse(origin + script);
+
     await page.goto(origin);
     assert.deepEqual(await (await response).body(), widget);
     assert.equal(
@@ -65,13 +78,16 @@ export async function checkDelivery(version, archive, directory) {
       version,
     );
     const open = page.getByRole('button', { name: 'Open support' });
+
     await open.click();
     const field = page.getByRole('textbox', { name: 'Message' });
+
     await field.fill('Checking delivery');
     await field.press('Enter');
     const sent = page.getByRole('log').locator('[data-message-id]').filter({
       hasText: 'Checking delivery',
     });
+
     await expect(sent.getByText('Sent', { exact: true })).toBeVisible();
     await page.reload();
     await open.click();

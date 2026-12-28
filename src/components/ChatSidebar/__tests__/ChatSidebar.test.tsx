@@ -11,6 +11,7 @@ it('provides a named sidebar and forwards its content, ref and native attributes
     </ChatSidebar>,
   );
   const sidebar = screen.getByRole('navigation', { name: 'Inbox' });
+
   expect(ref.current).toBe(sidebar);
   expect(sidebar).toHaveClass('rg-chat-sidebar', 'orders');
   expect(sidebar).toHaveAttribute('dir', 'rtl');

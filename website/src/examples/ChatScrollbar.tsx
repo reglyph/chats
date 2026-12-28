@@ -2,26 +2,38 @@ import { ChatScrollbar } from '@reglyph/chats';
 
 type Variant = 'overlay' | 'custom track' | 'hidden' | 'short history';
 
-export default function Updates({ variant = 'overlay' }: { variant?: Variant }) {
+export default function Updates({
+  variant = 'overlay',
+}: {
+  variant?: Variant;
+}) {
   const count = variant === 'short history' ? 1 : 20;
-  const custom = variant === 'custom track';
+  const updates = Array.from({ length: count }, renderUpdate);
+  const style = variant === 'custom track' ? customTrack : defaultTrack;
+
   return (
     <ChatScrollbar
       aria-label="Order updates"
       withScrollbar={variant !== 'hidden'}
-      style={{
-        'maxHeight': 140,
-        'paddingInline': 12,
-        '--rg-scrollbar-width': custom ? '8px' : undefined,
-        '--rg-scrollbar-track': custom ? 'var(--rg-surface-muted)' : undefined,
-        '--rg-scrollbar-thumb': custom ? 'var(--rg-accent)' : undefined,
-      }}
+      style={style}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} style={{ paddingBlock: 8 }}>
-          Order #{i + 1} shipped
-        </div>
-      ))}
+      {updates}
     </ChatScrollbar>
   );
 }
+
+function renderUpdate(_: unknown, index: number) {
+  return (
+    <div key={index} style={{ paddingBlock: 8 }}>
+      Order #{index + 1} shipped
+    </div>
+  );
+}
+
+const defaultTrack = { maxHeight: 140, paddingInline: 12 };
+const customTrack = {
+  ...defaultTrack,
+  '--rg-scrollbar-width': '8px',
+  '--rg-scrollbar-track': 'var(--rg-surface-muted, #f3f4f6)',
+  '--rg-scrollbar-thumb': 'var(--rg-accent, #3755cf)',
+};

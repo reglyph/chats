@@ -43,29 +43,42 @@ function preview<V extends string>(
       () => false,
     );
     const theme = dark ? 'dark' : 'light';
+
+    function resetExample() {
+      setVariant(options[0]);
+      reset((id) => id + 1);
+    }
+
+    function renderOption(option: V) {
+      function selectOption() {
+        setVariant(option);
+      }
+
+      return (
+        <button
+          type="button"
+          key={option}
+          aria-pressed={variant === option}
+          onClick={selectOption}
+        >
+          {option}
+        </button>
+      );
+    }
+
+    const choices = options.map(renderOption);
+
     return (
       <>
         <div className="rg-example-controls">
           <div role="group" aria-label="Example variants">
-            {options.map((option) => (
-              <button
-                type="button"
-                key={option}
-                aria-pressed={variant === option}
-                onClick={() => setVariant(option)}
-              >
-                {option}
-              </button>
-            ))}
+            {choices}
           </div>
           <button
             type="button"
             title="Reset example"
             aria-label="Reset example"
-            onClick={() => {
-              setVariant(options[0]);
-              reset((id) => id + 1);
-            }}
+            onClick={resetExample}
           >
             <svg
               width="16"
@@ -94,7 +107,7 @@ const demos = {
   Attachments: preview(Attachments, ['album', 'ready', 'uploading', 'failed']),
   Avatar: preview(Avatar, ['circle', 'rounded', 'square']),
   AvatarGroup: preview(AvatarGroup, ['team', 'overflow']),
-  ChatContainer: preview(ChatContainer, ['teal', 'light', 'dark']),
+  ChatContainer: preview(ChatContainer, ['neutral', 'light', 'dark']),
   ChatHeader: preview(ChatHeader, ['default', 'minimal', 'narrow']),
   ChatInput: preview(ChatInput, [
     'online',

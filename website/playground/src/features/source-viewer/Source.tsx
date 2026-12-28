@@ -1,4 +1,5 @@
-import { lazy, useState } from 'react';
+import { lazy, useState, type ChangeEvent } from 'react';
+import { usePopup } from '../../hooks/usePopup';
 import { ChatPopup } from '@reglyph/chats';
 import { Deferred } from '../../components/Deferred/Deferred';
 import { Icon } from '../../components/Icon/Icon';
@@ -23,10 +24,20 @@ const files = Object.fromEntries(
   }),
 );
 
+function renderFile(name: string) {
+  return <option key={name}>{name}</option>;
+}
+
+const fileOptions = Object.keys(files).map(renderFile);
+
 export function Source({ initial }: { initial: string }) {
-  const [anchor, setAnchor] = useState<HTMLButtonElement>();
+  const { anchor, toggle, dismiss, close } = usePopup();
   const [file, setFile] = useState(initial);
   const File = files[file];
+
+  function selectFile(event: ChangeEvent<HTMLSelectElement>) {
+    setFile(event.currentTarget.value);
+  }
 
   return (
     <>
@@ -36,7 +47,7 @@ export function Source({ initial }: { initial: string }) {
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         title="View the example source files (read only)"
-        onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
+        onClick={toggle}
       >
         <Icon name="code" size={18} /> View source
       </button>
@@ -44,27 +55,14 @@ export function Source({ initial }: { initial: string }) {
         <ChatPopup
           className="source"
           anchor={anchor}
-          dismiss={() => setAnchor(undefined)}
+          dismiss={dismiss}
           aria-label="Source code"
         >
           <div className="source-bar">
-            <select
-              aria-label="File"
-              value={file}
-              onChange={(event) => setFile(event.target.value)}
-            >
-              {Object.keys(files).map((name) => (
-                <option key={name}>{name}</option>
-              ))}
+            <select aria-label="File" value={file} onChange={selectFile}>
+              {fileOptions}
             </select>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => {
-                setAnchor(undefined);
-                anchor.focus();
-              }}
-            >
+            <button type="button" aria-label="Close" onClick={close}>
               <Icon name="close" size={20} />
             </button>
           </div>

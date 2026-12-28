@@ -34,6 +34,125 @@ export default function LiveEditor({
   onPreview,
   contact,
 }: EditorProps) {
+  const {
+    tabs,
+    opened,
+    active,
+    select,
+    valid,
+    errors,
+    attach,
+    edit,
+    restoreButton,
+    restore,
+    undoRestore,
+    copy,
+    feedback,
+  } = useEditor(files, apply);
+
+  function renderTab(file: FileName) {
+    function selectTab() {
+      select(file);
+    }
+
+    const icon = file.endsWith('.jsx') ? '<>' : '{}';
+    return (
+      <button
+        type="button"
+        className="file"
+        key={file}
+        aria-pressed={file === active}
+        aria-description={errors[file] || undefined}
+        onClick={selectTab}
+      >
+        <span aria-hidden="true">{icon}</span>
+        {file}
+        {errors[file] && <span className="issue" aria-hidden="true" />}
+      </button>
+    );
+  }
+
+  function renderPane(file: FileName) {
+    const currentContact =
+      file === 'chats.json' && active === file && !errors[file]
+        ? contact
+        : undefined;
+    return (
+      <div className="editor-file" hidden={file !== active} key={file}>
+        <CodePane
+          file={file}
+          initial={files[file]!}
+          onEdit={edit}
+          attach={attach}
+          contact={currentContact}
+          onPreview={onPreview}
+        />
+      </div>
+    );
+  }
+
+  const buttons = tabs.map(renderTab);
+  const panes = opened.map(renderPane);
+
+  return (
+    <>
+      <div className="editor-bar">
+        {buttons}
+        <div className="editor-tools">
+          {valid && <span className="live">Live</span>}
+          <button
+            type="button"
+            aria-label="Side by side"
+            title="Side by side"
+            aria-pressed={split}
+            className="split-toggle"
+            onClick={onSplit}
+          >
+            <Icon name="split" />
+          </button>
+          <button
+            ref={restoreButton}
+            type="button"
+            title="Restore the original code and data in both files"
+            aria-label="Restore example"
+            aria-description="Restore the original code and data in both files"
+            onClick={restore}
+          >
+            <Icon name="reset" />
+            <span>Restore</span>
+          </button>
+          <button
+            type="button"
+            title="Copy code"
+            aria-label="Copy code"
+            onClick={copy}
+          >
+            <Icon name={feedback === 'Copied' ? 'check' : 'copy'} />
+            <span>Copy</span>
+          </button>
+        </div>
+      </div>
+      {errors[active] && (
+        <div role="alert" className="editor-error">
+          {errors[active]} Showing the last valid preview.
+        </div>
+      )}
+      {feedback && (
+        <span className="copy-result" role="status">
+          {feedback}
+          {feedback === 'Example restored' && (
+            <button type="button" onClick={undoRestore}>
+              Undo
+            </button>
+          )}
+        </span>
+      )}
+      {panes}
+    </>
+  );
+}
+
+function useEditor(files: Example, apply: EditorProps['apply']) {
   const tabs = Object.keys(files) as FileName[];
   const restoreButton = useRef<HTMLButtonElement>(null);
   const views = useRef(new Map<FileName, EditorView>());
@@ -108,94 +227,25 @@ export default function LiveEditor({
     }
   }
 
-  return (
-    <>
-      <div className="editor-bar">
-        {tabs.map((file) => (
-          <button
-            type="button"
-            className="file"
-            key={file}
-            aria-pressed={file === active}
-            aria-description={errors[file] || undefined}
-            onClick={() => {
-              setActive(file);
-              if (!opened.includes(file)) setOpened([...opened, file]);
-              setFeedback('');
-            }}
-          >
-            <span aria-hidden="true">
-              {file.endsWith('.jsx') ? '<>' : '{}'}
-            </span>
-            {file}
-            {errors[file] && <span className="issue" aria-hidden="true" />}
-          </button>
-        ))}
-        <div className="editor-tools">
-          {valid && <span className="live">Live</span>}
-          <button
-            type="button"
-            aria-label="Side by side"
-            title="Side by side"
-            aria-pressed={split}
-            className="split-toggle"
-            onClick={onSplit}
-          >
-            <Icon name="split" />
-          </button>
-          <button
-            ref={restoreButton}
-            type="button"
-            title="Restore the original code and data in both files"
-            aria-label="Restore example"
-            aria-description="Restore the original code and data in both files"
-            onClick={restore}
-          >
-            <Icon name="reset" />
-            <span>Restore</span>
-          </button>
-          <button
-            type="button"
-            title="Copy code"
-            aria-label="Copy code"
-            onClick={copy}
-          >
-            <Icon name={feedback === 'Copied' ? 'check' : 'copy'} />
-            <span>Copy</span>
-          </button>
-        </div>
-      </div>
-      {errors[active] && (
-        <div role="alert" className="editor-error">
-          {errors[active]} Showing the last valid preview.
-        </div>
-      )}
-      {feedback && (
-        <span className="copy-result" role="status">
-          {feedback}
-          {feedback === 'Example restored' && (
-            <button type="button" onClick={undoRestore}>
-              Undo
-            </button>
-          )}
-        </span>
-      )}
-      {opened.map((file) => (
-        <div className="editor-file" hidden={file !== active} key={file}>
-          <CodePane
-            file={file}
-            initial={files[file]!}
-            onEdit={edit}
-            attach={attach}
-            contact={
-              file === 'chats.json' && active === file && !errors[file]
-                ? contact
-                : undefined
-            }
-            onPreview={onPreview}
-          />
-        </div>
-      ))}
-    </>
-  );
+  function select(file: FileName) {
+    setActive(file);
+    if (!opened.includes(file)) setOpened([...opened, file]);
+    setFeedback('');
+  }
+
+  return {
+    tabs,
+    opened,
+    active,
+    select,
+    valid,
+    errors,
+    attach,
+    edit,
+    restoreButton,
+    restore,
+    undoRestore,
+    copy,
+    feedback,
+  };
 }

@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useConversation } from './useConversation.js';
 import { Avatar } from '../../Avatar/index.js';
 import { ChatHeader } from '../../ChatHeader/index.js';
 import { ChatInput } from '../../ChatInput/index.js';
-import { MessageList, type ChatMessage } from '../../MessageList/index.js';
+import {
+  MessageList,
+  type ChatMessage,
+  type MessageRenderProps,
+} from '../../MessageList/index.js';
 import { ChatContainer, type ChatContainerProps } from '../index.js';
 
 const history: ChatMessage[] = [
@@ -27,14 +31,19 @@ const history: ChatMessage[] = [
   },
 ];
 
-export function Conversation({ style, ...props }: ChatContainerProps) {
-  const [messages, setMessages] = useState(history);
-  const [draft, setDraft] = useState('Thanks!');
+export function Conversation({
+  style,
+  withReplies,
+  ...props
+}: ChatContainerProps & { withReplies?: boolean }) {
+  const { messages, sendMessage } = useConversation(history);
+
   return (
     <ChatContainer
       aria-label="Orders"
+      height={400}
       {...props}
-      style={{ width: 320, height: 400, ...style }}
+      style={{ width: '100%', maxWidth: 320, ...style }}
     >
       <ChatHeader
         heading="Taylor Reed"
@@ -43,26 +52,20 @@ export function Conversation({ style, ...props }: ChatContainerProps) {
       />
       <MessageList
         dateSeparators={false}
+        withReplies={withReplies}
         messages={messages}
-        renderBody={({ message, defaultNode }) =>
-          message.id === '3' ? <strong>{defaultNode}</strong> : defaultNode
-        }
-        renderMeta={({ message, defaultNode }) =>
-          message.id === '3' ? <>{defaultNode} Seen</> : defaultNode
-        }
+        renderBody={renderBody}
+        renderMeta={renderMeta}
       />
-      <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id: String(rows.length + 1), text, createdAt, type: 'outgoing' },
-          ]);
-          setDraft('');
-        }}
-      />
+      <ChatInput defaultValue="Thanks!" onSend={sendMessage} />
     </ChatContainer>
   );
+}
+
+function renderBody({ message, defaultNode }: MessageRenderProps) {
+  return message.id === '3' ? <strong>{defaultNode}</strong> : defaultNode;
+}
+
+function renderMeta({ message, defaultNode }: MessageRenderProps) {
+  return message.id === '3' ? <>{defaultNode} Seen</> : defaultNode;
 }

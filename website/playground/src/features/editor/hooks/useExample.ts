@@ -7,6 +7,7 @@ function example(heading: string, support: boolean, history: ChatMessage[]) {
     'Chat.jsx': `<ChatContainer
   withScrollbar
   className="panel"
+  aria-label="${heading}"
   theme={theme}
   accent={accent}
   style={{ '--rg-radius-message': radius }}
@@ -77,6 +78,13 @@ function parseMessages(source: string): ChatMessage[] {
         `${label} needs a unique string id without the local- prefix.`,
       );
     ids.add(id);
+    const unsupported = Object.keys(row).find(
+      (key) => !['id', 'type', 'text', 'createdAt', 'author'].includes(key),
+    );
+    if (unsupported !== undefined)
+      throw new Error(
+        `${label} uses an unsupported field: ${unsupported}. Use id, type, text, createdAt and optional author.`,
+      );
     if (!['incoming', 'outgoing', 'system'].includes(type))
       throw new Error(`${label} needs an incoming, outgoing or system type.`);
     if (typeof text !== 'string')
@@ -93,9 +101,13 @@ function parseMessages(source: string): ChatMessage[] {
       );
     if (
       author !== undefined &&
-      (typeof author?.id !== 'string' || typeof author?.name !== 'string')
+      (typeof author?.id !== 'string' ||
+        typeof author?.name !== 'string' ||
+        Object.keys(author).some((key) => key !== 'id' && key !== 'name'))
     )
-      throw new Error(`${label} needs an author with a string id and name.`);
+      throw new Error(
+        `${label} accepts only id and name as strings in author.`,
+      );
     return {
       id,
       type,

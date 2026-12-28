@@ -16,6 +16,7 @@ it('clears the search before dismissing its popup and restoring focus', () => {
   );
   const { rerender } = render(view('Alex'));
   const input = screen.getByRole('searchbox');
+
   input.focus();
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(change).toHaveBeenCalledWith('');
@@ -42,6 +43,7 @@ it('provides a controlled search field and a clear action that restores focus', 
   );
   const { rerender } = render(form(''));
   const field = screen.getByRole('searchbox', { name: 'Search conversations' });
+
   expect(ref.current).toBe(field);
   expect(field).toHaveClass('rg-search__field', 'filter');
   expect(field).toHaveAttribute('placeholder', 'Search');
@@ -52,6 +54,7 @@ it('provides a controlled search field and a clear action that restores focus', 
 
   rerender(form('Alex'));
   const clear = screen.getByRole('button', { name: 'Clear search' });
+
   clear.focus();
   fireEvent.click(clear);
   expect(changed).toHaveBeenLastCalledWith('');
@@ -72,6 +75,7 @@ it('honors canceled events and reserves Escape for clearing an active query', ()
     />,
   );
   const field = screen.getByRole('searchbox');
+
   fireEvent.change(field, { target: { value: 'Other' } });
   fireEvent.keyDown(field, { key: 'Escape' });
   rerender(<Search {...props} />);
@@ -87,8 +91,10 @@ it.each([{ disabled: true }, { readOnly: true }])(
   'locks both actions for %o',
   (props) => {
     const changed = vi.fn();
+
     render(<Search value="Taylor" onValueChange={changed} {...props} />);
     const field = screen.getByRole('searchbox');
+
     fireEvent.keyDown(field, { key: 'Escape' });
     fireEvent.change(field, { target: { value: 'Guest' } });
     expect(changed).not.toHaveBeenCalled();
@@ -115,6 +121,7 @@ it('merges errors with host descriptions and supports custom names and icons', (
     </>,
   );
   const field = screen.getByRole('searchbox', { name: 'Find a contact' });
+
   expect(field).not.toHaveAttribute('aria-label');
   expect(field).toHaveAttribute('placeholder', 'By name');
   expect(field).toHaveAccessibleDescription('Loaded contacts Not available');

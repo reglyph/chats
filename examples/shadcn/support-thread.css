@@ -1,0 +1,18 @@
+/* Keep this rule outside @layer so the chat's unlayered defaults can be overridden. */
+.support-thread[data-rg-theme] {
+  --rg-surface: var(--background);
+  --rg-surface-muted: var(--muted);
+  --rg-text: var(--foreground);
+  --rg-text-muted: var(--muted-foreground);
+  --rg-border: var(--border);
+  --rg-accent: var(--primary);
+  --rg-on-accent: var(--primary-foreground);
+  --rg-radius-message: var(--radius);
+  --rg-radius-input: var(--radius);
+}
+
+.support-thread .support-action {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  align-self: end;
+}

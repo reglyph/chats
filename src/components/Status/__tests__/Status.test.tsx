@@ -5,7 +5,9 @@ import { Status } from '../index.js';
 
 it('omits empty presence and pairs every shape with text', () => {
   const { container, rerender } = render(<Status />);
+
   expect(container).toBeEmptyDOMElement();
+
   for (const [status, label] of [
     ['online', 'Online'],
     ['offline', 'Offline'],
@@ -21,6 +23,7 @@ it('omits empty presence and pairs every shape with text', () => {
 
 it('preserves a compact status in the card name and accepts custom parts', () => {
   const ref = createRef<HTMLSpanElement>();
+
   render(
     <button type="button">
       Taylor{' '}

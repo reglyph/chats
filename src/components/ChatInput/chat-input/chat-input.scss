@@ -96,6 +96,42 @@ $block: '.#{variables.$ns}chat-input';
     }
   }
 
+  // Overlay the empty field only on keyboard entry. Keep the grid columns,
+  // placeholder and caret unchanged, including on narrow screens.
+  &:has(> #{$block}__shortcut) {
+    position: relative;
+  }
+
+  &__shortcut,
+  &__shortcut kbd {
+    display: none;
+  }
+
+  &__field:focus-visible:where(:not([data-rg-autofocus], [data-rg-pointer]))
+    + &__shortcut {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    grid-column: -3 / -2;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+    container: rg-shortcut / inline-size;
+  }
+
+  @container rg-shortcut (width >= 17rem) {
+    &__shortcut kbd {
+      display: block;
+      margin-inline-end: 12px;
+      padding: 2px 6px;
+      border: 1px solid var(--rg-border, #d7dbe3);
+      border-radius: 4px;
+      color: var(--rg-text-muted, #596170);
+      font: inherit;
+      font-size: var(--rg-font-size-caption, 12px);
+    }
+  }
+
   &__attach,
   &__remove,
   &__retry,
@@ -191,7 +227,9 @@ $block: '.#{variables.$ns}chat-input';
     visibility: hidden;
   }
 
-  &__picker:has(:focus-visible, :enabled:hover) &__limits {
+  // Scope hover to the attachment button. A bare :enabled inside
+  // :has() makes WebKit revisit the whole history on each disabled change.
+  &__picker:has(:focus-visible, &__attach:enabled:hover) &__limits {
     visibility: visible;
   }
 
@@ -346,6 +384,46 @@ $block: '.#{variables.$ns}chat-input';
 
   &__error {
     color: var(--rg-danger, #b42338);
+  }
+
+  @container rg-widget (width <= 310px) {
+    padding-inline: 8px;
+    column-gap: 4px;
+  }
+
+  @container rg-widget (height <= 370px) {
+    padding-block: 6px;
+
+    &__field {
+      max-block-size: 64px;
+      padding-block: 8px;
+    }
+
+    &__tray {
+      max-block-size: 80px;
+      overflow-y: auto;
+    }
+
+    &__tray &__preview {
+      min-block-size: 52px;
+      padding-block: 4px;
+      overflow-y: auto;
+    }
+  }
+
+  @container rg-widget (height <= 270px) {
+    &:has(#{$block}__tray) {
+      padding-block: 4px;
+      row-gap: 2px;
+
+      #{$block}__field {
+        max-block-size: 44px;
+      }
+    }
+
+    &__tray {
+      max-block-size: 52px;
+    }
   }
 }
 

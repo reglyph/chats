@@ -6,7 +6,9 @@ import {
   ChatInput,
   MessageList,
   type ChatMessage,
+  type SendPayload,
 } from '@reglyph/chats';
+import { localMessage } from '../../playground/src/data/localMessage';
 import cat from '../../playground/src/assets/cat.svg?url';
 import './live-chat.css';
 
@@ -32,22 +34,41 @@ const history: ChatMessage[] = [
 ];
 
 const accents = [
-  ['Jade', '#087864'],
-  ['Blue', '#3864d4'],
-  ['Violet', '#8051c8'],
-  ['Rose', '#c23858'],
+  ['Neutral', 'var(--sl-color-gray-1)'],
+  ['Cyan', 'var(--docs-brand)'],
+  ['Blue', 'var(--docs-blue)'],
+  ['Violet', 'var(--docs-violet)'],
 ];
 
 export default function LiveChat() {
   const [accent, setAccent] = useState(accents[0][1]);
-  const [messages, setMessages] = useState(history);
-  const [draft, setDraft] = useState('');
+  const { messages, sendMessage } = usePreviewMessages();
+
+  function renderAccent([name, value]: string[]) {
+    function chooseAccent() {
+      setAccent(value);
+    }
+
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-label={name}
+        title={name}
+        style={{ color: value }}
+        aria-pressed={accent === value}
+        onClick={chooseAccent}
+      />
+    );
+  }
+
+  const choices = accents.map(renderAccent);
 
   return (
     <div className="live-chat" data-pagefind-ignore="">
       <ChatContainer
         aria-label="Local chat preview"
-        style={{ '--rg-accent': accent, '--rg-on-accent': 'white' }}
+        style={{ '--rg-accent': accent }}
       >
         <ChatHeader
           avatar={<Avatar decorative name="Alex Morgan" src={cat} size={42} />}
@@ -55,40 +76,24 @@ export default function LiveChat() {
           subtitle={<span className="available">Online</span>}
           actions={
             <div className="palette" role="group" aria-label="Chat accent">
-              {accents.map(([name, value]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={name}
-                  title={name}
-                  style={{ color: value }}
-                  aria-pressed={accent === value}
-                  onClick={() => setAccent(value)}
-                />
-              ))}
+              {choices}
             </div>
           }
         />
         <MessageList messages={messages} aria-label="Messages with Alex" />
-        <ChatInput
-          placeholder="Type a message…"
-          value={draft}
-          onValueChange={setDraft}
-          onSend={({ text }) => {
-            const createdAt = new Date().toISOString();
-            setMessages((rows) => [
-              ...rows,
-              {
-                id: String(rows.length + 1),
-                type: 'outgoing',
-                text,
-                createdAt,
-              },
-            ]);
-            setDraft('');
-          }}
-        />
+        <ChatInput onSend={sendMessage} />
       </ChatContainer>
     </div>
   );
+}
+
+function usePreviewMessages() {
+  const [messages, setMessages] = useState(history);
+
+  function sendMessage(draft: SendPayload) {
+    const message = localMessage(draft, messages, 'Alex Morgan');
+    setMessages((current) => [...current, message]);
+  }
+
+  return { messages, sendMessage };
 }

@@ -10,6 +10,7 @@ export function FileBadge({ name }: { name: string }) {
         : /^(ZIP|RAR|7Z|PPTX?)$/.test(type ?? '')
           ? 'orange'
           : 'blue';
+
   return (
     <span className={message('badge', { color })} aria-hidden="true">
       <svg width="34" height="40" viewBox="0 0 34 40" fill="currentColor">

@@ -5,7 +5,7 @@ description: Switch between light and dark themes and customize a single convers
 
 import ComponentDemo from '../../../components/ComponentDemo';
 
-Each [ChatContainer](/components/chat-container/) controls its own theme. Choose **Light** or **Dark** in the preview, then try **Teal** to see a custom accent. Type a draft and switch again. The conversation stays mounted.
+Each [ChatContainer](/components/chat-container/) controls its own theme. Choose **Light** or **Dark** in the preview, then try **Neutral** to see a custom accent. Type a draft and switch again. The conversation stays mounted.
 
 <ComponentDemo name="ChatContainer" client:visible />
 
@@ -14,7 +14,12 @@ Each [ChatContainer](/components/chat-container/) controls its own theme. Choose
 Import the stylesheet once in your React app. Pass the current appearance to `theme`. It defaults to `light`, so pass `dark` explicitly when your app switches modes.
 
 ```tsx
-import { ChatContainer, ChatHeader, MessageList, type ChatMessage } from '@reglyph/chats';
+import {
+  ChatContainer,
+  ChatHeader,
+  MessageList,
+  type ChatMessage,
+} from '@reglyph/chats';
 import '@reglyph/chats/styles.css';
 
 type Props = {
@@ -23,18 +28,27 @@ type Props = {
 };
 
 export function OrderHistory({ dark, messages }: Props) {
+  const theme = dark ? 'dark' : 'light';
+
   return (
-    <ChatContainer
-      aria-label="Orders"
-      theme={dark ? 'dark' : 'light'}
-      style={{ height: 420 }}
-    >
+    <ChatContainer aria-label="Orders" theme={theme} height={420}>
       <ChatHeader heading="Orders" />
       <MessageList aria-label="Order history" messages={messages} />
     </ChatContainer>
   );
 }
 ```
+
+## Nested panels
+
+Pass `theme` and `accent` to each `ChatContainer` in a split inbox.
+A nested chat uses its own light theme by default. A surrounding
+[SupportWidget](/components/support-widget/) supplies theme and accent
+defaults for its conversation.
+
+The [shared settings](/components/chat-container/#time-zone-and-message-display)
+for locale, time zone, date separators, message animation and scrollbars
+carry through to nested panels unless you override them.
 
 ## Style one conversation
 
@@ -43,9 +57,9 @@ Set [CSS variables](/customization/css-variables/) on the container. Pair `--rg-
 ```tsx
 <ChatContainer
   aria-label="Store support"
+  height={480}
   style={{
-    'height': 480,
-    '--rg-accent': '#046452',
+    '--rg-accent': '#171717',
     '--rg-on-accent': '#ffffff',
     '--rg-radius-message': '16px',
   }}

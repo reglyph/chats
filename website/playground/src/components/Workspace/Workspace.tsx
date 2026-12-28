@@ -32,6 +32,73 @@ export function Workspace({
   apply,
   ...controls
 }: WorkspaceProps) {
+  const { root, split, compare, customize, edit, toggleSplit, preview } =
+    useWorkspace(onComparePanel);
+
+  return (
+    <section
+      className={`demo ${className}`}
+      aria-label={title}
+      hidden={hidden}
+      ref={root}
+    >
+      <div className="preview" tabIndex={-1}>
+        <div className="preview-bar">
+          <span>{compare ? title : 'Live preview'}</span>
+          <button type="button" className="jump customize" onClick={customize}>
+            <Icon name="sliders" /> Customize
+          </button>
+          <button type="button" className="jump" onClick={edit}>
+            <Icon name="code" /> Edit code
+          </button>
+          <button type="button" className="layout-toggle" onClick={toggleSplit}>
+            <Icon name={split ? 'sliders' : 'split'} />
+            {split ? 'Customize' : 'Edit code'}
+          </button>
+        </div>
+        {children}
+      </div>
+      <Toolbar
+        {...controls}
+        context={compare ? title : undefined}
+        onPreview={preview}
+      />
+      <div
+        className={split ? 'live-editor split' : 'live-editor'}
+        tabIndex={-1}
+        aria-label={title + ' editor'}
+        role="group"
+      >
+        <div className="editor-heading">
+          <Icon name="code" />
+          <strong>{title}</strong>
+          <button type="button" aria-label="Back to preview" onClick={preview}>
+            <Icon name="up" /> Preview
+          </button>
+        </div>
+        <Deferred
+          label="the editor"
+          fallback={
+            <div className="editor-loading" role="status">
+              Loading editor…
+            </div>
+          }
+        >
+          <LiveEditor
+            files={files}
+            apply={apply}
+            split={split}
+            onSplit={toggleSplit}
+            onPreview={preview}
+            contact={contact}
+          />
+        </Deferred>
+      </div>
+    </section>
+  );
+}
+
+function useWorkspace(onComparePanel: WorkspaceProps['onComparePanel']) {
   const root = useRef<HTMLElement>(null);
   const [split, setSplit] = useState(false);
   const compare = !!onComparePanel;
@@ -65,81 +132,21 @@ export function Workspace({
     requestAnimationFrame(() => show(code ? '.live-editor' : '.inspector'));
   }
 
-  return (
-    <section
-      className={`demo ${className}`}
-      aria-label={title}
-      hidden={hidden}
-      ref={root}
-    >
-      <div className="preview" tabIndex={-1}>
-        <div className="preview-bar">
-          <span>{compare ? title : 'Live preview'}</span>
-          <button
-            type="button"
-            className="jump customize"
-            onClick={() => openPanel(false)}
-          >
-            <Icon name="sliders" /> Customize
-          </button>
-          <button
-            type="button"
-            className="jump"
-            onClick={() => openPanel(true)}
-          >
-            <Icon name="code" /> Edit code
-          </button>
-          <button
-            type="button"
-            className="layout-toggle"
-            onClick={() => openPanel(!split)}
-          >
-            <Icon name={split ? 'sliders' : 'split'} />
-            {split ? 'Customize' : 'Edit code'}
-          </button>
-        </div>
-        {children}
-      </div>
-      <Toolbar
-        {...controls}
-        context={compare ? title : undefined}
-        onPreview={() => show('.preview')}
-      />
-      <div
-        className={split ? 'live-editor split' : 'live-editor'}
-        tabIndex={-1}
-        aria-label={title + ' editor'}
-        role="group"
-      >
-        <div className="editor-heading">
-          <Icon name="code" />
-          <strong>{title}</strong>
-          <button
-            type="button"
-            aria-label="Back to preview"
-            onClick={() => show('.preview')}
-          >
-            <Icon name="up" /> Preview
-          </button>
-        </div>
-        <Deferred
-          label="the editor"
-          fallback={
-            <div className="editor-loading" role="status">
-              Loading editor…
-            </div>
-          }
-        >
-          <LiveEditor
-            files={files}
-            apply={apply}
-            split={split}
-            onSplit={() => openPanel(!split)}
-            onPreview={() => show('.preview')}
-            contact={contact}
-          />
-        </Deferred>
-      </div>
-    </section>
-  );
+  function customize() {
+    openPanel(false);
+  }
+
+  function edit() {
+    openPanel(true);
+  }
+
+  function toggleSplit() {
+    openPanel(!split);
+  }
+
+  function preview() {
+    show('.preview');
+  }
+
+  return { root, split, compare, customize, edit, toggleSplit, preview };
 }

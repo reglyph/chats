@@ -39,9 +39,17 @@ The site has its own Node version and lockfile.
 | Theme tokens and CSS entry                             | [styles](styles)                 |
 | Documentation and interactive examples                 | [website](website)               |
 
-The [HTTP demo](examples/README.md#exchange-messages-over-http) lives in
-the landing repository. The React entry renders application data and
-leaves network requests to the host app.
+## Run the chat demo
+
+After `npm ci`, run `npm run demo` in this repository. Open the
+[HTTP example](http://127.0.0.1:4192/quick) and the
+[agent view](http://127.0.0.1:4192/?as=agent) in separate tabs. The
+[example server](examples/tanstack-ws/README.md) connects both to the same
+in-memory history. Use [both views](http://127.0.0.1:4192/) to try replies
+in either direction. Stop the server with Ctrl+C.
+
+This example uses a text-only API. The [standalone widget](website/src/content/docs/html-widget/http-api.md)
+has its own protocol for sessions, history, uploads and read receipts.
 
 ## Change a component
 
@@ -90,10 +98,24 @@ For packaging or integration changes, also run the relevant checks below.
 | `npm run test:e2e`          | Documentation playground after `npm --prefix website ci`                           |
 | `npm run playwright:docker` | [Component screenshots](playwright/README.md) in Linux Docker                      |
 
-Use the website's Node version for the playground. For dependency changes,
-run `npm audit` and `npm --prefix website audit`. Check both lockfiles.
+After setting up the demo, run `npm --prefix examples/tanstack-ws run check`
+and `npm --prefix examples/tanstack-ws test` to verify both transports.
+The test uses Playwright Chromium on a separate local port.
+
+Use [the website's Node version and browser setup](website/README.md)
+for the playground. For dependency changes, check all three lockfiles.
+
+```sh
+npm audit
+npm --prefix website audit
+npm --prefix examples/tanstack-ws audit
+```
+
+The CI audit job and Dependabot npm entries cover the root and website.
+Check the TanStack demo separately and record its result in the pull request.
 
 Use Conventional Commits such as `fix(image): preserve the forwarded ref`.
 The hooks run lint and validate the commit message. Describe what changed
 for users and list the tests you ran. Include screenshots for visual changes
-and explain any changes to the public API.
+and explain any changes to the public API. Before merging, check the target
+branch and squash title. Both npm release channels are public.

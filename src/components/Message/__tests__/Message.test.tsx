@@ -41,6 +41,7 @@ describe('Message', () => {
     'forwards the ref and preserves native props on a %s message',
     (type) => {
       const ref = createRef<HTMLDivElement>();
+
       render(
         <Message
           type={type}
@@ -104,6 +105,7 @@ describe('Message', () => {
   it('preserves long multiline text verbatim', () => {
     const text = 'Hello\n' + 'x'.repeat(500);
     const ref = createRef<HTMLDivElement>();
+
     render(
       <Message type="outgoing">
         <Message.Body ref={ref}>{text}</Message.Body>

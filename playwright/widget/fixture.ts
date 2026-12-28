@@ -10,6 +10,7 @@ const script = process.env.REGLYPH_ARCHIVE
       'package/dist/widget.js',
     ])
   : readFileSync('dist/widget.js');
+
 export const test = base.extend({
   page: async ({ page }, run) => {
     const initial = Array.from({ length: 30 }, (_, i) => ({
@@ -21,6 +22,7 @@ export const test = base.extend({
       delivery: 'seen',
       createdAt: '2026-01-02T03:04:00.000Z',
     }));
+
     await installWidgetRoutes(page, initial);
     await page.route('**/widget.js', (route) =>
       route.fulfill({

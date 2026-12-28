@@ -25,6 +25,7 @@ export function QuotePreview({
   ) : (
     unavailable
   );
+
   return available && onOpen ? (
     <button
       type="button"

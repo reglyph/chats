@@ -18,25 +18,62 @@ export function Help({ children }: { children: ReactNode }) {
 }
 ```
 
-Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape closes the panel and restores launcher focus. Keep receiving updates while minimized.
+Pass a [ChatContainer](../ChatContainer/README.md) as the child. Escape in
+the composer minimizes the panel and restores launcher focus. From the
+history, Escape first returns to the composer when available. Press it
+again to minimize. Keep receiving updates while minimized.
+
+Opening the panel focuses it unless a child already has focus. To start
+typing on each open, pass the same `open` value to
+[ChatInput](../ChatInput/README.md) as `autoFocus={open}`. The input stays
+mounted while minimized, so a constant `autoFocus` only runs on mount.
+
+In the **Unread** example, press Escape in the composer or choose
+**Minimize support** to see three unread messages on the launcher.
+
+## Panel size
+
+Set `--rg-widget-width` and `--rg-widget-height` on the widget to change
+the preferred size of 360 by 500 pixels. Leave the child ChatContainer's
+height unset so it can fill the space as the panel shrinks.
+
+```css
+.support {
+  --rg-widget-width: 400px;
+  --rg-widget-height: 560px;
+}
+```
+
+Pass `className="support"` to `SupportWidget` to apply these rules.
+
+## Small screens
+
+The floating panel follows the visible viewport while the software keyboard
+is open. In a short panel, long drafts scroll inside the field and the file
+tray stays scrollable. Set `--rg-widget-inset` and `--rg-widget-gap` to
+override the adaptive margins and launcher spacing. Embedded panels keep
+the host's positioning.
 
 ## Custom launcher
 
 Spread `buttonProps` to preserve the ref, accessible name and keyboard behavior.
 
 ```tsx
+import { SupportWidget, type LauncherRenderProps } from '@reglyph/chats';
+
+function renderLauncher({ buttonProps, open }: LauncherRenderProps) {
+  const label = open ? 'Minimize support' : 'Open support';
+  return <button {...buttonProps}>{label}</button>;
+}
+
 <SupportWidget
   open={open}
   onOpenChange={setOpen}
   unreadCount={unread}
-  renderLauncher={({ buttonProps, open }) => (
-    <button {...buttonProps}>
-      {open ? 'Minimize support' : 'Open support'}
-    </button>
-  )}
+  renderLauncher={renderLauncher}
 >
   {conversation}
-</SupportWidget>
+</SupportWidget>;
 ```
 
 ## API Reference

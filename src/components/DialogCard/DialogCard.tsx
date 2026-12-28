@@ -29,6 +29,7 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
   ) => {
     const { id, title, preview, updatedAt, unreadCount } = item;
     const { clock } = useChatSettings();
+
     return (
       <button
         type="button"
@@ -38,6 +39,7 @@ export const DialogCard = React.forwardRef<HTMLButtonElement, DialogCardProps>(
         className={dialogCard({ active }, className)}
         onClick={(event) => {
           onClick?.(event);
+
           if (!event.defaultPrevented) onSelect?.(id);
         }}
       >

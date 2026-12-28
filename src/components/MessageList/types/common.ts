@@ -13,6 +13,7 @@ export interface MessageRenderProps {
   defaultNode: React.ReactNode;
 }
 
+/** A position in one conversation. Save it before switching dialogs. */
 export interface MessageAnchor {
   /** Stable row key within the conversation. */
   id: string;
@@ -34,6 +35,7 @@ export type MessageListLabels = Record<
   string
 > & {
   reply?: string;
+  you?: string;
   jumpToStart?: string;
   openQuote?: string;
   quoteUnavailable?: string;
@@ -49,6 +51,7 @@ export type MessageListLabels = Record<
   yesterday?: string;
 };
 
+/** Chronological, immutable rows and controls for paging, reading and replying. */
 export interface MessageListProps extends Omit<
   ChatScrollbarProps,
   'children' | 'dangerouslySetInnerHTML'
@@ -70,19 +73,26 @@ export interface MessageListProps extends Omit<
   onRetry?: (id: string) => void;
   /** Resolve an uncertain send without posting it again. */
   onCheckHistory?: (id: string) => void;
-  /** Receives the stable row key. The host resolves the original server ID. */
+  /** Hides reply actions when false. Cancel any existing built-in reply or restore it before sending. */
+  withReplies?: boolean;
+  /** Replace built-in selection with a host handler. Receives the stable row key. */
   onReply?: (id: string) => void;
+  /** Observe a reply or prevent its default before either handler runs. */
+  onBeforeReply?: (
+    id: string,
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => void;
   /** Further restrict which confirmed rows can receive replies. */
   canReply?: (message: ChatMessage) => boolean;
   /** Receives the original server ID, even when the row is outside the current page. */
   onOpenQuote?: (id: string) => void;
-  /** Additional trusted HTTPS origins for file links and image previews. */
+  /** Exact HTTPS origins for absolute links, including same-origin URLs. Omit paths and trailing slashes. */
   trustedAttachmentOrigins?: readonly string[];
-  /** Reports whether the latest row is in view. The host checks tab and panel visibility. */
+  /** Reports the bottom scroll position (within 1 CSS pixel). Check panel and tab visibility separately. */
   onAtEndChange?: (atEnd: boolean) => void;
   /** Restore the reading position on mount. Remount per conversation. */
   initialAnchor?: MessageAnchor;
-  /** Save the first visible row and its shortcut, or clear both at the end. */
+  /** Save the first visible row. Clears when following the end without a pending new-message shortcut. */
   onAnchorChange?: (anchor: MessageAnchor | undefined) => void;
   /** Use a custom day boundary instead of the provider's time zone. */
   dayKey?: (createdAt: string) => string;

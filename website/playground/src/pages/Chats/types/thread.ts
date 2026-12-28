@@ -9,7 +9,7 @@ export interface ThreadProps {
   layout: InboxLayout;
   hidden: boolean;
   autoFocus: boolean;
-  back: () => void;
+  back: (keyboard: boolean) => void;
   update: (patch: Partial<Contact>) => void;
   send: (draft: SendPayload) => void;
 }

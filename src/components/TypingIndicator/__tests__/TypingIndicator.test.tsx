@@ -7,6 +7,7 @@ it('keeps one live region across activity changes and idles with no label', () =
   const ref = createRef<HTMLDivElement>();
   const { rerender } = render(<TypingIndicator ref={ref} className="hint" />);
   const status = screen.getByRole('status');
+
   expect(ref.current).toBe(status);
   expect(status).toHaveClass('rg-typing-indicator', 'hint');
   expect(status).toHaveAttribute('aria-atomic', 'true');

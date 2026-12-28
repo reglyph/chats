@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Image } from '../Image';
+import { Image, type ImageProps } from '../index.js';
 
 const meta = {
   title: 'Components/Image',
@@ -18,25 +18,31 @@ export const Default: Story = {};
 
 const variants = ['rounded', 'circle', 'square', 'inherit'] as const;
 
+function renderVariants(args: ImageProps) {
+  function renderVariant(variant: (typeof variants)[number]) {
+    return (
+      <div
+        key={variant}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          borderRadius: 16,
+        }}
+      >
+        <Image {...args} variant={variant} />
+        <span>{variant}</span>
+      </div>
+    );
+  }
+
+  const images = variants.map(renderVariant);
+
+  return <div style={{ display: 'grid', gap: 8 }}>{images}</div>;
+}
+
 export const AllVariants: Story = {
-  render: (args) => (
-    <div style={{ display: 'grid', gap: 8 }}>
-      {variants.map((variant) => (
-        <div
-          key={variant}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            borderRadius: 16,
-          }}
-        >
-          <Image {...args} variant={variant} />
-          <span>{variant}</span>
-        </div>
-      ))}
-    </div>
-  ),
+  render: renderVariants,
   parameters: {
     controls: {
       disable: true,

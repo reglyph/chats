@@ -120,6 +120,7 @@ function safePreview(
 ): DraftAttachment {
   if (draft.state === 'ready') {
     const { file } = draft;
+
     if (file.url && !isSafeAttachmentUrl(file.url, origins))
       return { ...draft, file: { ...file, url: undefined } };
   } else if (
@@ -128,5 +129,6 @@ function safePreview(
   ) {
     return { ...draft, previewUrl: undefined };
   }
+
   return draft;
 }

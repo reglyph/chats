@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Composer, useFieldState } from '../../shared/focus/index.js';
+import { Replies, useReplyScope } from '../../shared/quotes/replies.js';
 import { navigateHistory } from './utils/historyKeys.js';
 import {
   ChatAppearance,
@@ -9,7 +9,7 @@ import { ChatProvider } from '../ChatProvider/index.js';
 import { chatContainer } from './chat-container/chat-container.js';
 import type { ChatContainerProps } from './types/common.js';
 
-export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
+const Panel = React.forwardRef<HTMLElement, ChatContainerProps>(
   (
     {
       theme,
@@ -19,6 +19,8 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
       timeZone,
       dateSeparators,
       messageAnimation,
+      height,
+      style,
       className,
       onKeyDown,
       ...rest
@@ -27,7 +29,9 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
   ) => {
     const preset = React.useContext(ChatAppearance);
     const inherited = React.useContext(ScrollbarEnabled);
-    const composer = useFieldState<HTMLTextAreaElement>();
+    const replies = useReplyScope();
+    const composer = replies.target?.keyboard;
+
     return (
       <ChatProvider
         locale={locale}
@@ -36,14 +40,16 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
         messageAnimation={messageAnimation}
       >
         <ScrollbarEnabled.Provider value={withScrollbar ?? inherited}>
-          <Composer.Provider value={composer}>
+          <Replies.Provider value={replies}>
             <section
               data-rg-chat=""
               {...rest}
+              style={height === undefined ? style : { ...style, height }}
               onKeyDown={(event) => {
                 onKeyDown?.(event);
-                if (!event.defaultPrevented && composer.node)
-                  navigateHistory(event, composer.node);
+
+                if (!event.defaultPrevented && composer)
+                  navigateHistory(event, composer);
               }}
               aria-label={
                 rest['aria-label'] ??
@@ -54,11 +60,28 @@ export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
               data-rg-accent={accent ?? preset.accent}
               className={chatContainer(null, className)}
             />
-          </Composer.Provider>
+          </Replies.Provider>
         </ScrollbarEnabled.Provider>
       </ChatProvider>
     );
   },
+);
+
+Panel.displayName = 'Panel';
+
+// Scope the entire subtree, including history anchors and pending submissions.
+export const ChatContainer = React.forwardRef<HTMLElement, ChatContainerProps>(
+  ({ conversationId, ...props }, ref) => (
+    <Panel
+      key={
+        conversationId === undefined
+          ? undefined
+          : typeof conversationId + ':' + conversationId
+      }
+      {...props}
+      ref={ref}
+    />
+  ),
 );
 
 ChatContainer.displayName = 'ChatContainer';

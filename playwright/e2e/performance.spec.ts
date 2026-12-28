@@ -10,6 +10,7 @@ test('performance compares the same history without losing the reading position 
   const rows = log.locator('[data-message-id]');
   const total = demo.getByRole('progressbar', { name: 'Rows in DOM' });
   const draft = demo.getByRole('textbox');
+
   await expect(toggle).toBeChecked();
   await expect(total).toHaveAttribute('max', '3000');
   await expect(log.getByText(/^#3000 ·/)).toBeInViewport();
@@ -22,17 +23,22 @@ test('performance compares the same history without losing the reading position 
   const atTop = () =>
     log.evaluate((el) => {
       const { top, bottom } = el.getBoundingClientRect();
+
       for (const node of el.querySelectorAll<HTMLElement>(
         '[data-message-id]',
       )) {
         const row = node.getBoundingClientRect();
+
         if (row.top >= top && row.bottom < bottom)
           return node.dataset.messageId;
       }
+
       return undefined;
     });
+
   await expect.poll(atTop).toMatch(/^sample-1\d{3}$/);
   const original = await atTop();
+
   await page.getByRole('button', { name: 'Direct chat', exact: true }).click();
   await expect(page.locator('.perf-demo [data-message-id]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Performance', exact: true }).click();
@@ -60,13 +66,16 @@ test('generates only a valid batch, keeps manual sends and frees hidden rows', a
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
   const mode = page.getByRole('button', { name: 'Performance', exact: true });
+
   await mode.click();
   const demo = page.getByRole('region', { name: 'Performance', exact: true });
   const count = demo.getByRole('spinbutton', { name: /Generate messages/ });
   const log = demo.getByRole('log');
   const total = demo.getByRole('progressbar');
+
   await demo.getByRole('button', { name: '100', exact: true }).click();
   await expect(total).toHaveAttribute('max', '100');
+
   for (const value of ['0', '3001', '2.5', '']) {
     await count.fill(value);
     await demo.getByRole('button', { name: 'Generate', exact: true }).click();
@@ -75,10 +84,12 @@ test('generates only a valid batch, keeps manual sends and frees hidden rows', a
     ).toBe(false);
     await expect(total).toHaveAttribute('max', '100');
   }
+
   await count.fill('27');
   await count.press('Enter');
   await expect(log.locator('[data-message-id]')).toHaveCount(27);
   const draft = demo.getByRole('textbox');
+
   await draft.fill('My own message');
   await draft.press('Enter');
   await demo.getByRole('button', { name: '1,000' }).click();

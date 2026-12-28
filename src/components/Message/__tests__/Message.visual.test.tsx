@@ -32,6 +32,7 @@ for (const content of ['single line', 'multiple lines', 'RTL card']) {
       const time = node.querySelector('time')!.getBoundingClientRect();
       const status = node.querySelector('span')!.getBoundingClientRect();
       const style = getComputedStyle(node);
+
       return {
         padding: parseFloat(style.paddingBlockEnd),
         bottom: box.bottom - time.bottom,
@@ -49,6 +50,7 @@ for (const content of ['single line', 'multiple lines', 'RTL card']) {
     expect(layout.multiline).toBe(multiline);
     expect(card ? layout.below : layout.beside).toBe(true);
     expect(layout.alignmentError).toBeLessThan(1);
+
     for (const gap of [layout.bottom, layout.end]) {
       expect(gap).toBeGreaterThan(0);
       expect(gap).toBeLessThan(layout.padding);

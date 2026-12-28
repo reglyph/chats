@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { usePopup } from '../../hooks/usePopup';
 import { ChatPopup } from '@reglyph/chats';
 
 interface OptionsProps {
@@ -14,7 +15,16 @@ export function Options({
   rejectNext,
   onRejectChange,
 }: OptionsProps) {
-  const [anchor, setAnchor] = useState<HTMLButtonElement>();
+  const { anchor, toggle, dismiss, close } = usePopup();
+
+  function changeDisabled(event: ChangeEvent<HTMLInputElement>) {
+    onDisabledChange(event.currentTarget.checked);
+  }
+
+  function changeRejection(event: ChangeEvent<HTMLInputElement>) {
+    onRejectChange(event.currentTarget.checked);
+  }
+
   return (
     <>
       <button
@@ -23,7 +33,7 @@ export function Options({
         aria-label="Send settings"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
-        onClick={(event) => setAnchor(anchor ? undefined : event.currentTarget)}
+        onClick={toggle}
       >
         <svg
           width="18"
@@ -41,7 +51,7 @@ export function Options({
         <ChatPopup
           className="settings"
           anchor={anchor}
-          dismiss={() => setAnchor(undefined)}
+          dismiss={dismiss}
           aria-label="Send settings"
         >
           <h2>Send settings</h2>
@@ -49,7 +59,7 @@ export function Options({
             <input
               type="checkbox"
               checked={disabled}
-              onChange={(event) => onDisabledChange(event.target.checked)}
+              onChange={changeDisabled}
             />
             Disable input
           </label>
@@ -57,17 +67,11 @@ export function Options({
             <input
               type="checkbox"
               checked={rejectNext}
-              onChange={(event) => onRejectChange(event.target.checked)}
+              onChange={changeRejection}
             />
             Reject next message
           </label>
-          <button
-            type="button"
-            onClick={() => {
-              setAnchor(undefined);
-              anchor.focus();
-            }}
-          >
+          <button type="button" onClick={close}>
             Done
           </button>
         </ChatPopup>

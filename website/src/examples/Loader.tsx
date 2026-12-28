@@ -8,11 +8,10 @@ export default function Loading({
   variant?: Variant;
 }) {
   const compact = variant === 'compact';
+  const label = compact ? 'Loading earlier messages' : 'Loading messages';
+
   return (
-    <Loader
-      label={compact ? 'Loading earlier messages' : 'Loading messages'}
-      compact={compact}
-    >
+    <Loader label={label} compact={compact}>
       {variant === 'custom' ? <strong>Restoring conversation…</strong> : null}
     </Loader>
   );

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import { chatAccents, type ChatAccent, type ChatTheme } from '@reglyph/chats';
 import { Icon } from '../Icon/Icon';
 
@@ -30,6 +30,62 @@ export function Toolbar({
   onPreview,
 }: ToolbarProps) {
   const { theme, accent, radius, timestamps, receipts } = appearance;
+
+  function renderTheme(mode: ChatTheme) {
+    function chooseTheme() {
+      onChange({ ...appearance, theme: mode });
+    }
+
+    return (
+      <button
+        type="button"
+        key={mode}
+        aria-pressed={mode === theme}
+        onClick={chooseTheme}
+      >
+        <Icon name={mode === 'light' ? 'sun' : 'moon'} />
+        {mode === 'light' ? 'Light' : 'Dark'}
+      </button>
+    );
+  }
+
+  function renderAccent(color: ChatAccent) {
+    function chooseAccent() {
+      onChange({ ...appearance, accent: color });
+    }
+
+    const label = color[0].toUpperCase() + color.slice(1);
+    return (
+      <button
+        type="button"
+        data-rg-accent={color}
+        key={color}
+        aria-label={label}
+        title={label}
+        aria-pressed={accent === color}
+        onClick={chooseAccent}
+      >
+        {accent === color && <Icon name="check" />}
+      </button>
+    );
+  }
+
+  function changeRadius(event: ChangeEvent<HTMLInputElement>) {
+    onChange({ ...appearance, radius: event.currentTarget.valueAsNumber });
+  }
+
+  function toggleTimestamps() {
+    onChange({ ...appearance, timestamps: !timestamps });
+  }
+
+  function toggleReceipts() {
+    onChange({ ...appearance, receipts: !receipts });
+  }
+
+  const themes = (['light', 'dark'] as const).map(renderTheme);
+  const colors = chatAccents.map(renderAccent);
+  const backgroundSize = `${(radius / 24) * 100}% 100%`;
+
   return (
     <div
       className="inspector"
@@ -63,40 +119,11 @@ export function Toolbar({
       <div className="controls">
         <div role="group" aria-label="Theme">
           <span className="caption">Theme</span>
-          <div className="themes">
-            {(['light', 'dark'] as const).map((mode) => (
-              <button
-                type="button"
-                key={mode}
-                aria-pressed={mode === theme}
-                onClick={() => onChange({ ...appearance, theme: mode })}
-              >
-                <Icon name={mode === 'light' ? 'sun' : 'moon'} />
-                {mode === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
-          </div>
+          <div className="themes">{themes}</div>
         </div>
         <div role="group" aria-label="Accent color">
           <span className="caption">Accent color</span>
-          <div className="palette">
-            {chatAccents.map((color) => {
-              const label = color[0].toUpperCase() + color.slice(1);
-              return (
-                <button
-                  type="button"
-                  data-rg-accent={color}
-                  key={color}
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={accent === color}
-                  onClick={() => onChange({ ...appearance, accent: color })}
-                >
-                  {accent === color && <Icon name="check" />}
-                </button>
-              );
-            })}
-          </div>
+          <div className="palette">{colors}</div>
         </div>
         <label className="radius">
           <span className="caption">
@@ -108,10 +135,8 @@ export function Toolbar({
             max="24"
             value={radius}
             aria-valuetext={`${radius} pixels`}
-            style={{ backgroundSize: `${(radius / 24) * 100}% 100%` }}
-            onChange={(event) =>
-              onChange({ ...appearance, radius: event.target.valueAsNumber })
-            }
+            style={{ backgroundSize }}
+            onChange={changeRadius}
           />
         </label>
         <div className="switches">
@@ -121,9 +146,7 @@ export function Toolbar({
               type="checkbox"
               role="switch"
               checked={timestamps}
-              onChange={() =>
-                onChange({ ...appearance, timestamps: !timestamps })
-              }
+              onChange={toggleTimestamps}
             />
           </label>
           <label>
@@ -132,7 +155,7 @@ export function Toolbar({
               type="checkbox"
               role="switch"
               checked={receipts}
-              onChange={() => onChange({ ...appearance, receipts: !receipts })}
+              onChange={toggleReceipts}
             />
           </label>
           {extraSwitches}

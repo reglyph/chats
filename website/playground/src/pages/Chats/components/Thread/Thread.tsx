@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { ChatContainer, ChatHeader, TypingIndicator } from '@reglyph/chats';
 import { Icon } from '../../../../components/Icon/Icon';
 import { Portrait } from '../Portrait/Portrait';
@@ -16,6 +17,12 @@ export function Thread({
   update,
   send,
 }: ThreadProps) {
+  const firstName = person.name.split(' ')[0];
+  const container = layout.thread({
+    theme: config.theme,
+    accent: config.accent,
+    radius: config.radius + 'px',
+  });
   const header = layout.header({
     heading: (
       <>
@@ -27,16 +34,16 @@ export function Thread({
     presence: <span data-presence={person.status}>{person.status}</span>,
     actions: <Actions person={person} update={update} />,
   });
+  function goBack(event: MouseEvent<HTMLButtonElement>) {
+    back(event.detail === 0);
+  }
+
   return (
     <ChatContainer
       theme={config.theme}
       accent={config.accent}
       aria-label={person.name}
-      {...layout.thread({
-        theme: config.theme,
-        accent: config.accent,
-        radius: config.radius + 'px',
-      })}
+      {...container}
       className="chat-detail"
       hidden={hidden}
     >
@@ -48,7 +55,7 @@ export function Thread({
               type="button"
               className="chats-back"
               aria-label="Back to chats"
-              onClick={back}
+              onClick={goBack}
             >
               <Icon name="back" size={22} />
             </button>
@@ -63,7 +70,7 @@ export function Thread({
       />
       {config.typing && person.typing && (
         <TypingIndicator>
-          {person.name.split(' ')[0]} is typing
+          {firstName} is typing
           <span className="typing-dots" aria-hidden="true">
             ...
           </span>

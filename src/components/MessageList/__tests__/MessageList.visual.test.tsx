@@ -1,6 +1,106 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { MessageList } from '../index';
 
+for (const virtualize of [false, true]) {
+  test(`manual history load focuses the log and shows the new page (virtualize = ${virtualize})`, async ({
+    mount,
+    page,
+  }) => {
+    const rows = Array.from({ length: 140 }, (_, i) => ({
+      id: String(i),
+      type: 'incoming' as const,
+      text: 'History row ' + i,
+      createdAt: '2026-03-04T20:30:00Z',
+    }));
+    let requests = 0;
+    const view = (messages: typeof rows, loadingOlder = false) => (
+      <MessageList
+        virtualize={virtualize}
+        messages={messages}
+        hasOlder
+        loadingOlder={loadingOlder}
+        onLoadOlder={() => {
+          requests++;
+        }}
+        style={{ width: 320, height: 320 }}
+      />
+    );
+    const initial = rows.slice(10);
+    const component = await mount(view(initial));
+    const log = page.getByRole('log');
+
+    await expect(log.locator('[data-message-id="139"]')).toBeInViewport();
+    const older = log.getByRole('button', { name: 'Load older messages' });
+
+    await older.focus();
+    await older.press('Enter');
+    await expect.poll(() => requests).toBe(1);
+    await component.update(view(initial, true));
+    await expect(log).toBeFocused();
+    await component.update(view(rows));
+    await expect(log.locator('[data-message-id="0"]')).toBeInViewport();
+    await expect(log).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await expect
+      .poll(() => log.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+    expect(requests).toBe(1);
+    await expect(
+      page.getByRole('button', { name: 'New messages' }),
+    ).toHaveCount(0);
+  });
+
+  test(`simultaneous older and incoming messages keep the unread shortcut (virtualize = ${virtualize})`, async ({
+    mount,
+    page,
+  }) => {
+    const rows = Array.from({ length: virtualize ? 192 : 34 }, (_, index) => ({
+      id: String(index),
+      type: 'incoming' as const,
+      text: 'Row ' + index,
+      createdAt: '2026-03-04T20:30:00Z',
+    }));
+    let unread = false;
+    const view = (messages: typeof rows, loadingOlder = false) => (
+      <MessageList
+        virtualize={virtualize}
+        messages={messages}
+        hasOlder
+        onLoadOlder={() => {}}
+        loadingOlder={loadingOlder}
+        onAnchorChange={(anchor) => {
+          unread = !!anchor?.hasNewMessages;
+        }}
+        style={{ width: 320, height: 320 }}
+      />
+    );
+    const initial = rows.slice(32);
+    const component = await mount(view(initial));
+    const log = page.getByRole('log');
+
+    await expect(
+      log.getByText(initial[initial.length - 1].text, { exact: true }),
+    ).toBeInViewport();
+    await log
+      .getByRole('button', { name: 'Load older messages' })
+      .press('Enter');
+    await component.update(view(initial, true));
+    await component.update(
+      view([...rows, { ...rows[0], id: 'new', text: 'New arrival' }]),
+    );
+    await expect(log.getByText('Row 0', { exact: true })).toBeInViewport();
+    const jump = page.getByRole('button', { name: 'New messages' });
+
+    await expect(jump).toBeVisible();
+    await expect.poll(() => unread).toBe(true);
+    await jump.click();
+    await expect(
+      log.getByText('New arrival', { exact: true }),
+    ).toBeInViewport();
+    await expect.poll(() => unread).toBe(false);
+  });
+}
+
 test('windowed history handles scrollbar jumps, focus, prepend and append', async ({
   mount,
   page,
@@ -23,6 +123,7 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
   const component = await mount(view(messages));
   const log = page.getByRole('log');
   const row = (id: number) => log.locator('[data-message-id="' + id + '"]');
+
   await expect(row(1023)).toBeInViewport();
   await expect(row(0)).toHaveCount(0);
   await log.evaluate((el) => {
@@ -32,9 +133,11 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
     .poll(() =>
       log.evaluate((el) => {
         const { top, bottom } = el.getBoundingClientRect();
+
         return Array.from(el.querySelectorAll('[data-message-id]')).some(
           (node) => {
             const box = node.getBoundingClientRect();
+
             return box.bottom > top && box.top < bottom;
           },
         );
@@ -46,11 +149,13 @@ test('windowed history handles scrollbar jumps, focus, prepend and append', asyn
   });
   await expect(row(0)).toBeInViewport();
   const reply = row(0).getByRole('button', { name: 'Reply' });
+
   await reply.focus();
   const older = Array.from({ length: 17 }, (_, i) => ({
     ...messages[i],
     id: 'older' + i,
   }));
+
   await component.update(view([...older, ...messages]));
   await expect(row(0)).toBeInViewport();
   await expect(reply).toBeFocused();
@@ -78,6 +183,7 @@ test('windowed history restores a saved anchor away from the latest page', async
     text: 'Hi',
     type: i % 2 ? ('incoming' as const) : ('outgoing' as const),
   }));
+
   await mount(
     <MessageList
       virtualize
@@ -87,6 +193,7 @@ test('windowed history restores a saved anchor away from the latest page', async
     />,
   );
   const target = page.locator('[data-message-id="145"]');
+
   await expect(target).toBeInViewport();
   await expect
     .poll(() =>
@@ -141,9 +248,11 @@ test('captionless albums leave recovery controls clickable at 320px', async ({
       onCheckHistory={(id) => events.push(id)}
     />,
   );
+
   await expect(log.locator('img')).toHaveCount(4);
   const retry = log.getByRole('button', { name: /Try sending/ });
   const check = log.getByRole('button', { name: /Check the conversation/ });
+
   await retry.click();
   await check.click();
   await retry.press('Enter');
@@ -178,6 +287,7 @@ test('MessageList reserves image space and keeps reply and file controls usable 
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   await page.route('**/route.svg', async (route) => {
     await held;
     await route.fulfill({
@@ -186,6 +296,7 @@ test('MessageList reserves image space and keeps reply and file controls usable 
     });
   });
   const actions: string[] = [];
+
   await mount(
     <MessageList
       style={{ width: 320, boxSizing: 'border-box' }}
@@ -225,8 +336,10 @@ test('MessageList reserves image space and keeps reply and file controls usable 
   );
   const log = page.getByRole('log');
   const preview = log.getByRole('img', { name: image.alt });
+
   await expect(preview).toBeVisible();
   const box = await preview.boundingBox();
+
   release();
   await preview.evaluate((img: HTMLImageElement) => img.decode());
   expect(await preview.boundingBox()).toEqual(box);

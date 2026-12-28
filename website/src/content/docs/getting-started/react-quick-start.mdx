@@ -1,68 +1,59 @@
 ---
 title: React quick start
-description: Render a chat, control the draft and append messages in React state.
+description: Send your first message in one tab, then connect a chat with replies to an HTTP endpoint.
 ---
 
+import { Code } from '@astrojs/starlight/components';
 import ComponentDemo from '../../../components/ComponentDemo';
+import localSource from '../../../examples/LocalChat.tsx?raw';
+import source from '../../../../../examples/tanstack-ws/QuickChat.tsx?raw';
 
-[Install the package](/getting-started/installation/) in your React app.
-
-```sh
-npm install @reglyph/chats
-```
+[Install @reglyph/chats](/getting-started/installation/) in a React 18 or 19 app.
+Already have an endpoint? [Skip to HTTP](#connect-your-backend).
 
 ## Create a conversation
 
-Save this as `Chat.tsx` and render `<Chat />` in a client component.
-The fixed height lets the message list scroll between the header and input.
+Save this as `LocalChat.tsx` and render `<LocalChat />`. Open the app on
+localhost or over HTTPS so the browser can generate message IDs. Type a
+note and press **Enter** to send it. Use **Shift+Enter** for a new line.
 
-```tsx title="Chat.tsx"
-import { useState } from 'react';
-import {
-  ChatContainer,
-  ChatHeader,
-  ChatInput,
-  MessageList,
-  type ChatMessage,
-} from '@reglyph/chats';
-import '@reglyph/chats/styles.css';
+<Code code={localSource.trim()} lang="tsx" title="LocalChat.tsx" />
 
-export function Chat() {
-  const [draft, setDraft] = useState('Hello!');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  return (
-    <ChatContainer aria-label="Support" style={{ height: 420 }}>
-      <ChatHeader heading="Support" />
-      <MessageList messages={messages} />
-      <ChatInput
-        value={draft}
-        onValueChange={setDraft}
-        onSend={({ text }) => {
-          const id = crypto.randomUUID();
-          const createdAt = new Date().toISOString();
-          setMessages((rows) => [
-            ...rows,
-            { id, type: 'outgoing', text, createdAt },
-          ]);
-          setDraft('');
-        }}
-      />
-    </ChatContainer>
-  );
-}
-```
-
-Press **Enter** to send or **Shift + Enter** to insert a line break.
-The example keeps messages in React state until you reload the page.
+`ChatInput` manages the draft and calls `sendMessage` when you send it.
+The `useLocalMessages` hook in this example keeps the notes in memory.
+Reloading the page clears them.
 
 ## Try it with sample messages
+
+Choose **Reply** on a message below and send a response. The preview
+keeps the original message with the reply. Try the light and dark variants
+or choose **Reset example** to start over.
 
 <ComponentDemo name="ChatContainer" client:visible />
 
 ## Connect your backend
 
-Keep message [IDs stable](/guides/message-history/) across confirmations and retries.
-Clear the draft when your app accepts the message. If it rejects the draft,
-return `false` from `onSend` and leave the text in place.
-See [API integration](/guides/connecting-your-api/) and [error handling](/guides/error-handling/).
+Save this as `Chat.tsx` and render `<Chat />`. The `useChatMessages` hook
+adds messages to this tab's history after the server saves them. Change
+`saveMessage` to use your own endpoint, or try the
+[local demo](/guides/connecting-your-api/#run-the-local-demo).
+
+<Code code={source.trim()} lang="tsx" title="Chat.tsx" />
+
+Press **Enter** to send `{ text }` to `POST /api/messages`. The server
+returns a [saved ChatMessage](/guides/connecting-your-api/#saved-messages)
+with an ID, timestamp and direction. Choose **Reply** on that message
+to include `replyToId` in the next request. Return the quote in `replyTo`.
+If your API only accepts text, set `withReplies={false}` on `MessageList`.
+
+`ChatInput` waits for `sendMessage` to finish before clearing the draft.
+If `saveMessage` throws, the text and reply stay in the composer for
+another attempt. To show your own [error](/guides/error-handling/),
+return `false` from `onSend`.
+
+## Next steps
+
+- [Store one draft per conversation](/guides/in-app-chat/) with `value` and `onValueChange`.
+- [Connect a query cache and live updates](/guides/connecting-your-api/) and merge confirmations by ID.
+- [Load older messages](/guides/message-history/) and consider virtualization for long histories.
+  Keep all rows mounted when they need to be available to browser search and assistive technology.

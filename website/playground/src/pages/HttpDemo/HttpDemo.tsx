@@ -3,15 +3,17 @@ export default function HttpDemo({ hidden }: { hidden: boolean }) {
     <section hidden={hidden} aria-label="HTTP setup">
       <h2>Run the HTTP demo locally</h2>
       <p>
-        To exchange messages between a visitor and an agent, start the{' '}
+        Start the{' '}
         <a
-          href="https://github.com/reglyph/landing/tree/develop/playground"
+          href="https://github.com/reglyph/chats/tree/master/examples/tanstack-ws"
           target="_blank"
           rel="noopener"
         >
-          standalone playground
+          local example
         </a>{' '}
-        with its local server. Follow the setup guide to open both views.
+        with <code>npm run demo</code> after installing the repository
+        dependencies. Send a message from the HTTP quick start and watch it
+        arrive in the agent view over WebSocket.
       </p>
       <a
         href="../../guides/connecting-your-api/#run-the-local-demo"

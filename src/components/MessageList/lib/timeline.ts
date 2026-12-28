@@ -45,6 +45,7 @@ export function timeline(
   // Reuse validated media and calendar days for immutable rows, including
   // after prepends and for histories larger than the clock's shared cache.
   const shift = Math.max(0, start);
+
   for (let i = 0; i < messages.length; i++) {
     const message = messages[i];
     const old = i - shift;
@@ -53,6 +54,7 @@ export function timeline(
       same && previous.trustedAttachmentOrigins === trustedAttachmentOrigins
         ? previous.rows[old]
         : visibleMessage(message, trustedAttachmentOrigins);
+
     rows.push(row);
     days.push(
       same && previous.dayKey === dayKey
@@ -60,6 +62,7 @@ export function timeline(
         : dayKey(row.createdAt),
     );
     ids.add(row.id);
+
     if (
       known &&
       !previous.loading &&
@@ -69,6 +72,7 @@ export function timeline(
     )
       added.push(row);
   }
+
   const arrivals = new Set(added.map((row) => row.id));
   const firstPageSize = props.virtualize
     ? (((previous?.firstPageSize ?? pageSize) - 1 + shift) % pageSize) + 1
@@ -80,6 +84,7 @@ export function timeline(
     arrivals,
     firstPageSize,
   );
+
   return {
     messages,
     ids,

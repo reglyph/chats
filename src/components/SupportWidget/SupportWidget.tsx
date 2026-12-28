@@ -43,22 +43,29 @@ export const SupportWidget = React.forwardRef<
     const panel = React.useRef<HTMLDivElement>(null);
     const panelId = React.useId();
     const wasOpen = React.useRef(false);
+
     React.useImperativeHandle(ref, () => root.current!, []);
     useWidgetViewport(root, open && !embedded);
 
     useLayout(() => {
+      const node = panel.current;
+
+      if (!node) return;
+
+      const active =
+        (node.getRootNode() as Document | ShadowRoot).activeElement ??
+        node.ownerDocument.activeElement;
+
       if (open) {
-        panel.current?.focus({ preventScroll: true });
-      } else if (wasOpen.current && panel.current) {
+        // A child such as ChatInput can already have claimed focus on open.
+        if (!node.contains(active)) node.focus({ preventScroll: true });
+      } else if (wasOpen.current) {
         // A host can minimize the widget after focus has moved to its own form.
-        const node = panel.current;
-        const active =
-          (node.getRootNode() as Document | ShadowRoot).activeElement ??
-          node.ownerDocument.activeElement;
         if (active === node.ownerDocument.body || node.contains(active)) {
           launcher.current?.focus({ preventScroll: true });
         }
       }
+
       wasOpen.current = open;
     }, [open]);
 
@@ -92,6 +99,7 @@ export const SupportWidget = React.forwardRef<
         data-rg-accent={accent}
         onKeyDown={(event) => {
           onKeyDown?.(event);
+
           if (
             !open ||
             event.defaultPrevented ||
@@ -101,6 +109,7 @@ export const SupportWidget = React.forwardRef<
             !event.currentTarget.contains(event.target as Node)
           )
             return;
+
           event.preventDefault();
           event.stopPropagation();
           onOpenChange(false);

@@ -7,6 +7,7 @@ import { ChatSidebar, type ChatSidebarProps } from '../index.js';
 
 function Sidebar(props: ChatSidebarProps) {
   const [query, setQuery] = useState('');
+
   return (
     <ChatContainer style={{ maxWidth: 320 }}>
       <ChatSidebar {...props}>

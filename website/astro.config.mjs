@@ -2,7 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
 import react from '@astrojs/react';
+import tableLabels from './scripts/table-labels.mjs';
 
 const fromRoot = (path) =>
   fileURLToPath(new URL('../' + path, import.meta.url));
@@ -10,12 +12,31 @@ const fromRoot = (path) =>
 export default defineConfig({
   site: process.env.DOCS_SITE,
   devToolbar: { enabled: false },
+  markdown: { processor: unified({ rehypePlugins: [tableLabels] }) },
   integrations: [
     react(),
     starlight({
       title: 'Reglyph Chats',
       description: 'Build a React chat with your own messages, styles and API.',
       favicon: '/spark.svg',
+      expressiveCode: {
+        // The router replaces the article, including any stylesheet linked
+        // inside it. Apply code and copy-button styles in the same frame.
+        emitExternalStylesheet: false,
+        themes: ['github-dark', 'github-light'],
+        useStarlightUiThemeColors: true,
+        styleOverrides: {
+          borderRadius: '0.75rem',
+          borderColor: 'var(--sl-color-hairline)',
+          frames: {
+            editorTabBarBackground: 'var(--sl-color-gray-6)',
+            editorActiveTabIndicatorTopColor: 'var(--docs-brand)',
+            terminalTitlebarBackground: 'var(--sl-color-gray-6)',
+            tooltipSuccessBackground: 'var(--sl-color-gray-1)',
+            tooltipSuccessForeground: 'var(--sl-color-black)',
+          },
+        },
+      },
       social: [
         {
           icon: 'github',
@@ -24,6 +45,7 @@ export default defineConfig({
         },
       ],
       components: {
+        Head: './src/components/Head.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         PageTitle: './src/components/PageTitle.astro',
         Hero: './src/components/Home.astro',
@@ -49,6 +71,7 @@ export default defineConfig({
             'guides/in-app-chat',
             'guides/support-widget',
             'guides/connecting-your-api',
+            'guides/api-reference',
             'guides/message-history',
             'guides/attachments',
             'guides/error-handling',
@@ -63,6 +86,7 @@ export default defineConfig({
           items: [
             'customization/themes',
             'customization/css-variables',
+            'customization/shadcn',
             'customization/custom-components',
             'customization/unstyled-mode',
           ],

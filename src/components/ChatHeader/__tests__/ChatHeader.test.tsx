@@ -6,6 +6,7 @@ import { ChatHeader } from '../index.js';
 it('keeps the host heading level and interactive actions', () => {
   const close = vi.fn();
   const ref = createRef<HTMLElement>();
+
   render(
     <ChatHeader
       ref={ref}

@@ -6,6 +6,7 @@ import { Message } from '../../Message/index.js';
 it('shares the compound implementation and forwards the ref and class name', () => {
   expect(Message.Body).toBe(MessageBody);
   const ref = createRef<HTMLDivElement>();
+
   render(
     <MessageBody ref={ref} className="custom">
       Hello

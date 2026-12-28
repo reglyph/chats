@@ -6,6 +6,7 @@ import { message } from '../../shared/bem/blocks/message.js';
 export const MessageTime = React.forwardRef<HTMLTimeElement, MessageTimeProps>(
   ({ className, dateTime, children, title, ...rest }, ref) => {
     const { clock } = useChatSettings();
+
     return (
       <time
         {...rest}

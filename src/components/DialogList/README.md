@@ -7,11 +7,13 @@ Lists selectable conversations and handles loading, empty, filtered and error st
 ```tsx
 import { DialogList } from '@reglyph/chats';
 
+const filtered = query.trim().length > 0;
+
 <DialogList
   items={matches}
   activeId={activeId}
   onSelect={openConversation}
-  filtered={Boolean(query.trim())}
+  filtered={filtered}
 />;
 ```
 
@@ -29,19 +31,22 @@ in that layout. Standalone lists scroll on the `ul`.
 Keep the supplied selection handler and active state when adding a badge.
 
 ```tsx
-import { DialogCard, DialogList } from '@reglyph/chats';
+import {
+  DialogCard,
+  DialogList,
+  type DialogCardRenderProps,
+} from '@reglyph/chats';
+
+function renderCard({ cardProps, item, defaultNode }: DialogCardRenderProps) {
+  if (!pinned.has(item.id)) return defaultNode;
+  return <DialogCard {...cardProps} badge="Pinned" />;
+}
 
 <DialogList
   items={items}
   activeId={activeId}
   onSelect={select}
-  renderCard={({ cardProps, item, defaultNode }) =>
-    pinned.has(item.id) ? (
-      <DialogCard {...cardProps} badge="Pinned" />
-    ) : (
-      defaultNode
-    )
-  }
+  renderCard={renderCard}
 />;
 ```
 
@@ -53,6 +58,7 @@ The ref and native attributes go to `<ul>`. Each [DialogSummary](../DialogCard/R
 | --------------- | --------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
 | `items`         | `readonly DialogSummary[]`                    | **Required**                | Visible conversations in display order.                            |
 | `withScrollbar` | `boolean`                                     | Inherited, otherwise `true` | Show the [overlay scrollbar](../ChatScrollbar/README.md) on hover. |
+| `style`         | `ChatScrollbarProps['style']`                 | —                           | Native styles and `--rg-*` variables on the list.                  |
 | `activeId`      | `string`                                      | —                           | ID of the selected conversation.                                   |
 | `onSelect`      | `(id: string) => void`                        | **Required**                | Receives the conversation ID.                                      |
 | `filtered`      | `boolean`                                     | `false`                     | Switches empty text to “No matches”.                               |

@@ -8,28 +8,53 @@ import orderSource from '../../../../playground/src/components/OrderCard/OrderCa
 
 Open **Support** in the [playground](/playground/) and look for **Order #2481**. The product card replaces the text inside one bubble. The message list still renders the timestamp and handles grouping.
 
+## Anatomy of a conversation
+
+A [ChatContainer](/components/chat-container/) arranges a header, history
+and composer. It connects the history's reply actions to the composer.
+Start with the smallest part you need to change.
+
+```tsx
+<ChatContainer aria-label="Orders" height={420}>
+  <ChatHeader heading="Orders" />
+  <MessageList messages={messages} />
+  <ChatInput onSend={sendMessage} />
+</ChatContainer>
+```
+
+- For colors, spacing and shape, start with [themes](/customization/themes/)
+  and [CSS variables](/customization/css-variables/). Check both themes.
+- To change a single part, use its render callback. Return `defaultNode`
+  wherever the default behavior fits.
+- To observe or cancel a reply, use `onBeforeReply`. Use `onReply` when
+  your app owns selection, the server ID and cancellation. See
+  [controlled replies](/components/message-list/#replies-and-attachments).
+
 ## Replace the message body
 
 Use `renderBody` on [MessageList](/components/message-list/) to render the card for a specific message ID. Return `defaultNode` for all other messages. Keep a useful text description in the message because the list announces incoming messages using `message.text`.
 
 ```tsx title="OrderHistory.tsx"
-import { MessageList, type ChatMessage } from '@reglyph/chats';
-import { OrderCard } from './OrderCard';
+import {
+  MessageList,
+  type ChatMessage,
+  type MessageRenderProps,
+} from '@reglyph/chats';
+import { OrderCard } from './OrderCard.js';
 
 export function OrderHistory({ messages }: { messages: ChatMessage[] }) {
   return (
     <MessageList
       aria-label="Order history"
       messages={messages}
-      renderBody={({ message, defaultNode }) =>
-        message.id === 'order' ? (
-          <OrderCard label={message.text} />
-        ) : (
-          defaultNode
-        )
-      }
+      renderBody={renderOrder}
     />
   );
+}
+
+function renderOrder({ message, defaultNode }: MessageRenderProps) {
+  if (message.id !== 'order') return defaultNode;
+  return <OrderCard label={message.text} />;
 }
 ```
 
@@ -63,20 +88,30 @@ The card is a regular React component. Add these rules to your app stylesheet to
 | `renderState` | Loading, empty, error or older history content. Keep a retry action where appropriate. |
 | `renderMessage` | The whole message inside its keyed row. A full replacement needs its own accessible status and actions. |
 
+When replacing a whole message, check how the user opens a quote, replies,
+retries a failed send and identifies the sender, time and status. Keep
+the provided button props on any custom reply control. Try **Alt+↑**,
+**Enter** and **Escape** from the composer and listen for the sender and
+text of a new message with a screen reader.
+
 ## Replace the send button
 
 To change the default icon into text, spread `buttonProps` onto a native button. This preserves its ref, accessible label, disabled state and click handler. Use `sendLabel` for both the visible and accessible names.
 
 ```tsx
+import { ChatInput, type SendButtonRenderProps } from '@reglyph/chats';
+
+function renderSendButton({ buttonProps }: SendButtonRenderProps) {
+  return <button {...buttonProps}>{buttonProps['aria-label']}</button>;
+}
+
 <ChatInput
-  value={draft}
-  onValueChange={setDraft}
   onSend={handleSend}
   sendLabel="Reply"
-  renderSendButton={({ buttonProps }) => (
-    <button {...buttonProps}>{buttonProps['aria-label']}</button>
-  )}
-/>
+  renderSendButton={renderSendButton}
+/>;
 ```
 
-See [ChatInput](/components/chat-input/) for the draft and keyboard behavior. The [unstyled example](/customization/unstyled-mode/) combines a custom button with a full message replacement.
+Tab to the button, submit once and check that a pending send disables it.
+Keep a visible focus indicator. See [ChatInput](/components/chat-input/) for
+the draft and keyboard behavior. The [unstyled example](/customization/unstyled-mode/) combines a custom button with a full message replacement.

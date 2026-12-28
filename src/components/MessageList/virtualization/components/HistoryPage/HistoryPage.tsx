@@ -27,8 +27,10 @@ export function HistoryPage({
   const [focused, setFocused] = React.useState(false);
   const mounted = pinned || focused || height === null;
   const previous = React.useRef(mounted);
+
   useLayout(() => {
     if (previous.current === mounted) return;
+
     previous.current = mounted;
     onResize();
   }, [mounted, onResize]);

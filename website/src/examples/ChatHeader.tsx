@@ -9,12 +9,16 @@ export default function Contact({
 }) {
   const name =
     variant === 'narrow' ? 'Alexandra Rivera-Kensington' : 'Taylor Reed';
+  const minimal = variant === 'minimal';
+  const subtitle = minimal ? null : 'Support';
+  const maxWidth = variant === 'narrow' ? 240 : undefined;
+
   return (
     <ChatHeader
       heading={name}
-      subtitle={variant === 'minimal' ? null : 'Support'}
-      avatar={variant !== 'minimal' && <Avatar decorative name={name} />}
-      style={{ maxWidth: variant === 'narrow' ? 240 : undefined }}
+      subtitle={subtitle}
+      avatar={!minimal && <Avatar decorative name={name} />}
+      style={{ maxWidth }}
     />
   );
 }

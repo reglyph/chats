@@ -9,37 +9,42 @@ be typing the next message.
 
 ## Keep rejected drafts editable
 
-Return `false` from `onSend` when your queue rejects a message. Leave the
-controlled text unchanged and pass an `error` to [ChatInput](/components/chat-input/).
+Return `false` from `onSend` when your queue rejects a message. Pass an
+`error` to [ChatInput](/components/chat-input/). The composer keeps its draft
+and calls `onValueChange` when the user edits it.
 
-```tsx
+```tsx title="Composer.tsx"
 import { useState } from 'react';
 import { ChatInput, type SendPayload } from '@reglyph/chats';
 
 type Props = { commit: (payload: SendPayload) => boolean };
 
 export function Composer({ commit }: Props) {
-  const [text, setText] = useState('');
-  const [error, setError] = useState('');
+  const { error, clearError, sendMessage } = useMessageQueue(commit);
 
   return (
-    <ChatInput
-      value={text}
-      error={error}
-      onValueChange={(value) => {
-        setText(value);
-        setError('');
-      }}
-      onSend={(payload) => {
-        if (!commit(payload)) {
-          setError('Could not queue this message. Try again.');
-          return false;
-        }
-        setText('');
-        setError('');
-      }}
-    />
+    <ChatInput error={error} onValueChange={clearError} onSend={sendMessage} />
   );
+}
+
+function useMessageQueue(commit: Props['commit']) {
+  const [error, setError] = useState('');
+
+  function clearError() {
+    setError('');
+  }
+
+  function sendMessage(payload: SendPayload) {
+    if (!commit(payload)) {
+      setError('Could not queue this message. Try again.');
+      return false;
+    }
+
+    clearError();
+    return true;
+  }
+
+  return { error, clearError, sendMessage };
 }
 ```
 
@@ -65,13 +70,22 @@ response arrives and update its status to `sent`, `delivered` or `seen`.
 
 ## Simulate a lost confirmation
 
-1. Start the [local HTTP demo](/guides/connecting-your-api/#run-the-local-demo).
-   Enable **Pause polling** and set **Next send** to **Drop after saving**.
-2. Send a message, type a new draft and select **Retry**. Resume polling.
-   The server recognizes the original request key, so each viewer sees
-   one copy and your next draft stays intact.
-3. Turn off **Idempotent sends**. This starts a new session and clears
-   drafts. Pause polling, select **Drop after saving** again and send a
-   fresh message.
-4. This time the row shows **Confirmation pending**. Select **Check history**
-   to find the saved record. Reposting could create a second copy.
+After [setting up the local demo](/guides/connecting-your-api/#run-the-local-demo),
+run the recovery test from the repository root. It opens Chromium and starts
+its own server on an available port.
+
+```sh
+npm exec -- playwright install chromium
+npm --prefix examples/tanstack-ws test
+```
+
+The [test](https://github.com/reglyph/chats/blob/master/examples/tanstack-ws/test.mjs)
+first simulates a history outage on an open WebSocket and checks that
+**Retry** restores the history. It then drops a WebSocket receipt after
+the server saves a message. The matching
+broadcast confirms the write. It then drops both frames. The customer retains
+the draft and quote until a retry with the same operation key returns the
+original receipt. A later intentional send with identical text gets a new key.
+
+The HTTP quick start demonstrates a confirmed rejection. For an uncertain
+write, check history or use a server-side idempotency key before retrying.

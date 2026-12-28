@@ -1,39 +1,13 @@
 import * as React from 'react';
 import { BodyRenderer } from '../../contexts/BodyRendererContext.js';
-import { messageList } from '../../message-list/message-list.js';
 import { Message } from '../../../Message/index.js';
 import { MessageAttachments } from '../MessageAttachments/MessageAttachments.js';
 import { QuotePreview } from '../QuotePreview/QuotePreview.js';
-import { ReplyButton } from '../ReplyButton/ReplyButton.js';
-import { message as bubble } from '../../../../shared/bem/blocks/message.js';
-
-import type {
-  ChatMessage,
-  MessageListLabels,
-  MessageListProps,
-} from '../../types/common.js';
-
-export type Renderers = Pick<
-  MessageListProps,
-  | 'renderReplyButton'
-  | 'renderAttachment'
-  | 'renderQuote'
-  | 'renderMessage'
-  | 'renderMeta'
-  | 'renderAvatar'
-  | 'formatTime'
-  | 'formatFileSize'
-  | 'onRetry'
-  | 'onCheckHistory'
-  | 'onReply'
-  | 'canReply'
-  | 'onOpenQuote'
-> & {
-  labels: Required<MessageListLabels>;
-  skipReplies: boolean;
-  formatTime: NonNullable<MessageListProps['formatTime']>;
-  formatFileSize: NonNullable<MessageListProps['formatFileSize']>;
-};
+import { replyable } from '../../hooks/useReplies.js';
+import type { ChatMessage } from '../../types/common.js';
+import type { Renderers } from '../../types/renderers.js';
+import { HistoryMeta } from './HistoryMeta.js';
+import { DeliveryActions } from './DeliveryActions.js';
 
 interface RowProps {
   message: ChatMessage;
@@ -49,22 +23,21 @@ export const HistoryRow = React.memo(function HistoryRow({
   const bodyId = React.useId();
   const {
     labels,
-    renderReplyButton,
     renderAttachment,
     renderQuote,
     renderMessage,
     renderMeta,
     formatTime,
     formatFileSize,
-    onRetry,
-    onCheckHistory,
-    onReply,
-    canReply,
     onOpenQuote,
   } = options;
-  function quotePreview(message: ChatMessage) {
+  const { type, author, text, createdAt, delivery } = message;
+
+  function quotePreview() {
     const quote = message.replyTo;
+
     if (!quote) return null;
+
     const defaultNode = (
       <QuotePreview
         quote={quote}
@@ -73,47 +46,15 @@ export const HistoryRow = React.memo(function HistoryRow({
         unavailable={labels.quoteUnavailable}
       />
     );
+
     return renderQuote
       ? renderQuote({ message, quote, defaultNode })
       : defaultNode;
   }
 
-  function replyButton(message: ChatMessage) {
-    const { id, type, delivery } = message;
-    if (
-      !onReply ||
-      type === 'system' ||
-      message.unavailable ||
-      delivery === 'sending' ||
-      delivery === 'failed' ||
-      delivery === 'unknown' ||
-      canReply?.(message) === false
-    )
-      return null;
-
-    const buttonProps = {
-      'type': 'button' as const,
-      'data-rg-reply': '',
-      'tabIndex': options.skipReplies ? -1 : undefined,
-      'className': bubble('reply'),
-      'title': labels.reply,
-      'aria-label': labels.reply,
-      'aria-describedby': message.text ? bodyId : undefined,
-      'onClick': () => onReply(id),
-    };
-    const defaultNode = <ReplyButton {...buttonProps} />;
-    return renderReplyButton
-      ? renderReplyButton({ message, buttonProps, defaultNode })
-      : defaultNode;
-  }
-
-  const { id, type, author, text, createdAt, delivery } = message;
-  const canRetry =
-    (delivery === 'failed' && message.retryable !== false) ||
-    (delivery === 'unknown' && message.retryable === true);
-  const reply = replyButton(message);
+  const formatted = type !== 'system' && formatTime(createdAt);
   const time = type !== 'system' && (
-    <Message.Time dateTime={createdAt}>{formatTime(createdAt)}</Message.Time>
+    <Message.Time dateTime={createdAt}>{formatted}</Message.Time>
   );
   const defaultMeta = delivery ? (
     <>
@@ -129,7 +70,7 @@ export const HistoryRow = React.memo(function HistoryRow({
   const defaultNode = (
     <Message type={type} part="message">
       {first && author && <Message.Sender name={author.name} />}
-      {quotePreview(message)}
+      {quotePreview()}
       {(message.attachment || !!message.attachments?.length) && (
         <MessageAttachments
           message={message}
@@ -138,7 +79,7 @@ export const HistoryRow = React.memo(function HistoryRow({
           render={renderAttachment}
         />
       )}
-      <Message.Body id={reply && text ? bodyId : undefined}>
+      <Message.Body id={text.trim() && replyable(message) ? bodyId : undefined}>
         {message.unavailable ? (
           labels.messageUnavailable
         ) : (
@@ -149,29 +90,16 @@ export const HistoryRow = React.memo(function HistoryRow({
           </BodyRenderer.Consumer>
         )}
       </Message.Body>
-      {((meta != null && meta !== false) || reply) && (
-        <Message.Meta>
-          {meta}
-          {reply}
-        </Message.Meta>
-      )}
-      {canRetry && onRetry && (
-        <button
-          type="button"
-          className={messageList('action')}
-          onClick={() => onRetry(id)}
-        >
-          {labels.retry}
-        </button>
-      )}
-      {delivery === 'unknown' && onCheckHistory && (
-        <button
-          type="button"
-          className={messageList('action')}
-          onClick={() => onCheckHistory(id)}
-        >
-          {labels.check}
-        </button>
+      <HistoryMeta
+        message={message}
+        options={options}
+        bodyId={bodyId}
+        formatted={formatted}
+      >
+        {meta}
+      </HistoryMeta>
+      {(delivery === 'failed' || delivery === 'unknown') && (
+        <DeliveryActions message={message} options={options} />
       )}
     </Message>
   );

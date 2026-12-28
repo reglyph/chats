@@ -3,6 +3,7 @@ import { message } from '../../../../../../shared/bem/blocks/message.js';
 
 export function Download({ file, label }: { file: Attachment; label: string }) {
   if (!file.url) return null;
+
   return (
     <a
       className={message('download')}

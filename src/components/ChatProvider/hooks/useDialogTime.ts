@@ -6,6 +6,7 @@ import { useChatSettings } from './useChatSettings.js';
 export function useDialogTime() {
   const { clock } = useChatSettings();
   const today = useToday(true);
+
   return React.useCallback(
     (iso: string) =>
       clock.day(iso) === today ? clock.time(iso) : clock.date(iso),

@@ -23,10 +23,12 @@ it('skips overlapping polls and only notifies subscribers of changes', async () 
   const inbox = new Inbox({ dialogs });
   const notify = vi.fn();
   const unsubscribe = inbox.subscribe(notify);
+
   expect(inbox.getSnapshot()).toEqual({ loading: true, items: [] });
   await inbox.refresh();
   const initial = inbox.getSnapshot();
   const polling = inbox.poll();
+
   await inbox.poll();
   expect(dialogs).toHaveBeenCalledTimes(2);
   pending.resolve([{ ...first }, { ...second }]);
@@ -53,12 +55,16 @@ it.each(['response', 'failure'])(
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce([read]);
     const inbox = new Inbox({ dialogs });
+
     await inbox.refresh();
     const poll = inbox.poll();
+
     await inbox.refresh();
     expect(dialogs.mock.calls[1][0].signal.aborted).toBe(true);
+
     if (outcome === 'response') pending.resolve([first]);
     else pending.reject(expired);
+
     await poll;
     expect(inbox.getSnapshot()).toEqual({ items: [read], loading: false });
   },
@@ -71,6 +77,7 @@ it('retains the last good list on a transient failure until manual retry', async
     .mockRejectedValueOnce(new Error('private response'))
     .mockResolvedValueOnce([first]);
   const inbox = new Inbox({ dialogs });
+
   await inbox.refresh();
   await inbox.poll();
   expect(inbox.getSnapshot()).toEqual({
@@ -93,8 +100,10 @@ it('drops revoked previews even when an older response or a transient error arri
     .mockRejectedValueOnce(new Error())
     .mockResolvedValue([first, second]);
   const inbox = new Inbox({ dialogs });
+
   await inbox.refresh();
   const request = inbox.poll();
+
   inbox.revoke(first.id);
   expect(inbox.getSnapshot().items).toEqual([second]);
   pending.resolve([{ ...first, preview: 'Revoked' }, second]);
@@ -116,6 +125,7 @@ it('clears previews on session expiry and waits for a new session', async () => 
     .mockRejectedValueOnce(expired)
     .mockResolvedValueOnce([second]);
   const inbox = new Inbox({ dialogs });
+
   await inbox.refresh();
   await inbox.poll();
   await inbox.refresh();
@@ -143,14 +153,17 @@ it('preserves rows when paused and clears them on disposal despite late response
     dispose: vi.fn(),
   };
   const inbox = new Inbox(adapter);
+
   await inbox.refresh();
   const polling = inbox.poll();
+
   inbox.cancel();
   expect(adapter.dialogs.mock.calls[1][0].signal.aborted).toBe(true);
   paused.resolve([]);
   await polling;
   expect(inbox.getSnapshot().items).toEqual([first]);
   const resumed = inbox.refresh();
+
   inbox.dispose();
   expect(adapter.dialogs.mock.calls[2][0].signal.aborted).toBe(true);
   expect(inbox.getSnapshot().items).toEqual([]);

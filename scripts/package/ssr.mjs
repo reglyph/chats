@@ -10,12 +10,13 @@ import {
 } from '@reglyph/chats';
 
 const html = renderToStaticMarkup(createElement(Image, { alt: 'Support' }));
+
 assert.match(html, /<img\b[^>]*alt="Support"/);
 
 const chat = renderToStaticMarkup(
   createElement(
     ChatContainer,
-    { theme: 'dark' },
+    { theme: 'dark', height: 420, conversationId: 'orders' },
     createElement(ChatHeader, { heading: 'Orders' }),
     createElement(MessageList, {
       messages: [
@@ -29,13 +30,15 @@ const chat = renderToStaticMarkup(
       ],
     }),
     createElement(ChatInput, {
-      value: 'Thanks',
-      onValueChange() {},
+      defaultValue: 'Thanks',
       onSend() {},
     }),
   ),
 );
+
 assert.match(chat, /Orders/);
+assert.match(chat, /height:420px/);
+assert.doesNotMatch(chat, /conversationid/i);
 assert.match(chat, /Your order is ready/);
 assert.match(chat, /<time\b[^>]*datetime="2026-01-02T03:04:00\.000Z"/i);
 assert.match(chat, /<textarea\b[^>]*>Thanks<\/textarea>/);

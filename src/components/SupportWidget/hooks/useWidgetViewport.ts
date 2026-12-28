@@ -12,21 +12,26 @@ export function useWidgetViewport(
     const node = root.current;
     const view = node?.ownerDocument.defaultView;
     const viewport = view?.visualViewport;
+
     if (!active || !node || !view || !viewport) return;
+
     const resize = () => {
       const bottom = Math.max(
         0,
         view.innerHeight - viewport.offsetTop - viewport.height,
       );
+
       node.style.setProperty(
         '--rg-widget-viewport-height',
         `${viewport.height}px`,
       );
       node.style.setProperty('--rg-widget-viewport-bottom', `${bottom}px`);
     };
+
     resize();
     viewport.addEventListener('resize', resize);
     viewport.addEventListener('scroll', resize);
+
     return () => {
       viewport.removeEventListener('resize', resize);
       viewport.removeEventListener('scroll', resize);

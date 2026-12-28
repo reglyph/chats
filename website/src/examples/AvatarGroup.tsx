@@ -5,8 +5,10 @@ export default function Team({
 }: {
   variant?: 'team' | 'overflow';
 }) {
+  const limit = variant === 'team' ? 3 : 2;
+
   return (
-    <AvatarGroup limit={variant === 'team' ? 3 : 2}>
+    <AvatarGroup limit={limit}>
       <Avatar name="Sam Reed" />
       <Avatar name="Alex Kim" />
       <Avatar name="Mia Lee" />

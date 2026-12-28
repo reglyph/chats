@@ -12,6 +12,13 @@
     background: transparent;
     color: inherit;
 
+    @media (pointer: coarse) {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      margin-block: -8px;
+      margin-inline-end: -6px;
+    }
+
     &:dir(rtl) svg {
       transform: scaleX(-1);
     }

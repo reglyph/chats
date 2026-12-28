@@ -6,9 +6,11 @@ for (const theme of ['light', 'dark'] as const) {
     const component = await mount(
       <Conversation
         theme={theme}
+        withReplies={false}
         style={{ '--rg-font-family-sans': '"DejaVu Sans", sans-serif' }}
       />,
     );
+
     await expect(component).toHaveScreenshot(`chat-${theme}.png`);
   });
 }

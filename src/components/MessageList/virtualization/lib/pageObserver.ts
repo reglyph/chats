@@ -6,11 +6,14 @@ type Update = (entry?: IntersectionObserverEntry) => void;
 export function createPageObserver() {
   const entries = new Map<Element, Update>();
   let observer: IntersectionObserver | undefined;
+
   return (node: HTMLElement, update: Update) => {
     if (typeof IntersectionObserver === 'undefined') {
       update();
+
       return;
     }
+
     observer ??= new IntersectionObserver(
       (changes) => {
         for (const entry of changes) entries.get(entry.target)?.(entry);
@@ -19,9 +22,11 @@ export function createPageObserver() {
     );
     entries.set(node, update);
     observer.observe(node);
+
     return () => {
       entries.delete(node);
       observer?.unobserve(node);
+
       if (!entries.size) {
         observer?.disconnect();
         observer = undefined;

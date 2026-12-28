@@ -9,6 +9,7 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
   const result = await page.evaluate(async () => {
     const registry = window.ReglyphChats!;
     const widgetId = 'store';
+
     registry.get(widgetId)!.destroy();
 
     const intervals = new Set<number>();
@@ -17,25 +18,36 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
     const events: EventTarget = document;
     const start = timers.setInterval.bind(window);
     const stop = timers.clearInterval.bind(window);
+
     timers.setInterval = (callback, delay, ...args) => {
       const id = start(callback, delay, ...args);
+
       intervals.add(id);
+
       return id;
     };
+
     timers.clearInterval = (id) => {
       if (id !== undefined) intervals.delete(id);
+
       stop(id);
     };
+
     const add = events.addEventListener.bind(document);
     const remove = events.removeEventListener.bind(document);
+
     events.addEventListener = (name, handler, options) => {
       if (handler && name === 'visibilitychange') listeners.add(handler);
+
       add(name, handler, options);
     };
+
     events.removeEventListener = (name, handler, options) => {
       if (handler && name === 'visibilitychange') listeners.delete(handler);
+
       remove(name, handler, options);
     };
+
     const frame = () => new Promise(requestAnimationFrame);
     const signals: AbortSignal[] = [];
     let disposed = 0;
@@ -47,6 +59,7 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
       idempotentSend: false,
       async openSession({ signal }) {
         signals.push(signal);
+
         return { viewerId: 'old', dialogId: 'a' };
       },
       async history() {
@@ -55,6 +68,7 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
       async changes({ signal }) {
         signals.push(signal);
         await delayed;
+
         return {
           after: '1',
           items: [
@@ -79,16 +93,22 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
 
     for (let i = 0; i < 20; i++) {
       const handle = registry.mount({ widgetId, adapter });
+
       if (registry.mount({ widgetId, adapter }) !== handle)
         throw new Error('Duplicate root');
+
       handle.open();
       handle.open();
+
       while (signals.length < 2 * (i + 1)) await frame();
+
       if (!intervals.size || !listeners.size)
         throw new Error('No live subscription');
+
       handle.close();
       handle.destroy();
       handle.destroy();
+
       if (
         document.querySelector('[data-rg-widget]') ||
         registry.get(widgetId) ||
@@ -97,6 +117,7 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
       )
         throw new Error('Instance leaked');
     }
+
     const clean = signals.every((signal) => signal.aborted);
     const resumed = registry.mount({
       widgetId,
@@ -110,12 +131,15 @@ test('20 SPA cycles abort pending work, release timers and ignore stale results 
         },
       },
     });
+
     resumed.open();
     await frame();
     finish();
     await frame();
+
     return { clean, disposed, signals: signals.length };
   });
+
   expect(result).toEqual({ clean: true, disposed: 20, signals: 40 });
   await expect(page.getByText('No messages yet')).toBeVisible();
   await expect(chat(page).rows).toHaveCount(0);
@@ -129,6 +153,7 @@ test('same ID after logout cannot inherit a pending upload, quote or draft', asy
   await page.goto('/plain-html/');
   await page.evaluate(() => {
     const registry = window.ReglyphChats!;
+
     registry.get('store')!.destroy();
     const adapter: SupportAdapter = {
       idempotentSend: true,
@@ -177,9 +202,11 @@ test('same ID after logout cannot inherit a pending upload, quote or draft', asy
         });
       },
     };
+
     registry.mount({ widgetId: 'store', adapter }).open();
   });
   const visitor = chat(page);
+
   await expect(visitor.log.getByText('<b>Private</b>')).toBeVisible();
   await expect(visitor.log.locator('b, a, img')).toHaveCount(0);
   await visitor.log.getByRole('button', { name: 'Reply' }).click();
@@ -192,6 +219,7 @@ test('same ID after logout cannot inherit a pending upload, quote or draft', asy
   await expect(page.getByText('Uploading…')).toBeVisible();
   await page.evaluate(() => {
     const registry = window.ReglyphChats!;
+
     registry.get('store')!.destroy();
     registry.mount({ widgetId: 'store', api: '/support' }).open();
   });

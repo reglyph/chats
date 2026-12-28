@@ -12,6 +12,7 @@ export function npm(cwd, ...args) {
     (process.platform === 'win32'
       ? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
       : undefined);
+
   return execFileSync(
     cli ? process.execPath : 'npm',
     cli ? [cli, ...args] : args,
@@ -26,9 +27,13 @@ export function npm(cwd, ...args) {
 // CI tests the exact archive from the build job. Local tests pack dist on demand.
 export function testArchive(directory) {
   const source = process.env.REGLYPH_ARCHIVE;
+
   if (!source) return pack(directory);
+
   const filename = basename(source);
+
   copyFileSync(source, join(directory, filename));
+
   return filename;
 }
 
@@ -46,9 +51,12 @@ export function pack(directory) {
     ),
   );
   const paths = archive.files.map((file) => file.path);
+
   assert.deepEqual(archive.bundled, [], 'No bundled npm dependencies');
   const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json')));
+
   assert.deepEqual(Object.keys(dependencies), ['@bem-react/classname']);
+
   for (const name of [
     'chats.js',
     'index.d.ts',
@@ -59,6 +67,7 @@ export function pack(directory) {
   ]) {
     assert(paths.includes('dist/' + name), 'Missing ' + name);
   }
+
   assert.doesNotMatch(
     readFileSync(join(root, 'dist/widget.js'), 'utf8'),
     /Bearer demo-|X-Demo-|demoPolicy|\/alt\/dialogs|VITE_API_URL/,
@@ -68,6 +77,7 @@ export function pack(directory) {
     paths.filter((file) => file.endsWith('.css')),
     ['dist/styles.css'],
   );
+
   for (const file of paths) {
     if (file.endsWith('.js') && file !== 'dist/widget.js') {
       assert.doesNotMatch(
@@ -76,6 +86,7 @@ export function pack(directory) {
         'Keep the transport out of ' + file,
       );
     }
+
     assert.match(
       file,
       /^(package\.json|README\.md|LICENSE|dist\/THIRD_PARTY_NOTICES\.txt|dist\/.+\.(js|css|d\.ts))$/,
@@ -85,5 +96,6 @@ export function pack(directory) {
       /__tests__|__stories__|__snapshots__|\.test\.|\.stories\.|\/integration\/|\/examples\/|\/playground\/|\/demo\//,
     );
   }
+
   return archive.filename;
 }

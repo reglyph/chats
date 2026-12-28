@@ -16,6 +16,7 @@ export function validateFile(file: File, policy: FilePolicy) {
     );
   if (!policy.accept.includes(file.type))
     return 'Unsupported file type. Choose another file.';
+
   return undefined;
 }
 
@@ -26,5 +27,6 @@ export function uploadError(error: AdapterError) {
   if (error.code === 'FILE_TOO_LARGE') return 'File too large for this server.';
   if (error.scope === 'resource') return 'This file is unavailable.';
   if (error.retryable) return 'Upload failed. Try again or remove the file.';
+
   return 'Upload rejected. Check the file format and size.';
 }

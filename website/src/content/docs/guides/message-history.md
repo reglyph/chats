@@ -17,7 +17,7 @@ the default. The example uses Berlin time for timestamps and day boundaries.
 ```tsx
 import { ChatContainer, MessageList } from '@reglyph/chats';
 
-<ChatContainer locale="de-DE" timeZone="Europe/Berlin" style={{ height: 420 }}>
+<ChatContainer locale="de-DE" timeZone="Europe/Berlin" height={420}>
   <MessageList messages={messages} dateSeparators="date" />
 </ChatContainer>;
 ```
@@ -56,9 +56,13 @@ leaves the current page readable.
    pages. If the request fails, set `olderError` to pause automatic loading.
    Leave `onLoadOlder` in place for manual retries.
 
-The list uses the first visible row and its offset to preserve the reader's
-place. For custom image renderers, reserve space with `width` and `height`
-so images loading above the viewport cause fewer layout changes.
+When scrolling triggers a load, the first visible row and its offset
+preserve the reading position. Choosing **Load older messages** moves
+focus into the log and shows the start of the new page. Moving focus
+elsewhere or scrolling while the request runs cancels that jump.
+
+For custom image renderers, reserve space with `width` and `height` so
+images loading above the viewport cause fewer layout changes.
 
 ## Keep polling independent
 
@@ -74,14 +78,31 @@ The list follows new arrivals within 48 CSS pixels of the bottom. Farther
 up, readers see **New messages** and can jump to the latest row. Sending
 a message also returns them to the bottom.
 
-Use `onAtEndChange` to track whether the reader has reached the end.
+Use `onAtEndChange` to track whether the scroll position is within 1 CSS
+pixel of the bottom. The last row may be visible before that point.
 Also check the active conversation, tab visibility and panel visibility
 before sending a read receipt. Repeat the check when the tab becomes
 visible again, even if the scroll position stayed the same.
 
+If you queue a receipt behind a pending request, check that the target
+message is still available before sending it. Keep failures tied to the
+message ID. Clear the error and retry action when a newer revision marks
+that message as `seen`. If the failed request finishes after the update,
+keep the confirmed status. A later visible message can advance the marker
+even if the previous receipt failed. The
+[standalone widget](/html-widget/http-api/#load-and-update-history) handles
+this automatically.
+
 ## Check the behavior
 
-In the [local demo](/guides/connecting-your-api/#run-the-local-demo),
-scroll up in the visitor window until a second page loads. Have the agent
-send a message. The visitor's position should stay put until they choose
-**New messages**.
+1. In the [MessageList example](/components/message-list/), choose
+   **history**, then **Load older messages**. The first page gains a
+   **Welcome back!** row. The history keeps keyboard focus.
+2. In [Performance](/demos/playground/?view=performance), scroll into
+   the middle of the history and switch virtualization on and off.
+   Check that the same part of the conversation stays visible.
+3. In the [two-way demo](/guides/connecting-your-api/#run-the-local-demo),
+   send enough messages to fill the panel. Scroll up in the customer
+   view, then send a message from the agent. The customer should see
+   **New messages** without losing their place. This demo keeps a single
+   window of the last 200 messages in memory.

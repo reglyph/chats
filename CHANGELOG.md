@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.20.0
+
+- `ChatInput` manages its draft when `value` is omitted. Set initial text with
+  `defaultValue` or control the draft with `value` and `onValueChange`. The draft survives
+  failed requests. Async handlers can resolve to a server receipt.
+  A form reset restores the default text and clears local files and the
+  built-in reply. Edits made immediately after the reset survive. The
+  composer ignores resets while a send is pending.
+- `MessageList` and `ChatInput` in a shared `ChatContainer` support replies by
+  default. The send payload includes `replyToId` for the selected row. Set
+  `withReplies={false}` to opt out. Custom `onReply(id)` handlers own the
+  selection. Use `onBeforeReply(id, event)` to observe or cancel an action.
+- `ChatContainer` accepts `height` and a `conversationId` that resets local state
+  when switching threads.
+- A rejected send or an unsuccessful native fetch response preserves the
+  draft and reply. Duplicate upload IDs identify the file to remove.
+  TypeScript checks for missing change handlers on controlled inputs,
+  including wrappers using `ComponentProps<typeof ChatInput>`.
+- Equivalent ISO representations of an original message's timestamp now
+  keep the selected quote. Reply descriptions include sender and time.
+  New message announcements include the sender when available.
+- Loading an older page with the keyboard keeps focus inside the history.
+  The empty composer hints at Alt+↑ when there is room.
+- On session expiry the standalone widget can restore unsent text and a
+  reply ID once the same viewer regains access to the same conversation.
+  A reply selected before any text was typed also survives reconnection.
+  Files must be attached again. Reopening and retrying preserve keyboard
+  access to the panel.
+- Short support panels keep the send action visible with a long reply and
+  multiple files. Touch screens have a larger reply target.
+- The [local demo](https://github.com/reglyph/chats/tree/master/examples/tanstack-ws)
+  runs the README's HTTP component and a two-way TanStack Query chat over
+  WebSocket. A [shadcn/ui example](https://github.com/reglyph/chats/tree/master/examples/shadcn)
+  uses the app's button styles and theme variables.
+- The standalone widget skips queued read receipts for removed messages.
+  A failed receipt no longer blocks read updates for later visible messages.
+  A `seen` update for the same message clears the error and retry action.
+- Protected documents load on request. Image previews load when visible.
+  The widget limits simultaneous transfers and releases old cached files.
+  Selected files take priority over queued previews. Hidden previews wait
+  until visible again, and withdrawing the last message that references
+  a file cancels its download.
+- Keyboard focus stays in the widget while a file loads and moves to
+  **Open** or **Retry download** unless the visitor moved focus elsewhere.
+- If a service rejects a reply with attachments, the widget distinguishes
+  an unavailable quote from a rejected file. For an ambiguous response,
+  **Edit message** restores both so you can choose what to remove.
+- The HTTP adapter accepts parameters such as `charset=utf-8` on supported
+  download types.
+- React `SupportWidget` preserves the focus of a child `ChatInput` on open
+  and reopen.
+
 ## 0.19.1
 
 - `ChatInput` supports `autoFocus` when a conversation opens or reopens.

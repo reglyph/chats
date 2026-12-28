@@ -31,17 +31,17 @@ Each part forwards its ref and native attributes. The parts also have named expo
 
 ### Message.Sender
 
-| Prop   | Type                       | Default      | Description                              |
-| ------ | -------------------------- | ------------ | ---------------------------------------- |
-| `name` | `string`                   | **Required** | Author’s display name inside a `<span>`. |
-| `dir`  | `"auto" \| "ltr" \| "rtl"` | `"auto"`     | Text direction for the name.             |
+| Prop   | Type     | Default      | Description                              |
+| ------ | -------- | ------------ | ---------------------------------------- |
+| `name` | `string` | **Required** | Author’s display name inside a `<span>`. |
+| `dir`  | `string` | `"auto"`     | Use `auto`, `ltr` or `rtl` for the name. |
 
 ### Message.Body
 
-| Prop       | Type                       | Default  | Description                              |
-| ---------- | -------------------------- | -------- | ---------------------------------------- |
-| `children` | `ReactNode`                | —        | Text or custom content inside a `<div>`. |
-| `dir`      | `"auto" \| "ltr" \| "rtl"` | `"auto"` | Text direction for the content.          |
+| Prop       | Type        | Default  | Description                                 |
+| ---------- | ----------- | -------- | ------------------------------------------- |
+| `children` | `ReactNode` | —        | Text or custom content inside a `<div>`.    |
+| `dir`      | `string`    | `"auto"` | Use `auto`, `ltr` or `rtl` for the content. |
 
 ### Message.Meta
 

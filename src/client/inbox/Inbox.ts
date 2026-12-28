@@ -15,6 +15,7 @@ function unchanged(items: DialogSummary[], previous: DialogSummary[]) {
     items.length === previous.length &&
     items.every((item, index) => {
       const old = previous[index];
+
       return (
         item.id === old.id &&
         item.title === old.title &&
@@ -37,6 +38,7 @@ function failure(cause: unknown): AdapterError {
     'retryable' in cause
   )
     return cause as AdapterError;
+
   return { scope: 'operation', code: 'REQUEST_FAILED', retryable: true };
 }
 
@@ -51,6 +53,7 @@ export class Inbox {
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
+
     return () => this.listeners.delete(listener);
   };
 
@@ -70,6 +73,7 @@ export class Inbox {
   revoke(id: string) {
     this.revoked.add(id);
     const items = this.snapshot.items.filter((item) => item.id !== id);
+
     if (items.length !== this.snapshot.items.length)
       this.publish({ ...this.snapshot, items });
   }
@@ -82,27 +86,34 @@ export class Inbox {
 
   async poll() {
     if (this.request || this.snapshot.loading || this.snapshot.error) return;
+
     await this.refresh();
   }
 
   /** A read receipt or new event invalidates any older list in flight. */
   async refresh() {
     if (this.snapshot.error?.scope === 'session') return;
+
     this.cancel();
     const request = (this.request = new AbortController());
     const previous = this.snapshot;
     let items: DialogSummary[];
     let error: AdapterError | undefined;
+
     try {
       items = await this.adapter.dialogs({ signal: request.signal });
     } catch (cause) {
       if (request.signal.aborted) return;
+
       error = failure(cause);
       items = error.scope === 'operation' ? previous.items : [];
     }
+
     if (request.signal.aborted) return;
+
     this.request = undefined;
     items = items.filter((item) => !this.revoked.has(item.id));
+
     if (
       !previous.loading &&
       !previous.error &&
@@ -110,6 +121,7 @@ export class Inbox {
       unchanged(items, previous.items)
     )
       return;
+
     this.publish({ items, loading: false, error });
   }
 }

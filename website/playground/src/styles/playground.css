@@ -14,7 +14,8 @@
   }
 }
 body {
-  --brand: #ff3f42;
+  --brand: #00c3ff;
+  --rg-status-online: var(--brand);
   --line: #313131;
   --dim: #aaa;
   --mono: 'JetBrains Mono', monospace;
@@ -312,8 +313,8 @@ body::before {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #54d89a;
-  box-shadow: 0 0 0 4px #54d89a15;
+  background: var(--rg-status-online);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 10%, transparent);
 }
 .preview-bar button {
   padding-inline: 10px;
@@ -433,7 +434,7 @@ body::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #48c481;
+  background: var(--rg-status-online);
 }
 .options {
   width: 38px;
@@ -641,6 +642,7 @@ body::before {
   background: var(--brand);
 }
 .switches input:checked::before {
+  background: #00131a;
   transform: translateX(16px);
 }
 .inspector .custom-link {

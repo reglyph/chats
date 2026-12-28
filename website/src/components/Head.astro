@@ -1,0 +1,10 @@
+---
+import StarlightHead from '@astrojs/starlight/components/Head.astro';
+import { ClientRouter } from 'astro:transitions';
+import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+---
+
+<StarlightHead />
+<link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
+<ClientRouter fallback="swap" />
+<script src="../navigation.ts"></script>

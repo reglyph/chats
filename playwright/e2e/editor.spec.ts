@@ -4,6 +4,7 @@ function chat(page: Page, name: 'Support' | 'Direct chat' = 'Support') {
   const section = page.getByRole('region', { name, exact: true });
   // Scope assertions to the rendered conversation, since the editor also shows its text.
   const preview = section.locator('[data-rg-theme]');
+
   return {
     preview,
     log: preview.getByRole('log'),
@@ -16,6 +17,7 @@ function chat(page: Page, name: 'Support' | 'Direct chat' = 'Support') {
         name: file === 'Chat.jsx' ? 'JSX editor' : 'JSON editor',
         exact: true,
       });
+
       await editor.click();
       await page.keyboard.press('Control+a');
       await page.keyboard.insertText(source);
@@ -38,11 +40,56 @@ const message = {
   createdAt: '2026-03-15T12:15:00Z',
 };
 
+test('accepts a self-managed composer and keeps the selected quote in local history', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const support = chat(page);
+  const example = `<ChatContainer height={420} conversationId="sample">
+    <MessageList messages={messages} withReplies />
+    <ChatInput defaultValue="Received" onSend={sendMessage} />
+  </ChatContainer>`;
+
+  await support.edit('messages.json', JSON.stringify([message]));
+  await support.edit('Chat.jsx', example);
+  await expect(support.draft).toHaveValue('Received');
+  await expect(support.preview).toHaveCSS('height', '420px');
+  await support.log.getByRole('button', { name: 'Reply' }).click();
+  await expect(support.draft).toBeFocused();
+  await support.draft.press('Enter');
+  await expect(support.draft).toHaveValue('');
+  await expect(
+    support.log.getByText(message.text, { exact: true }),
+  ).toHaveCount(2);
+  await support.edit(
+    'Chat.jsx',
+    example
+      .replace('height={420}', 'height="50vh"')
+      .replace('withReplies', 'withReplies={false}')
+      .replace('defaultValue="Received" ', ''),
+  );
+  await expect(support.log.getByRole('button', { name: 'Reply' })).toHaveCount(
+    0,
+  );
+  await expect(support.error).toBeHidden();
+  await support.edit(
+    'Chat.jsx',
+    example.replace('defaultValue="Received"', 'value={draft}'),
+  );
+  await expect(support.error).toContainText('onValueChange');
+  await support.edit(
+    'Chat.jsx',
+    example.replace('height={420}', 'height="url(unknown)"'),
+  );
+  await expect(support.error).toBeVisible();
+});
+
 test('live JSX keeps the last working preview and its conversation through a syntax error', async ({
   page,
 }) => {
   await page.goto('/');
   const support = chat(page);
+
   await support.draft.fill('Where is my order?');
   await support.draft.press('Enter');
   await support.draft.fill('Keep this draft');
@@ -69,6 +116,7 @@ test('editing history preserves new messages and drafts, and Restore example res
 }) => {
   await page.goto('/');
   const support = chat(page);
+
   await support.edit('Chat.jsx', layout('Shipment status'));
   await expect(support.preview.getByText('Shipment status')).toBeVisible();
   await support.draft.fill('Can you leave it outside?');
@@ -98,6 +146,7 @@ test('history rejects duplicate and reserved IDs and accepts corrections', async
 }) => {
   await page.goto('/');
   const support = chat(page);
+
   for (const invalid of [[message, message], [{ ...message, id: 'local-1' }]]) {
     await support.edit('messages.json', JSON.stringify(invalid));
     await expect(support.error).toBeVisible();
@@ -111,6 +160,35 @@ test('history rejects duplicate and reserved IDs and accepts corrections', async
   }
 });
 
+test('the editor keeps the last history on unsupported fields and formats message time', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const support = chat(page);
+
+  await support.edit('messages.json', JSON.stringify([message]));
+  await expect(support.log.getByText(message.text)).toBeVisible();
+  await support.edit(
+    'messages.json',
+    JSON.stringify([{ ...message, text: 'Hidden', unavailable: true }]),
+  );
+  await expect(support.error).toContainText('unsupported field');
+  await expect(support.log.getByText(message.text)).toBeVisible();
+  await expect(support.log.getByText('Hidden')).toHaveCount(0);
+  await support.edit('messages.json', JSON.stringify([message]));
+  await support.edit(
+    'Chat.jsx',
+    layout('Support').replace(
+      'heading="Support"',
+      'heading="Support" subtitle={<Message.Time dateTime="2026-03-15T12:15:00Z" />}',
+    ),
+  );
+  await expect(support.error).toBeHidden();
+  await expect(
+    support.preview.locator('header time, .rg-chat-header time'),
+  ).toHaveText('12:15');
+});
+
 test('Compare keeps JSX, history and validation errors local to each chat', async ({
   page,
 }) => {
@@ -118,6 +196,7 @@ test('Compare keeps JSX, history and validation errors local to each chat', asyn
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   const support = chat(page);
   const direct = chat(page, 'Direct chat');
+
   await support.edit('Chat.jsx', layout('Order tracking'));
   await direct.edit('Chat.jsx', layout('Skating plans'));
   await support.edit('messages.json', JSON.stringify([message]));
@@ -143,6 +222,7 @@ test('the JSX editor rejects arbitrary JavaScript expressions', async ({
     'heading="Original"',
     'heading={"changed".toUpperCase()}',
   );
+
   await support.edit('Chat.jsx', expression);
   await expect(support.error).toBeVisible();
   await expect(support.preview.getByText('Mia Chen')).toBeVisible();
@@ -156,6 +236,7 @@ test('long editor lines and preview content fit a 320px page', async ({
   await page.goto('/');
   const support = chat(page);
   const text = 'A'.repeat(500);
+
   await support.edit('Chat.jsx', layout('Mobile view'));
   await expect(support.preview.getByText('Mobile view')).toBeVisible();
   await expect
@@ -179,6 +260,7 @@ test('side by side keeps the preview in view and Escape then Tab leaves the edit
   const support = chat(page);
   const split = page.getByRole('button', { name: 'Side by side' });
   const editor = page.getByRole('textbox', { name: 'JSX editor' });
+
   await expect(editor.locator('.token-type').first()).toHaveText(
     'ChatContainer',
   );
@@ -188,6 +270,7 @@ test('side by side keeps the preview in view and Escape then Tab leaves the edit
   await expect(editor).toBeInViewport();
   const panel = await support.preview.boundingBox();
   const pane = await editor.boundingBox();
+
   expect(pane!.x).toBeGreaterThan(panel!.x + panel!.width);
 
   const styled = layout('Custom palette').replace(
@@ -195,6 +278,7 @@ test('side by side keeps the preview in view and Escape then Tab leaves the edit
     `<ChatContainer theme="dark" style={{ '--rg-accent': '#8edbaa' }}>
     {/* Custom color */}`,
   );
+
   await support.edit('Chat.jsx', styled);
   await expect(support.preview).toHaveAttribute('data-rg-theme', 'dark');
   await expect(
@@ -212,6 +296,7 @@ test('invalid file indicators persist across tabs until a correction or restore'
 }) => {
   await page.goto('/');
   const support = chat(page);
+
   await support.edit('Chat.jsx', '<ChatContainer theme={window} />');
   await expect(support.error).toContainText('Line 1, column');
   await support.edit(

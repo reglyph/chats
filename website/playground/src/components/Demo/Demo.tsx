@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import {
-  createLocalAttachment,
-  type ChatMessage,
-  type SendPayload,
+import { useState } from 'react';
+import type {
+  ChatMessage,
+  MessageRenderProps,
+  SendButtonRenderProps,
+  SendPayload,
 } from '@reglyph/chats';
 import { Conversation } from '../Conversation/Conversation';
 import { OrderCard } from '../OrderCard/OrderCard';
 import type { Appearance } from '../Toolbar/Toolbar';
+import { useLocalMessage } from '../../data/localMessage';
 import { personal, shop } from '../../data/data';
 import { Options } from '../Options/Options';
 import { useExample } from '../../features/editor/hooks/useExample';
@@ -56,36 +58,34 @@ export function Demo({
     support,
     history,
   );
-  const [sent, setSent] = useState<ChatMessage[]>([]);
-  const [disabled, setDisabled] = useState(false);
-  const [rejectNext, setRejectNext] = useState(false);
-  const title = support ? 'Support' : 'Direct chat';
-
-  const [urls] = useState(() => new Set<string>());
-  useEffect(
-    () => () => urls.forEach((url) => URL.revokeObjectURL(url)),
-    [urls],
+  const { rows, commit, rejectNext, setRejectNext } = useDemoMessages(
+    messages,
+    heading,
   );
+  const [disabled, setDisabled] = useState(false);
+  const title = support ? 'Support' : 'Direct chat';
+  const sendButton = support ? renderSendButton : undefined;
 
-  function commit({ text, files }: SendPayload) {
-    if (rejectNext) {
-      setRejectNext(false);
-      return false;
-    }
-    const createdAt = new Date().toISOString();
-    const attachments = files?.map(createLocalAttachment);
-    attachments?.forEach((file) => urls.add(file.url));
-    setSent((rows) => [
-      ...rows,
-      {
-        id: `local-${rows.length}`,
-        type: 'outgoing',
-        createdAt,
-        text,
-        attachments,
-      },
-    ]);
-    return true;
+  function resetAppearance() {
+    setAppearance(defaults);
+  }
+
+  function renderBody({ message, defaultNode }: MessageRenderProps) {
+    if (!support || message.id !== 'order') return defaultNode;
+    return <OrderCard label={message.text} />;
+  }
+
+  function renderMeta({ message, defaultNode }: MessageRenderProps) {
+    const showReceipt = receipts && message.type === 'outgoing';
+    if (!showReceipt) return timestamps ? defaultNode : null;
+    const local = message.id.startsWith('local-');
+
+    return (
+      <>
+        {timestamps && defaultNode}
+        <Receipt local={local} />
+      </>
+    );
   }
 
   return (
@@ -97,7 +97,7 @@ export function Demo({
       apply={apply}
       appearance={appearance}
       onChange={setAppearance}
-      onReset={() => setAppearance(defaults)}
+      onReset={resetAppearance}
     >
       <div className="canvas">
         <Conversation
@@ -114,49 +114,54 @@ export function Demo({
               onRejectChange={setRejectNext}
             />
           }
-          messages={[...messages, ...sent]}
-          renderBody={({ message, defaultNode }) =>
-            support && message.id === 'order' ? (
-              <OrderCard label={message.text} />
-            ) : (
-              defaultNode
-            )
-          }
-          renderMeta={({ message, defaultNode }) => {
-            const showReceipt = receipts && message.type === 'outgoing';
-            if (!showReceipt) return timestamps ? defaultNode : null;
-            return (
-              <>
-                {timestamps && defaultNode}
-                <Receipt local={message.id.startsWith('local-')} />
-              </>
-            );
-          }}
-          renderSendButton={
-            support
-              ? ({ buttonProps }) => (
-                  <button {...buttonProps}>
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      fill="none"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 20V4m-7 7 7-7 7 7" />
-                    </svg>
-                  </button>
-                )
-              : undefined
-          }
+          messages={rows}
+          renderBody={renderBody}
+          renderMeta={renderMeta}
+          renderSendButton={sendButton}
           disabled={disabled}
           commit={commit}
         />
       </div>
     </Workspace>
+  );
+}
+
+function useDemoMessages(history: readonly ChatMessage[], heading: string) {
+  const createMessage = useLocalMessage();
+  const [sent, setSent] = useState<ChatMessage[]>([]);
+  const [rejectNext, setRejectNext] = useState(false);
+  const rows = [...history, ...sent];
+
+  function commit(payload: SendPayload) {
+    if (rejectNext) {
+      setRejectNext(false);
+      return false;
+    }
+
+    const message = createMessage(payload, rows, heading);
+    setSent((current) => [...current, message]);
+    return true;
+  }
+
+  return { rows, commit, rejectNext, setRejectNext };
+}
+
+function renderSendButton({ buttonProps }: SendButtonRenderProps) {
+  return (
+    <button {...buttonProps}>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        fill="none"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 20V4m-7 7 7-7 7 7" />
+      </svg>
+    </button>
   );
 }

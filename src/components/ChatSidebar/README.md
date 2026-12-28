@@ -30,8 +30,10 @@ search field and skips the individual results. From search, ↓ moves to the
 first available result, ↑ to the last and Enter opens the first. Moving
 focus preserves the current conversation until you activate a result.
 Escape returns from a card to search. Press Escape again to clear the query.
-When search is absent, disabled, hidden or removed from the tab order,
-the cards keep their native keyboard behavior.
+To keep the cards in the tab order when search is unavailable, unmount
+`Search` or pass `disabled`, `hidden` or `tabIndex={-1}` directly to it.
+Hiding just the field with CSS or a hidden ancestor, or disabling a parent
+`fieldset`, can leave the cards skipped even though the field is unreachable.
 
 ## API Reference
 

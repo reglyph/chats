@@ -61,6 +61,33 @@ function checkReference(name, body, types) {
     throw new Error('Missing declarations for ' + [...props].join(', '));
 }
 
+// Follow re-exports so a new public helper or type needs a place in the index.
+function checkExportIndex(markdown) {
+  const entry = resolve(root, 'src/index.ts');
+  const program = ts.createProgram([entry], {
+    module: ts.ModuleKind.NodeNext,
+    jsx: ts.JsxEmit.ReactJSX,
+    types: [],
+    noEmit: true,
+  });
+  const checker = program.getTypeChecker();
+  const symbol = checker.getSymbolAtLocation(program.getSourceFile(entry));
+  const names = checker.getExportsOfModule(symbol).map((item) => item.name);
+  const missing = names.filter(
+    (name) =>
+      !markdown.includes('[' + name + ']') &&
+      !markdown.includes('`' + name + '`') &&
+      !markdown.includes('`' + name + '('),
+  );
+  if (missing.length)
+    throw new Error('Add to guides/api-reference.md: ' + missing.join(', '));
+  console.log('Checked ' + names.length + ' public exports.');
+}
+
+checkExportIndex(
+  await read('website/src/content/docs/guides/api-reference.md'),
+);
+
 const home = await read('README.md');
 const components = home.matchAll(
   /^\|\s*\[(\w+)\]\(([^)]+\/components\/[^)]+)\)\s*\|/gm,

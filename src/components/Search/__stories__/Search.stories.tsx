@@ -5,16 +5,15 @@ import { Search, type SearchProps } from '../index.js';
 
 function Example(props: SearchProps) {
   const [value, setValue] = useState(props.value);
+
+  function changeValue(next: string) {
+    props.onValueChange(next);
+    setValue(next);
+  }
+
   return (
     <div style={{ maxInlineSize: 320 }}>
-      <Search
-        {...props}
-        value={value}
-        onValueChange={(next) => {
-          props.onValueChange(next);
-          setValue(next);
-        }}
-      />
+      <Search {...props} value={value} onValueChange={changeValue} />
     </div>
   );
 }

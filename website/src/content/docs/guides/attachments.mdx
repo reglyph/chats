@@ -18,16 +18,10 @@ Use the paperclip to pick photos and documents together. You can also paste a sc
 Set `withAttachments` on [ChatInput](/components/chat-input/#files). The built-in picker accepts up to ten nonempty files of 10 MiB each by default. A custom `filePolicy` replaces these limits. Include `maxFiles` to keep a limit on the number of files. Selection alone makes no network requests.
 
 ```tsx
-<ChatInput
-  withAttachments
-  value={text}
-  onValueChange={setText}
-  onSend={({ text, files = [] }) => {
-    if (!enqueue(text, files)) return false;
-    setText('');
-  }}
-/>
+<ChatInput withAttachments onSend={enqueue} />
 ```
+
+The `enqueue` handler receives the [send payload](/components/chat-input/#what-onsend-receives), including the original `files` and any `replyToId`. Return the upload Promise to keep the draft until the request succeeds. Use `FormData` for the file bytes. JSON alone loses the file contents.
 
 Use `files.map(createLocalAttachment)` from `@reglyph/chats` to create local previews for a message. Revoke each `url` when you discard the message. For a shared conversation, store files on your server and use its attachment descriptors.
 
@@ -38,15 +32,15 @@ Pass `attachments` and `onFilesSelect` to manage uploads in your app. The compos
 ```tsx
 import { ChatInput } from '@reglyph/chats';
 
+const policy = {
+  accept: ['image/png', 'image/jpeg', 'application/pdf'],
+  maxBytes: 10 * 1024 * 1024,
+  maxFiles: 10,
+};
+
 <ChatInput
   withAttachments
-  value={text}
-  onValueChange={setText}
-  filePolicy={{
-    accept: ['image/png', 'image/jpeg', 'application/pdf'],
-    maxBytes: 10 * 1024 * 1024,
-    maxFiles: 10,
-  }}
+  filePolicy={policy}
   onFilesSelect={startUploads}
   attachments={draftFiles}
   onRetryUpload={retry}
@@ -57,7 +51,7 @@ import { ChatInput } from '@reglyph/chats';
 
 ## Upload states
 
-Update the corresponding item in `attachments` as each request progresses. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index.
+Update the corresponding item in `attachments` as each request progresses. Each ready attachment needs a unique `file.id`. If your server reuses an ID for identical content, remove the duplicate or give each attachment its own ID. The composer identifies the duplicate with `labels.duplicateFile` and blocks sending until it is resolved. When all are ready, `onSend` receives the ordered `attachmentIds`. Retry and remove callbacks receive the zero-based index. Clear the controlled array after accepting the message.
 
 ```ts
 updateDraftFile(index, { state: 'uploading', name: file.name });
@@ -82,7 +76,21 @@ const receipt: Attachment = {
 };
 ```
 
-Use a relative URL or a local blob URL. Allow external HTTPS origins through `trustedAttachmentOrigins`. Revoke temporary URLs when the preview is removed.
+Relative paths and blob URLs work by default. For **any** absolute HTTPS URL,
+pass its exact origin in `trustedAttachmentOrigins` to both `ChatInput` and
+`MessageList`. This includes absolute links to your own site. Use
+`https://files.example.org` without a path or trailing slash. Revoke temporary
+blob URLs when the preview is removed.
+
+## Choosing a file policy
+
+| Integration | Accepted types and limits |
+| --- | --- |
+| React local picker | `accept` supports MIME types, patterns such as `image/*`, and extensions such as `.pdf`. Use `['*/*']` for all types. An empty array is invalid. |
+| React controlled upload | Your handler validates type and size. `onFilesSelect` also gets the composer's count check. `onFileSelect` handles one replacement. |
+| [Standalone widget](/html-widget/http-api/#enable-attachments) | Supply exact, case-sensitive MIME types. Omitting `maxFiles` limits the widget to one file. HTTP file URLs are ignored. A [custom adapter](/html-widget/javascript-api/#connect-a-custom-api) can return a relative or blob URL, or omit it and implement `download`. |
+
+Validate every upload on the server.
 
 ## API Reference
 
@@ -97,4 +105,4 @@ Use a relative URL or a local blob URL. Allow external HTTPS origins through `tr
 | `url`  | `string`            | —            | Authorized preview or download URL.      |
 | `alt`  | `string`            | File name    | Alternative text for a message image.    |
 
-See [ChatInput file props](/components/chat-input/#files) for upload actions and [MessageList rendering](/components/message-list/#custom-rendering) to replace a card. Try both upload formats in the [local HTTP demo](/guides/connecting-your-api/#run-the-local-demo).
+See [ChatInput file props](/components/chat-input/#files) for upload actions and [MessageList rendering](/components/message-list/#custom-rendering) to replace a card. See the [upload contract](/html-widget/http-api/) for the standalone widget.

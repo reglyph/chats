@@ -5,6 +5,7 @@ import { ChatPopup } from '../index.js';
 it('allows a nested control to consume Escape before returning focus to the anchor', () => {
   const anchor = render(<button>Actions</button>).getByRole('button');
   const dismiss = vi.fn();
+
   render(
     <ChatPopup anchor={anchor} dismiss={dismiss} aria-label="Actions">
       <input
@@ -14,6 +15,7 @@ it('allows a nested control to consume Escape before returning focus to the anch
     </ChatPopup>,
   );
   const panel = screen.getByRole('dialog');
+
   expect(panel).toHaveFocus();
   fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
   fireEvent.keyDown(panel, { key: 'Escape', isComposing: true });
@@ -28,6 +30,7 @@ it('uses the latest callback for outside clicks and removes listeners on unmount
   const initial = vi.fn();
   const updated = vi.fn();
   const view = render(<ChatPopup anchor={anchor} dismiss={initial} />);
+
   view.rerender(<ChatPopup anchor={anchor} dismiss={updated} />);
   fireEvent.pointerDown(anchor);
   fireEvent.pointerDown(screen.getByRole('dialog'));

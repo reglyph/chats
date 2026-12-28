@@ -15,6 +15,7 @@ export function checkedAdapter(host: SupportAdapter): SupportAdapter {
     idempotentSend: host.idempotentSend,
     async openSession(input) {
       const session = object(await host.openSession(input));
+
       return {
         viewerId: field(session.viewerId),
         dialogId: field(session.dialogId),
@@ -23,6 +24,7 @@ export function checkedAdapter(host: SupportAdapter): SupportAdapter {
     },
     async history(input) {
       const page = object(await host.history(input));
+
       return {
         items: messages(page.items, 'custom'),
         before: page.before === null ? null : field(page.before),
@@ -31,6 +33,7 @@ export function checkedAdapter(host: SupportAdapter): SupportAdapter {
     },
     async changes(input) {
       const page = object(await host.changes(input));
+
       return {
         items: messages(page.items, 'custom'),
         after: field(page.after),
@@ -47,7 +50,9 @@ export function checkedAdapter(host: SupportAdapter): SupportAdapter {
       host.download &&
       (async (input) => {
         const blob = await host.download!(input);
+
         if (!(blob instanceof Blob) || !blob.size) invalid();
+
         return blob;
       }),
     read: host.read?.bind(host),

@@ -5,12 +5,16 @@ import { ChatContainer } from '../../ChatContainer/index.js';
 import { ChatSidebar } from '../../ChatSidebar/index.js';
 import { DialogCard } from '../../DialogCard/index.js';
 import { Search } from '../../Search/index.js';
-import { DialogList, type DialogListProps } from '../index.js';
+import {
+  DialogList,
+  type DialogListProps,
+  type DialogCardRenderProps,
+} from '../index.js';
 
 function Inbox(props: DialogListProps) {
-  const [activeId, setActiveId] = useState(props.activeId);
-  const [query, setQuery] = useState('');
-  const term = query.trim().toLowerCase();
+  const { query, setQuery, activeId, filtered, matches, select } =
+    useInbox(props);
+
   return (
     <ChatContainer theme="dark" style={{ maxWidth: 300 }}>
       <ChatSidebar>
@@ -18,18 +22,36 @@ function Inbox(props: DialogListProps) {
         <DialogList
           {...props}
           activeId={activeId}
-          filtered={Boolean(term)}
-          items={props.items.filter((item) =>
-            item.title.toLowerCase().includes(term),
-          )}
-          onSelect={(id) => {
-            setActiveId(id);
-            props.onSelect(id);
-          }}
+          filtered={filtered}
+          items={matches}
+          onSelect={select}
         />
       </ChatSidebar>
     </ChatContainer>
   );
+}
+
+function useInbox(props: DialogListProps) {
+  const [activeId, setActiveId] = useState(props.activeId);
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const matches = props.items.filter((item) =>
+    item.title.toLowerCase().includes(term),
+  );
+
+  function select(id: string) {
+    setActiveId(id);
+    props.onSelect(id);
+  }
+
+  return {
+    query,
+    setQuery,
+    activeId,
+    filtered: term.length > 0,
+    matches,
+    select,
+  };
 }
 
 const meta = {
@@ -77,15 +99,14 @@ export const FilterAndSelect: Story = {
   },
 };
 
+function renderCard({ cardProps, item, defaultNode }: DialogCardRenderProps) {
+  if (item.id !== 'a') return defaultNode;
+
+  return <DialogCard {...cardProps} badge="Pinned" />;
+}
+
 export const CustomCards: Story = {
-  args: {
-    renderCard: ({ cardProps, item, defaultNode }) =>
-      item.id === 'a' ? (
-        <DialogCard {...cardProps} badge="Pinned" />
-      ) : (
-        defaultNode
-      ),
-  },
+  args: { renderCard },
 };
 
 export const Error: Story = {

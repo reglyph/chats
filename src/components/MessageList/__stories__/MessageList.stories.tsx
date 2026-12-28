@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 import { ChatContainer } from '../../ChatContainer/index.js';
 import { TypingIndicator } from '../../TypingIndicator/index.js';
-import { MessageList } from '../index.js';
+import {
+  MessageList,
+  type ChatMessage,
+  type MessageRenderProps,
+} from '../index.js';
 
 const meta = {
   title: 'Components/MessageList',
@@ -42,54 +47,79 @@ export const Empty: Story = {
 };
 
 function HistoryExample() {
-  const [failed, setFailed] = useState(true);
-  const [older, setOlder] = useState(false);
+  const { messages, failed, hasOlder, loadOlder, retry } = useOrderHistory();
+
   return (
     <ChatContainer
       theme="dark"
       aria-label="Orders"
-      style={{ maxWidth: 380, height: 420 }}
+      height={420}
+      style={{ maxWidth: 380 }}
     >
       <MessageList
-        formatDay={(iso) => iso.slice(0, 10)}
-        messages={[
-          ...(older ? [meta.args.messages[1]] : []),
-          {
-            id: '3',
-            type: 'outgoing',
-            text: 'Order 42',
-            createdAt: '2026-01-03T08:26:00Z',
-            delivery: failed ? 'failed' : 'sent',
-          },
-        ]}
-        hasOlder={!older}
+        formatDay={formatDay}
+        messages={messages}
+        hasOlder={hasOlder}
         olderError="History unavailable."
-        onLoadOlder={() => setOlder(true)}
-        onRetry={() => setFailed(false)}
+        onLoadOlder={loadOlder}
+        onRetry={retry}
       />
       <TypingIndicator>{!failed && 'Alex is typing…'}</TypingIndicator>
     </ChatContainer>
   );
 }
 
+function formatDay(iso: string) {
+  return iso.slice(0, 10);
+}
+
+function useOrderHistory() {
+  const [failed, setFailed] = useState(true);
+  const [older, setOlder] = useState(false);
+  const messages: ChatMessage[] = [
+    ...(older ? [meta.args.messages[1]] : []),
+    {
+      ...meta.args.messages[2],
+      type: 'outgoing',
+      delivery: failed ? 'failed' : 'sent',
+    },
+  ];
+
+  function loadOlder() {
+    setOlder(true);
+  }
+
+  function retry() {
+    setFailed(false);
+  }
+
+  return { messages, failed, hasOlder: !older, loadOlder, retry };
+}
+
 export const Recovery: Story = { render: () => <HistoryExample /> };
 
 function UnconfirmedExample() {
   const [confirmed, setConfirmed] = useState(false);
+  const messages: ChatMessage[] = [
+    {
+      ...meta.args.messages[2],
+      type: 'outgoing',
+      delivery: confirmed ? 'sent' : 'unknown',
+      retryable: false,
+      replyTo: { state: 'unavailable', id: 'deleted' },
+    },
+  ];
+
+  function checkHistory() {
+    setConfirmed(true);
+  }
+
   return (
     <MessageList
       aria-label="Order updates"
       style={{ maxWidth: 320 }}
-      messages={[
-        {
-          ...meta.args.messages[2],
-          type: 'outgoing',
-          delivery: confirmed ? 'sent' : 'unknown',
-          retryable: false,
-          replyTo: { state: 'unavailable', id: 'deleted' },
-        },
-      ]}
-      onCheckHistory={() => setConfirmed(true)}
+      messages={messages}
+      onCheckHistory={checkHistory}
     />
   );
 }
@@ -138,8 +168,14 @@ export const Attachments: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    const preview = await canvas.findByRole('img', { name: image.alt });
-    await (preview as HTMLImageElement).decode();
+    // The preview loads lazily and the row can remount while history settles.
+    await waitFor(() => {
+      const preview = canvas.getByRole('img', { name: image.alt });
+
+      return expect((preview as HTMLImageElement).naturalWidth).toBeGreaterThan(
+        0,
+      );
+    });
   },
 };
 
@@ -164,42 +200,45 @@ export const UnavailableFiles: Story = {
   },
 };
 
+const incoming = meta.args.messages[1];
+const replies: ChatMessage[] = [
+  incoming,
+  {
+    ...meta.args.messages[2],
+    type: 'outgoing',
+    replyTo: {
+      state: 'available',
+      id: incoming.id,
+      author: 'Alex',
+      excerpt: incoming.text,
+    },
+    delivery: 'sent',
+  },
+  {
+    ...incoming,
+    id: '4',
+    text: 'Thanks for letting me know.',
+    replyTo: { state: 'unavailable', id: 'older' },
+  },
+];
+
 function RepliesExample() {
   const log = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState('');
-  const incoming = meta.args.messages[1];
+
+  function openQuote(id: string) {
+    const row = `[data-message-id="${CSS.escape(id)}"]`;
+
+    log.current?.querySelector<HTMLElement>(row)?.focus();
+  }
+
   return (
     <div style={{ maxWidth: 360 }}>
       <MessageList
         ref={log}
         aria-label="Orders"
-        messages={[
-          incoming,
-          {
-            ...meta.args.messages[2],
-            type: 'outgoing',
-            replyTo: {
-              state: 'available',
-              id: incoming.id,
-              author: 'Alex',
-              excerpt: incoming.text,
-            },
-            delivery: 'sent',
-          },
-          {
-            ...incoming,
-            id: '4',
-            text: 'Thanks for letting me know.',
-            replyTo: { state: 'unavailable', id: 'older' },
-          },
-        ]}
-        onOpenQuote={(id) => {
-          log.current
-            ?.querySelector<HTMLElement>(
-              `[data-message-id="${CSS.escape(id)}"]`,
-            )
-            ?.focus();
-        }}
+        messages={replies}
+        onOpenQuote={openQuote}
         onReply={setSelected}
       />
       <div role="status">{selected && `Replying to message #${selected}`}</div>
@@ -209,22 +248,25 @@ function RepliesExample() {
 
 export const Replies: Story = { render: () => <RepliesExample /> };
 
+function renderBody({ message, defaultNode }: MessageRenderProps) {
+  if (message.id !== '3') return defaultNode;
+
+  return <strong>Order #42 · Headphones</strong>;
+}
+
+function renderMeta({ message, defaultNode }: MessageRenderProps) {
+  return (
+    <>
+      {defaultNode}
+      {message.type === 'outgoing' && 'Seen'}
+    </>
+  );
+}
+
 export const CustomBody: Story = {
-  args: {
-    renderBody: ({ message, defaultNode }) =>
-      message.id === '3' ? (
-        <strong>Order #42 · Headphones</strong>
-      ) : (
-        defaultNode
-      ),
-    renderMeta: ({ message, defaultNode }) => (
-      <>
-        {defaultNode}
-        {message.type === 'outgoing' && 'Seen'}
-      </>
-    ),
-  },
+  args: { renderBody, renderMeta },
 };
+
 export const RightToLeft: Story = {
   args: {
     'dir': 'rtl',

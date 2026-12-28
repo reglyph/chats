@@ -23,6 +23,8 @@ export const files = {
     />
   </ChatSidebar>
   <ChatContainer
+    theme={theme}
+    accent={accent}
     style={{ '--rg-radius-message': radius }}
   >
     <ChatHeader
@@ -76,7 +78,14 @@ function readMessage(
 ): Entry {
   const label = `${name}, message ${index + 1}`;
   if (!record(value)) throw new Error(`${label} must be an object.`);
-  const { minutesAgo, type, text, forwarded } = value;
+  const { id, minutesAgo, type, text, forwarded } = value;
+  if (
+    id !== undefined &&
+    (typeof id !== 'string' || !id.trim() || id.startsWith('local-'))
+  )
+    throw new Error(
+      `${label} needs a nonempty string id without the local- prefix.`,
+    );
   if (typeof minutesAgo !== 'number' || minutesAgo < 0)
     throw new Error(`${label} needs a non-negative number in minutesAgo.`);
   const date = new Date(now - minutesAgo * 60000);
@@ -85,7 +94,8 @@ function readMessage(
   if (typeof text !== 'string' || (type !== 'incoming' && type !== 'outgoing'))
     throw new Error(`${label} needs text and an incoming or outgoing type.`);
   const message: Entry = {
-    id: 'sample-' + index,
+    // Older examples omitted IDs. An insertion must never retarget a reply.
+    id: id ?? 'sample-' + JSON.stringify([minutesAgo, type, text, forwarded]),
     text,
     createdAt: date.toISOString(),
     ...(type === 'outgoing' ? { type, delivery: 'seen' } : { type }),
@@ -184,6 +194,10 @@ export function readChats(source: string, now: number): Contact[] {
     const entries = messages.map((message, i) =>
       readMessage(message, now, i, name),
     );
+    if (new Set(entries.map((message) => message.id)).size !== entries.length)
+      throw new Error(
+        `${name} needs a unique message id for each row. Give identical messages distinct IDs.`,
+      );
     entries.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return {
       id,

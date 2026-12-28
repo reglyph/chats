@@ -16,8 +16,8 @@ Keep the indicator mounted outside the message list. Clear its content when typi
 
 The ref and native attributes go to `<div role="status">`.
 
-| Prop          | Type        | Default | Description                                  |
-| ------------- | ----------- | ------- | -------------------------------------------- |
-| `children`    | `ReactNode` | —       | Activity text supplied by your app.          |
-| `aria-atomic` | `boolean`   | `true`  | Announces the entire status when it changes. |
-| `className`   | `string`    | —       | Extra classes on the status.                 |
+| Prop          | Type                           | Default | Description                                  |
+| ------------- | ------------------------------ | ------- | -------------------------------------------- |
+| `children`    | `ReactNode`                    | —       | Activity text supplied by your app.          |
+| `aria-atomic` | `boolean \| "true" \| "false"` | `true`  | Announces the entire status when it changes. |
+| `className`   | `string`                       | —       | Extra classes on the status.                 |

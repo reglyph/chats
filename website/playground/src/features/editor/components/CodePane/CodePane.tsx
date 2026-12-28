@@ -73,6 +73,7 @@ export function CodePane({
         EditorView.contentAttributes.of({
           'aria-label': `${label} editor`,
           'aria-describedby': hint,
+          'tabindex': '0',
           'spellcheck': 'false',
         }),
         EditorView.darkTheme.of(true),
@@ -130,6 +131,22 @@ export function CodePane({
     if (view && !view.hasFocus && index != null) revealContact(view, index);
   }, [contact?.id, index]);
 
+  function jumpToContact() {
+    const view = editor.current;
+    if (!view || !contact) return;
+    revealContact(view, contact.index);
+    view.focus();
+  }
+
+  const instructions =
+    label === 'JSX'
+      ? file === 'Chats.jsx'
+        ? 'Edit the inbox and conversation.'
+        : 'Edit the JSX to update the chat.'
+      : file === 'chats.json'
+        ? 'Edit contacts and their messages.'
+        : 'Edit the sample messages.';
+
   return (
     <>
       <div className="code-pane" ref={parent} />
@@ -141,24 +158,12 @@ export function CodePane({
                 type="button"
                 className="jump-contact"
                 title={'Jump to ' + contact.name}
-                onClick={() => {
-                  const view = editor.current!;
-                  revealContact(view, contact.index);
-                  view.focus();
-                }}
+                onClick={jumpToContact}
               >
                 Jump to {contact.name}
               </button>
-            ) : label === 'JSX' ? (
-              file === 'Chats.jsx' ? (
-                'Edit the inbox and conversation.'
-              ) : (
-                'Edit the JSX to update the chat.'
-              )
-            ) : file === 'chats.json' ? (
-              'Edit contacts and their messages.'
             ) : (
-              'Edit the sample messages.'
+              instructions
             )}
           </span>
           <span className="leave" id={hint}>

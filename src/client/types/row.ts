@@ -4,11 +4,13 @@ import type {
   SendPayload,
 } from '../../types/index.js';
 
+export type DownloadStatus = 'idle' | 'preview' | 'loading' | 'retry';
+
 export interface Row {
   message: ChatMessage;
   remote?: RemoteMessage;
   request?: SendPayload & { clientId: string };
-  rejectedPart?: 'attachment' | 'replyTo';
-  download?: 'loading' | 'retry';
-  downloads?: Map<string, 'loading' | 'retry'>;
+  rejectedPart?: 'attachment' | 'replyTo' | 'unknown';
+  download?: DownloadStatus;
+  downloads?: Map<string, DownloadStatus>;
 }

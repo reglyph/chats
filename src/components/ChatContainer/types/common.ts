@@ -7,6 +7,10 @@ export * from '../../../types/appearance.js';
 
 export interface ChatContainerProps
   extends React.HTMLAttributes<HTMLElement>, ChatSettings {
+  /** Pixels or a CSS height. Takes precedence over style.height. */
+  height?: React.CSSProperties['height'];
+  /** Change this key when reusing the panel for another conversation. */
+  conversationId?: string | number;
   /** Show the overlay on scrollable lists inside this chat. */
   withScrollbar?: boolean;
   theme?: ChatTheme;

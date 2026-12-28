@@ -13,6 +13,7 @@ export function fieldFocus<T extends Field>({
   return {
     onPointerDown(event) {
       onPointerDown?.(event);
+
       if (!event.defaultPrevented && event.button === 0)
         event.currentTarget.dataset.rgPointer = '';
     },

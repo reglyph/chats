@@ -24,11 +24,14 @@ export function createClock(zone: string, locale = 'en-GB') {
   // timestamp itself fails around daylight saving transitions.
   function day(value: number) {
     if (!Number.isFinite(value)) return NaN;
+
     const parts = calendar.formatToParts(value);
     const part = (type: string) =>
       Number(parts.find((p) => p.type === type)?.value);
+
     return Date.UTC(part('year'), part('month') - 1, part('day')) / 86400000;
   }
+
   // Share the parsed timestamp across the day, visible time and tooltip. The
   // eviction bound also applies to the default clock in long-lived sessions.
   const recent = new Map<
@@ -36,16 +39,25 @@ export function createClock(zone: string, locale = 'en-GB') {
     { value: number; time?: string; date?: string; tooltip?: string }
   >();
   const formats = { time, date, tooltip };
+
   function format(key: keyof typeof formats, iso: string) {
     const saved = recent.get(iso);
+
     if (saved) return (saved[key] ??= formats[key].format(saved.value));
+
     const value = Date.parse(iso);
+
     if (!Number.isFinite(value)) return iso;
+
     const result = formats[key].format(value);
+
     if (recent.size >= 4096) recent.delete(recent.keys().next().value!);
+
     recent.set(iso, { value, [key]: result });
+
     return result;
   }
+
   return {
     zone,
     locale,

@@ -11,6 +11,7 @@ const defaultLabel = 'Search conversations';
 
 function SearchIcon({ clear = false }: { clear?: boolean }) {
   const size = clear ? 18 : 20;
+
   return (
     <svg
       width={size}
@@ -57,6 +58,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
   ) => {
     const field = React.useRef<HTMLInputElement>(null);
     const inbox = React.useContext(InboxSearch);
+
     useFieldEntry(
       inbox,
       field,
@@ -100,11 +102,13 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
           readOnly={readOnly}
           onChange={(event) => {
             onChange?.(event);
+
             if (!event.defaultPrevented && editable)
               onValueChange(event.currentTarget.value);
           }}
           onKeyDown={(event) => {
             onKeyDown?.(event);
+
             if (
               event.defaultPrevented ||
               event.key !== 'Escape' ||
@@ -113,6 +117,7 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
               !canClear
             )
               return;
+
             event.preventDefault();
             clear();
           }}

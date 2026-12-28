@@ -5,7 +5,8 @@ import { MessageGroup } from '../../../MessageGroup/index.js';
 import { Avatar } from '../../../Avatar/index.js';
 import type { ChatMessage, MessageListProps } from '../../types/common.js';
 import type { Group } from '../../lib/groupMessages.js';
-import { HistoryRow, type Renderers } from '../HistoryRow/HistoryRow.js';
+import type { Renderers } from '../../types/renderers.js';
+import { HistoryRow } from '../HistoryRow/HistoryRow.js';
 
 interface GroupProps {
   group: Group;
@@ -26,6 +27,7 @@ export const HistoryGroup = React.memo(function HistoryGroup({
   const avatar = author && (
     <Avatar decorative name={author.name} src={author.avatarUrl} size={28} />
   );
+
   function row(message: ChatMessage, index: number) {
     return (
       <div
@@ -45,6 +47,7 @@ export const HistoryGroup = React.memo(function HistoryGroup({
       </div>
     );
   }
+
   return (
     <div className={messageList('group')}>
       {day != null && <Separator>{day}</Separator>}

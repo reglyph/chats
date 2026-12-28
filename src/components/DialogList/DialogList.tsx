@@ -16,18 +16,24 @@ const defaults: DialogListLabels = {
 
 function moveFocus(event: React.KeyboardEvent<HTMLUListElement>) {
   const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
+
   if (altKey || ctrlKey || metaKey || shiftKey) return;
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+
   const actions = dialogActions(event.currentTarget);
   const index = actions.indexOf(event.target as HTMLElement);
+
   if (index < 0) return;
+
   const next = {
     ArrowDown: index + 1,
     ArrowUp: index - 1,
     Home: 0,
     End: actions.length - 1,
   }[key];
+
   if (next === undefined) return;
+
   event.preventDefault();
   actions[next]?.focus();
 }
@@ -47,6 +53,7 @@ const DialogRow = React.memo(function DialogRow({
 }: RowProps) {
   const { item, active, onSelect } = cardProps;
   const defaultNode = <DialogCard {...cardProps} />;
+
   return (
     <li data-dialog-id={item.id}>
       {renderCard
@@ -110,7 +117,9 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
           defaultNode: <Loader label={labels.loading} />,
         } as const;
       }
+
       const state = filtered ? 'noMatches' : 'empty';
+
       return {
         state,
         defaultNode: <span role="status">{labels[state]}</span>,
@@ -118,6 +127,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
     }
 
     const status = state();
+
     return (
       <ul
         role="list"
@@ -128,6 +138,7 @@ const List = React.forwardRef<HTMLUListElement, DialogListProps>(
         className={dialogList(null, className)}
         onKeyDown={(event) => {
           onKeyDown?.(event);
+
           if (!event.defaultPrevented) moveFocus(event);
         }}
       >

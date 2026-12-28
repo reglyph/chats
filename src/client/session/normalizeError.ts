@@ -3,6 +3,7 @@ import type { AdapterError } from '../../types/index.js';
 export function normalize(error: unknown): AdapterError {
   if (error && typeof error === 'object') {
     const { scope, code, retryable, rejected } = error as Partial<AdapterError>;
+
     if (
       (scope === 'session' ||
         scope === 'dialog' ||
@@ -20,5 +21,6 @@ export function normalize(error: unknown): AdapterError {
       };
     }
   }
+
   return { scope: 'operation', code: 'unavailable', retryable: true };
 }

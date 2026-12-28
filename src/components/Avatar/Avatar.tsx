@@ -29,6 +29,7 @@ function Photo({ src, fallback, onError }: PhotoProps) {
       className={avatar('image')}
       onError={(event) => {
         onError?.(event);
+
         if (!event.defaultPrevented) setFailed(true);
       }}
     />

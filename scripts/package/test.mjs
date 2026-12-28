@@ -11,6 +11,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { npm, testArchive } from './archive.mjs';
+import { copyDocumentationExamples } from './examples.mjs';
 import { join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
@@ -25,6 +26,7 @@ const reactTypes = {
 };
 const choice = process.argv[2];
 const legacy = choice === '--legacy';
+
 assert(
   process.argv.length <= 3 &&
     (!choice || legacy || Object.hasOwn(reactTypes, choice)),
@@ -33,6 +35,7 @@ assert(
 
 async function checkTreeShaking(dir) {
   const entry = join(dir, 'avatar-only.js');
+
   writeFileSync(
     entry,
     "import { Avatar } from '@reglyph/chats'; globalThis.Example = Avatar;",
@@ -51,12 +54,14 @@ async function checkTreeShaking(dir) {
   });
   const chunks = result.output.filter((file) => file.type === 'chunk');
   const code = chunks.map((file) => file.code).join('\n');
+
   assert.match(code, /Example/);
   assert.doesNotMatch(
     code,
     /Load older messages|Drop files here|Search conversations/,
   );
   const bytes = gzipSync(code).length;
+
   assert(
     bytes < 2048,
     'Avatar-only import exceeds 2 KiB gzip, check unused code elimination',
@@ -75,6 +80,7 @@ function install(dir, version, library) {
     'vite': packages['node_modules/vite'].version,
   };
   const manifest = join(dir, 'package.json');
+
   writeFileSync(
     manifest,
     JSON.stringify({ private: true, type: 'module', dependencies }),
@@ -89,6 +95,7 @@ function install(dir, version, library) {
   );
 
   const host = createRequire(manifest);
+
   if (!legacy) {
     assert.deepEqual(
       readFileSync(host.resolve('@reglyph/chats/widget.js')),
@@ -96,9 +103,11 @@ function install(dir, version, library) {
       'The script installed from the archive must match the browser-tested build',
     );
   }
+
   const ui = createRequire(
     join(dir, 'node_modules/@reglyph/chats/package.json'),
   );
+
   for (const peer of ['react', 'react-dom', 'react/jsx-runtime']) {
     assert.equal(ui.resolve(peer), host.resolve(peer), 'Duplicate ' + peer);
   }
@@ -113,34 +122,15 @@ function build(dir) {
     'utf8',
   );
   const styles = legacy ? '' : "import '@reglyph/chats/styles.css';\n";
+
   writeFileSync(join(dir, 'legacy.tsx'), styles + original);
   writeFileSync(join(dir, 'index.html'), page('legacy'));
+
   if (!legacy) {
-    // Compile the example that actually shipped, so copy/paste mistakes in
-    // the public README fail the same checks as the larger consumer fixture.
-    const readme = readFileSync(
-      join(dir, 'node_modules/@reglyph/chats/README.md'),
-      'utf8',
-    );
-    const quickStart = readme.match(/```tsx\r?\n([\s\S]*?)\r?\n```/);
-    assert(quickStart, 'Missing the README React example');
-    writeFileSync(join(dir, 'Chat.tsx'), quickStart[1]);
-    const guide = readFileSync(
-      join(root, 'website/src/content/docs/guides/connecting-your-api.md'),
-      'utf8',
-    );
-    const mapper = guide.match(
-      /```ts title="toRow\.ts"\r?\n([\s\S]*?)\r?\n```/,
-    );
-    assert(mapper, 'Missing the guide’s public API example');
-    writeFileSync(join(dir, 'toRow.ts'), mapper[1]);
-    writeFileSync(
+    copyDocumentationExamples(dir);
+    copyFileSync(
+      join(import.meta.dirname, 'quick.tsx'),
       join(dir, 'quick.tsx'),
-      [
-        "import { createRoot } from 'react-dom/client';",
-        "import { Chat } from './Chat.js';",
-        "createRoot(document.getElementById('root')!).render(<Chat />);",
-      ].join('\n'),
     );
     writeFileSync(join(dir, 'quick.html'), page('quick'));
     copyFileSync(
@@ -157,6 +147,7 @@ function build(dir) {
       "export default { build: { rollupOptions: { input: ['index.html', 'consumer.html', 'quick.html'] } } };",
     );
   }
+
   const compilerOptions = {
     module: 'ESNext',
     moduleResolution: 'bundler',
@@ -167,6 +158,7 @@ function build(dir) {
     noEmit: true,
     allowImportingTsExtensions: legacy,
   };
+
   writeFileSync(
     join(dir, 'tsconfig.json'),
     JSON.stringify({ compilerOptions }),
@@ -175,8 +167,26 @@ function build(dir) {
   // Run the consumer's tools without access to the repository's aliases.
   const run = (...args) =>
     execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' });
+
   run('node_modules/typescript/bin/tsc');
+
   if (!legacy) {
+    writeFileSync(
+      join(dir, 'tsconfig.examples.json'),
+      JSON.stringify({
+        extends: './tsconfig.json',
+        compilerOptions: {
+          exactOptionalPropertyTypes: true,
+          noImplicitReturns: true,
+        },
+        exclude: ['legacy.tsx', 'consumer.tsx', 'widget.ts'],
+      }),
+    );
+    run(
+      'node_modules/typescript/bin/tsc',
+      '--project',
+      'tsconfig.examples.json',
+    );
     run(
       'node_modules/typescript/bin/tsc',
       '--module',
@@ -188,7 +198,9 @@ function build(dir) {
       '--noUncheckedSideEffectImports',
     );
   }
+
   run('node_modules/vite/bin/vite.js', 'build');
+
   if (!legacy) {
     copyFileSync(join(import.meta.dirname, 'ssr.mjs'), join(dir, 'ssr.mjs'));
     run('ssr.mjs');
@@ -205,19 +217,23 @@ async function checkSupport(page) {
   const orderDraft = page
     .getByRole('region', { name: 'Orders' })
     .getByRole('textbox', { name: 'Message' });
+
   await orderDraft.fill('Unsent order note');
   await page
     .getByRole('button', { name: 'Open support, 2 unread messages' })
     .click();
   await expect(panel).toBeFocused();
   const minimize = page.getByRole('button', { name: 'Minimize support' });
+
   await expect(minimize).toHaveAttribute('aria-expanded', 'true');
   const team = panel.getByRole('group', { name: 'Support team' });
+
   await expect(team.getByRole('img', { name: 'Sam' })).toBeVisible();
   await expect(
     team.getByRole('img', { name: '1 more team member' }),
   ).toHaveText('+1');
   const draft = panel.getByRole('textbox', { name: 'Message' });
+
   await draft.fill('Can you help?');
   await host.click();
   await host.pressSequentially('A42');
@@ -246,6 +262,7 @@ async function checkChats(page) {
   const showBilling = list.getByRole('button', { name: /Billing/ });
   const orders = page.getByRole('region', { name: 'Orders' });
   const billing = page.getByRole('region', { name: 'Billing' });
+
   await expect(orders.getByRole('heading', { name: 'Orders' })).toBeVisible();
   await expect(orders.getByRole('button', { name: 'Submit' })).toHaveText(
     'Submit',
@@ -256,12 +273,14 @@ async function checkChats(page) {
   await expect(orders.getByText('Order #42')).toBeVisible();
   await expect(orders.getByText('Order confirmed')).toHaveCount(0);
   const time = orders.locator('time[datetime="2026-01-02T03:04:00.000Z"]');
+
   await expect(time).toBeVisible();
   await expect(time).toHaveText(/\S/);
   await expect(orders.getByText('Delivered')).toBeVisible();
 
   const first = orders.getByRole('textbox', { name: 'Message' });
   const second = billing.getByRole('textbox', { name: 'Message' });
+
   await first.fill('Track my order');
   await search.fill('bill');
   await expect(showOrders).toHaveCount(0);
@@ -289,6 +308,7 @@ async function checkChats(page) {
   await expect(orders.getByText('Check my invoice')).toHaveCount(0);
   await orders.getByRole('button', { name: 'Reply' }).click();
   const picker = orders.locator('input[type=file]');
+
   await picker.setInputFiles({
     name: 'empty.txt',
     mimeType: 'text/plain',
@@ -311,6 +331,7 @@ async function checkChats(page) {
   ).toContainText('receipt.txt');
   await orders.getByRole('button', { name: 'Submit' }).click();
   const sent = orders.getByRole('log');
+
   await expect(sent.getByText('receipt.txt')).toBeVisible();
   await expect(sent.getByText('Alex')).toBeVisible();
   await orders.getByRole('button', { name: 'Clear history' }).click();
@@ -326,24 +347,30 @@ async function checkBrowser(dir) {
     preview: { host: '127.0.0.1', port: 0 },
   });
   let browser;
+
   try {
     browser = await chromium.launch({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     });
     const page = await browser.newPage();
+
     page.setDefaultTimeout(5000);
     const errors = [];
     const origin = new URL(server.resolvedUrls.local[0]).origin;
+
     await page.route('**/*', (route) => {
       const request = new URL(route.request().url());
+
       if (request.origin === origin) return route.continue();
       // The published 0.2.0 stylesheet still imports a remote font.
       if (!legacy) errors.push('Unexpected request to ' + request.origin);
+
       return route.abort();
     });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(server.resolvedUrls.local[0]);
     assert.deepEqual(errors, []);
+
     for (const text of [
       'Alex',
       'Order ready?',
@@ -352,6 +379,7 @@ async function checkBrowser(dir) {
     ]) {
       await expect(page.getByText(text, { exact: true })).toBeVisible();
     }
+
     if (!legacy) {
       await expect(page.locator('.order-message.rg-message')).toHaveCSS(
         'background-color',
@@ -360,6 +388,7 @@ async function checkBrowser(dir) {
       await page.goto(origin + '/consumer.html');
       const image = page.getByRole('img', { name: 'Support' });
       const button = page.getByRole('button', { name: 'Toggle image' });
+
       await image.waitFor();
       await button.click();
       await image.waitFor({ state: 'detached' });
@@ -378,17 +407,88 @@ async function checkBrowser(dir) {
       );
       await checkSupport(page);
       await checkChats(page);
+
+      await page.goto(origin + '/quick.html?example=local');
+      const local = page.getByRole('textbox');
+
+      await local.fill('My first local message');
+      await local.press('Enter');
+      await expect(page.getByRole('log')).toContainText(
+        'My first local message',
+      );
+      await expect(local).toHaveValue('');
+
+      await page.goto(origin + '/quick.html?example=wrapper');
+      await expect(
+        page.getByRole('textbox', { name: 'Message to support' }),
+      ).toBeFocused();
+
+      await page.goto(origin + '/quick.html?example=media');
+      const images = page.locator('img[src="/demos/landscape.svg"]');
+
+      await expect(images).toHaveCount(2);
+      await images.evaluateAll((elements) =>
+        Promise.all(elements.map((img) => img.decode())),
+      );
+
+      const saved = [];
+      const drafts = [];
+
+      await page.route(origin + '/api/messages', (route) => {
+        const draft = route.request().postDataJSON();
+
+        drafts.push(draft);
+
+        // A fetch Promise resolves even when the server rejects the write.
+        if (drafts.length === 1)
+          return route.fulfill({ status: 409, json: {} });
+
+        const original = saved.find((row) => row.id === draft.replyToId);
+        const row = {
+          id: String(saved.length + 1),
+          type: 'outgoing',
+          createdAt: new Date().toISOString(),
+          text: draft.text,
+          replyTo: original && {
+            id: original.id,
+            author: 'You',
+            state: 'available',
+            excerpt: original.text,
+          },
+        };
+
+        saved.push(row);
+
+        return route.fulfill({ status: 201, json: row });
+      });
       await page.goto(origin + '/quick.html');
       const field = page.getByRole('textbox', { name: 'Message' });
+
       await expect(field).toHaveValue(/\S/);
       const firstMessage = await field.inputValue();
+
+      await field.press('Enter');
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(field).toHaveValue(firstMessage);
       await field.press('Enter');
       await expect(page.getByRole('log')).toContainText(firstMessage);
       await expect(field).toHaveValue('');
+      await page.getByRole('button', { name: 'Reply', exact: true }).click();
+      await expect(field).toBeFocused();
       await field.fill('My first message');
       await field.press('Enter');
       await expect(page.getByRole('log')).toContainText('My first message');
+      await expect(
+        page.getByRole('log').getByText(firstMessage, { exact: true }),
+      ).toHaveCount(2);
+      await expect(field).toHaveValue('');
+      assert.deepEqual(drafts, [
+        { text: firstMessage },
+        { text: firstMessage },
+        { text: 'My first message', replyToId: saved[0].id },
+      ]);
     }
+
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();
@@ -397,6 +497,7 @@ async function checkBrowser(dir) {
 }
 
 const workspace = mkdtempSync(join(tmpdir(), 'reglyph-consumer-'));
+
 try {
   const library = legacy ? '0.2.0' : 'file:../' + testArchive(workspace);
   const versions = legacy
@@ -404,11 +505,15 @@ try {
     : choice
       ? [choice]
       : Object.keys(reactTypes);
+
   for (const version of versions) {
     const dir = join(workspace, version);
+
     console.log('Checking', library, 'with React', version);
     install(dir, version, library);
+
     if (!legacy) await checkTreeShaking(dir);
+
     build(dir);
     await checkBrowser(dir);
     console.log('Passed with React', version);

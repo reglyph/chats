@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { visible, useFileDrop } from './useFileDrop.js';
+import { visible } from '../../../../shared/focus/utils/visible.js';
+import { pickerDisabled, useFileDrop } from './useFileDrop.js';
 import { defaults } from '../constants/filePolicy.js';
-import { accepted } from '../utils/accepted.js';
-import { isImageFile } from '../../../../shared/attachments/utils/file.js';
-import type { DraftAttachment } from '../../../../types/index.js';
+import { localDrafts, selection, validPolicy } from '../utils/selection.js';
+import { useCallbackRef } from '../../hooks/useCallbackRef.js';
 import type {
   ChatInputProps,
   ChatInputLabels,
@@ -47,64 +47,48 @@ export function useAttachments(
     !attachments;
   const multiple = !!(builtIn || onFilesSelect);
   const policy = filePolicy ?? (withAttachments ? defaults : undefined);
-  const picker =
-    enabled &&
-    (multiple || onFileSelect) &&
-    policy?.accept.length &&
-    policy.maxBytes > 0 &&
-    (policy.maxFiles === undefined || policy.maxFiles > 0)
-      ? !multiple && policy.maxFiles
-        ? { ...policy, maxFiles: 1 }
-        : policy
-      : undefined;
-  const drafts = !enabled
-    ? []
-    : builtIn
-      ? local.map((file, index): DraftAttachment => {
-          const { name, size } = file;
-          if (!picker || !accepted(file, picker))
-            return {
-              state: 'failed',
-              name,
-              retryable: false,
-              error: labels.invalidFile(file, policy!),
-            };
-          return {
-            state: 'ready',
-            file: {
-              id: String(index),
-              name,
-              size,
-              kind: isImageFile(file) ? 'image' : 'file',
-            },
-          };
-        })
-      : (attachments ?? (attachment ? [attachment] : []));
-  const ids: string[] = [];
-  for (const draft of drafts)
-    if (draft.state === 'ready') ids.push(draft.file.id);
+  const canPick = enabled && !!(multiple || onFileSelect);
+  const picker = React.useMemo(() => {
+    if (!canPick || !policy || !validPolicy(policy)) return;
+
+    return !multiple && policy.maxFiles ? { ...policy, maxFiles: 1 } : policy;
+  }, [canPick, multiple, policy]);
+
+  const { drafts, ids, failure } = React.useMemo(() => {
+    const items = !enabled
+      ? []
+      : builtIn
+        ? localDrafts(local, policy ?? defaults, labels)
+        : (attachments ?? (attachment ? [attachment] : []));
+
+    return selection(items, labels.duplicateFile);
+  }, [enabled, builtIn, local, policy, labels, attachments, attachment]);
   const maximum = policy?.maxFiles;
   const overLimit = maximum !== undefined && drafts.length > maximum;
-  const ready =
-    !overLimit &&
-    ids.length === drafts.length &&
-    new Set(ids).size === ids.length;
-  const payload: Partial<SendPayload> = !drafts.length
-    ? {}
-    : builtIn
-      ? { files: [...local] }
-      : attachments
-        ? { attachmentIds: ids }
-        : { attachmentId: ids[0] };
+
+  function payload(): Partial<SendPayload> {
+    if (!drafts.length) return {};
+    if (builtIn) return { files: [...local] };
+
+    return attachments ? { attachmentIds: [...ids] } : { attachmentId: ids[0] };
+  }
 
   if (!builtIn && local.length) setLocal([]);
 
   if (!picker && error) setError('');
 
-  function select(files: File[]) {
-    if (!picker || locked || !files.length) return;
+  const select = useCallbackRef((files: File[]) => {
+    if (
+      !picker ||
+      locked ||
+      !files.length ||
+      !root.current ||
+      pickerDisabled(root.current)
+    )
+      return;
     if (!multiple && files.length > 1) {
       setError(labels.tooManyFiles(1));
+
       return;
     }
     if (
@@ -113,52 +97,67 @@ export function useAttachments(
       files.length + drafts.length > picker.maxFiles
     ) {
       setError(labels.tooManyFiles(picker.maxFiles));
+
       return;
     }
+
     setError('');
+
     if (onFilesSelect) return onFilesSelect(files);
     if (onFileSelect) return onFileSelect(files[0]);
+
     setLocal((previous) => [...previous, ...files]);
-  }
+  });
+
+  const remove = useCallbackRef((index: number) => {
+    setError('');
+
+    if (builtIn) setLocal((previous) => previous.filter((_, i) => i !== index));
+    else onRemoveAttachment?.(index);
+  });
 
   const { dragging, drop } = useFileDrop(root, !!picker && !locked, select);
 
   return {
     picker,
     drafts,
+    failure,
     payload,
-    ready,
+    local: builtIn ? local : undefined,
+    ready: !overLimit && ids.length === drafts.length,
     multiple,
     select,
     dragging: !!picker && !locked && dragging,
     error: overLimit ? labels.tooManyFiles(maximum) : picker && error,
     drop(event: React.DragEvent<HTMLDivElement>) {
       if (!picker || locked || !visible(event.currentTarget)) return;
+
       drop(event.nativeEvent);
     },
-    paste(event: React.ClipboardEvent) {
+    paste(event: React.ClipboardEvent<HTMLDivElement>) {
       if (
         !picker ||
         locked ||
+        pickerDisabled(event.currentTarget) ||
         event.defaultPrevented ||
         !event.clipboardData.files?.length
       )
         return;
+
       event.preventDefault();
       select(Array.from(event.clipboardData.files));
     },
-    remove:
-      builtIn || onRemoveAttachment
-        ? (index: number) => {
-            setError('');
-            if (builtIn)
-              setLocal((previous) => previous.filter((_, i) => i !== index));
-            else onRemoveAttachment?.(index);
-          }
-        : undefined,
+    remove: builtIn || onRemoveAttachment ? remove : undefined,
     sent() {
       if (builtIn && local.length)
-        setLocal((current) => (current === local ? [] : current));
+        setLocal((current) => {
+          if (current === local) return [];
+
+          const previous = new Set(local);
+
+          return current.filter((file) => !previous.has(file));
+        });
+
       setError('');
     },
   };

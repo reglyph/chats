@@ -7,6 +7,7 @@ export function RemoveButton({
   onRemove,
 }: Pick<PreviewProps, 'disabled' | 'onRemove'> & { label: string }) {
   if (!onRemove) return null;
+
   return (
     <button
       type="button"

@@ -73,6 +73,7 @@ describe('Image', () => {
   it('loads lazily by default and gives priority precedence', () => {
     const { rerender } = render(<Image alt="preview" />);
     const img = screen.getByRole('img');
+
     expect(img).toHaveAttribute('loading', 'lazy');
     rerender(<Image alt="preview" loading="lazy" priority />);
     expect(img).toHaveAttribute('loading', 'eager');
@@ -83,6 +84,7 @@ describe('Image', () => {
       <Image alt="preview" width={80} height={40} style={{ width: '50%' }} />,
     );
     const img = screen.getByRole('img');
+
     expect(img).toHaveStyle({ width: '50%', height: '40px' });
     rerender(<Image alt="preview" style={{ height: 'auto' }} />);
     expect(img).toHaveStyle({ width: '100px', height: 'auto' });

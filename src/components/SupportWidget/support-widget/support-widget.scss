@@ -5,29 +5,45 @@ $block: '.#{variables.$ns}support-widget';
 $panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
 
 #{$block} {
+  // Use the visible height. A software keyboard can leave 100dvh unchanged.
+  --rg-widget-edge: var(
+    --rg-widget-inset,
+    clamp(6px, var(--rg-widget-viewport-height, 100dvh) - 392px, 16px)
+  );
+
   position: fixed;
   z-index: var(--rg-widget-z-index, 10);
-  inset-inline-end: var(--rg-widget-inset, 16px);
+  inset-inline-end: var(--rg-widget-edge);
   inset-block-end: calc(
-    var(--rg-widget-inset, 16px) + var(--rg-widget-viewport-bottom, 0px)
+    var(--rg-widget-edge) + var(--rg-widget-viewport-bottom, 0px)
   );
   display: flex;
   box-sizing: border-box;
   flex-direction: column-reverse;
   align-items: flex-end;
-  gap: var(--rg-widget-gap, 12px);
-  max-inline-size: calc(100% - 2 * var(--rg-widget-inset, 16px));
+  gap: var(
+    --rg-widget-gap,
+    clamp(4px, var(--rg-widget-viewport-height, 100dvh) - 392px, 12px)
+  );
+  max-inline-size: calc(100% - 2 * var(--rg-widget-edge));
   max-block-size: calc(
-    var(--rg-widget-viewport-height, 100dvh) - 2 * var(--rg-widget-inset, 16px)
+    var(--rg-widget-viewport-height, 100dvh) - 2 * var(--rg-widget-edge)
   );
   font-family: var(--rg-text-body-font-family, system-ui, sans-serif);
   font-size: var(--rg-font-size-body, 14px);
   line-height: var(--rg-line-height-body, 1.25);
   pointer-events: none;
 
+  @media (width <= 350px) {
+    --rg-widget-edge: var(--rg-widget-inset, 6px);
+  }
+
   &_embedded {
+    --rg-widget-edge: var(--rg-widget-inset, 16px);
+
+    gap: var(--rg-widget-gap, 12px);
     position: absolute;
-    max-block-size: calc(100% - 2 * var(--rg-widget-inset, 16px));
+    max-block-size: calc(100% - 2 * var(--rg-widget-edge));
   }
 
   &[hidden],
@@ -47,6 +63,8 @@ $panel-shadow: var(--rg-widget-shadow, 0 6px 24px rgb(0 0 0 / 12%));
   }
 
   &__panel {
+    container: rg-widget / size;
+
     // Let the conversation shrink with its panel on short WebKit viewports.
     display: flex;
     flex-direction: column;

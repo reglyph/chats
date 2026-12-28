@@ -11,12 +11,17 @@ export function Thumbnail({
   onError: () => void;
 }) {
   const image = React.useRef<HTMLImageElement>(null);
+
   React.useEffect(() => {
     if (!file || !image.current || !URL.createObjectURL) return;
+
     const url = URL.createObjectURL(file);
+
     image.current.src = url;
+
     return () => URL.revokeObjectURL(url);
   }, [file]);
+
   return (
     <img
       ref={image}

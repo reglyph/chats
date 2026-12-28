@@ -19,6 +19,7 @@ export function ChatProvider({
   const clock = React.useMemo(() => {
     const zone = timeZone ?? parent.clock.zone;
     let language = parent.clock.locale;
+
     if (locale) {
       try {
         language = Intl.getCanonicalLocales(locale)[0] ?? language;
@@ -30,10 +31,12 @@ export function ChatProvider({
       return parent.clock;
     if (zone === 'default' && language === defaults.clock.locale)
       return defaults.clock;
+
     try {
       return createClock(zone, language);
     } catch (error) {
       if (error instanceof RangeError) return createClock('default', language);
+
       throw error;
     }
   }, [timeZone, locale, parent.clock]);
@@ -45,5 +48,6 @@ export function ChatProvider({
     }),
     [clock, dateSeparators, messageAnimation, parent],
   );
+
   return <Settings.Provider value={settings}>{children}</Settings.Provider>;
 }

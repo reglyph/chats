@@ -10,6 +10,7 @@ const team = ['Alex', 'Sam', 'Taylor', 'Mia'].map((name) => (
 
 it('omits empty groups and announces additional team members after the first three', () => {
   const { rerender } = render(<AvatarGroup>{null}</AvatarGroup>);
+
   expect(screen.queryByRole('group')).toBeNull();
   rerender(
     <AvatarGroup>
@@ -18,6 +19,7 @@ it('omits empty groups and announces additional team members after the first thr
     </AvatarGroup>,
   );
   const group = screen.getByRole('group', { name: 'Support team' });
+
   expect(within(group).getByRole('img', { name: 'Taylor' })).toBeVisible();
   expect(within(group).queryByRole('img', { name: 'Mia' })).toBeNull();
   expect(
@@ -42,6 +44,7 @@ it('supports a custom limit, formatter and native attributes', () => {
       {team}
     </AvatarGroup>,
   );
+
   expect(ref.current).toBe(screen.getByRole('group', { name: 'Orders' }));
   expect(ref.current).toHaveClass('rg-avatar-group', 'shop');
   expect(screen.getAllByRole('img')).toHaveLength(2);

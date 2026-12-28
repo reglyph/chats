@@ -1,23 +1,29 @@
 import { type Entry } from '../../data/chatsData';
 
-export function Forwarded({
-  parts,
-}: {
-  parts: NonNullable<Entry['forwarded']>;
-}) {
+type Parts = NonNullable<Entry['forwarded']>;
+
+export function Forwarded({ parts }: { parts: Parts }) {
+  const label = parts.length > 1 ? 'Forwarded messages' : 'Forwarded message';
+  const groups = parts.map(renderGroup);
+
   return (
     <div className="shared">
-      <small>Forwarded {parts.length > 1 ? 'messages' : 'message'}</small>
-      <div>
-        {parts.map(({ name, lines }, i) => (
-          <div className="shared-group" key={i}>
-            <strong>{name}</strong>
-            {lines.map((text, j) => (
-              <div key={j}>{text}</div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <small>{label}</small>
+      <div>{groups}</div>
     </div>
   );
+}
+
+function renderGroup({ name, lines }: Parts[number], index: number) {
+  const messages = lines.map(renderLine);
+  return (
+    <div className="shared-group" key={index}>
+      <strong>{name}</strong>
+      {messages}
+    </div>
+  );
+}
+
+function renderLine(text: string, index: number) {
+  return <div key={index}>{text}</div>;
 }

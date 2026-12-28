@@ -23,6 +23,7 @@ it('provides names and a placeholder without requiring extra configuration', () 
     </ChatContainer>,
   );
   const panel = screen.getByRole('region', { name: 'Chat' });
+
   expect(panel).toHaveAttribute('data-rg-accent', 'red');
   expect(screen.getByRole('log')).toHaveAccessibleName('Messages');
   expect(screen.getByRole('textbox')).toHaveAccessibleName('Message');
@@ -56,7 +57,12 @@ it('provides names and a placeholder without requiring extra configuration', () 
 it('preserves keyboard access to history when the composer is disabled or absent', () => {
   const view = (disabled: boolean, reply = true) => (
     <ChatContainer>
-      <MessageList messages={messages} onReply={reply ? vi.fn() : undefined} />
+      <MessageList
+        messages={messages}
+        formatTime={() => '20:30'}
+        withReplies={reply}
+        onReply={reply ? vi.fn() : undefined}
+      />
       <ChatInput
         value=""
         onValueChange={vi.fn()}
@@ -69,9 +75,10 @@ it('preserves keyboard access to history when the composer is disabled or absent
   const input = screen.getByRole('textbox');
   const log = screen.getByRole('log');
   const reply = screen.getByRole('button', { name: 'Reply' });
+
   expect(log.tabIndex).toBe(-1);
   expect(reply.tabIndex).toBe(-1);
-  expect(reply).toHaveAccessibleDescription(messages[0].text);
+  expect(reply).toHaveAccessibleDescription('20:30 Ready to collect');
   input.focus();
   fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true, isComposing: true });
   expect(input).toHaveFocus();
@@ -98,6 +105,7 @@ it('preserves keyboard access to history when the composer is disabled or absent
 it('keeps reply shortcuts in the active chat when panels are nested', () => {
   const input = { value: '', onValueChange: vi.fn(), onSend: vi.fn() };
   const history = { messages, onReply: vi.fn() };
+
   render(
     <ChatContainer>
       <ChatContainer>
@@ -108,11 +116,13 @@ it('keeps reply shortcuts in the active chat when panels are nested', () => {
       <ChatInput {...input} aria-label="Outside" />
     </ChatContainer>,
   );
+
   for (const name of ['Outside', 'Inside']) {
     const field = screen.getByRole('textbox', { name });
     const reply = screen.getByRole('button', {
       name: 'Reply ' + name.toLowerCase(),
     });
+
     field.focus();
     fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
     expect(reply).toHaveFocus();
@@ -123,6 +133,7 @@ it('keeps reply shortcuts in the active chat when panels are nested', () => {
 
 it('keeps the name, ref, dimensions and theme local to each section', () => {
   const ref = createRef<HTMLElement>();
+
   render(
     <>
       <ChatContainer
@@ -139,6 +150,7 @@ it('keeps the name, ref, dimensions and theme local to each section', () => {
   );
   const shop = screen.getByRole('region', { name: 'Shop' });
   const billing = screen.getByRole('region', { name: 'Billing' });
+
   expect(shop).toBe(ref.current);
   expect(shop).toHaveClass('rg-chat-container', 'shop');
   expect(shop).toHaveAttribute('data-rg-theme', 'dark');
@@ -146,4 +158,137 @@ it('keeps the name, ref, dimensions and theme local to each section', () => {
   expect(billing).toHaveAttribute('data-rg-theme', 'light');
   expect(billing).not.toHaveAttribute('data-rg-accent');
   expect(billing).not.toHaveAttribute('style');
+});
+
+it('navigates reply actions across visible histories in document order', () => {
+  render(
+    <ChatContainer>
+      <div style={{ display: 'none' }}>
+        <MessageList messages={messages} />
+      </div>
+      <MessageList messages={messages} />
+      <MessageList messages={messages} />
+      <ChatInput onSend={vi.fn()} />
+    </ChatContainer>,
+  );
+  const field = screen.getByRole('textbox');
+  const [first, last] = screen.getAllByRole('button', { name: 'Reply' });
+
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowDown' });
+  expect(field).toHaveFocus();
+});
+
+it('skips CSS-hidden reply actions in both directions and when entering history', () => {
+  const rows = ['one', 'two', 'three'].map((id) => ({ ...messages[0], id }));
+  const view = (hidden: string) => (
+    <ChatContainer>
+      <MessageList
+        messages={rows}
+        renderReplyButton={({ message, buttonProps }) => (
+          <button
+            {...buttonProps}
+            style={{ display: message.id === hidden ? 'none' : undefined }}
+          >
+            {message.id}
+          </button>
+        )}
+      />
+      <ChatInput onSend={vi.fn()} />
+    </ChatContainer>
+  );
+  const { rerender } = render(view('two'));
+  const field = screen.getByRole('textbox');
+  const first = screen.getByText('one');
+  const last = screen.getByText('three');
+
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'ArrowUp' });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'Escape' });
+  rerender(view('three'));
+  fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+  expect(screen.getByText('two')).toHaveFocus();
+});
+
+it.each(['unavailable', 'locked', 'regrouped'])(
+  'keeps keyboard navigation in history when a focused reply is %s',
+  (change) => {
+    const rows = [...messages, { ...messages[0], id: 'm2' }];
+    const view = (updated: boolean) => (
+      <ChatContainer>
+        <MessageList
+          messages={
+            !updated
+              ? rows
+              : change === 'regrouped'
+                ? rows.slice(1)
+                : [
+                    rows[0],
+                    { ...rows[1], unavailable: change === 'unavailable' },
+                  ]
+          }
+        />
+        <ChatInput readOnly={updated && change === 'locked'} onSend={vi.fn()} />
+      </ChatContainer>
+    );
+    const { rerender } = render(view(false));
+    const field = screen.getByRole('textbox');
+
+    fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
+    expect(screen.getAllByRole('button', { name: 'Reply' })[1]).toHaveFocus();
+    rerender(view(true));
+    const target =
+      change === 'regrouped'
+        ? screen.getByRole('button', { name: 'Reply' })
+        : screen.getByRole('log');
+
+    expect(target).toHaveFocus();
+    fireEvent.keyDown(target, { key: 'Escape' });
+    expect(field).toHaveFocus();
+  },
+);
+
+it('leaves the host focused when a previously focused reply disappears', () => {
+  const view = (unavailable: boolean) => (
+    <>
+      <button>Host</button>
+      <ChatContainer>
+        <MessageList messages={[{ ...messages[0], unavailable }]} />
+        <ChatInput onSend={vi.fn()} />
+      </ChatContainer>
+    </>
+  );
+  const { rerender } = render(view(false));
+
+  screen.getByRole('button', { name: 'Reply' }).focus();
+  const host = screen.getByRole('button', { name: 'Host' });
+
+  host.focus();
+  rerender(view(true));
+  expect(host).toHaveFocus();
+});
+
+it('applies explicit height before style and keeps unrelated styles intact', () => {
+  const view = (height?: number | string) => (
+    <ChatContainer height={height} style={{ height: 123, width: '70%' }} />
+  );
+  const { rerender } = render(view(400));
+  const panel = screen.getByRole('region');
+
+  expect(panel).toHaveStyle({ height: '400px', width: '70%' });
+  rerender(view('75vh'));
+  expect(panel).toHaveStyle({ height: '75vh' });
+  rerender(view());
+  expect(panel).toHaveStyle({ height: '123px' });
 });
